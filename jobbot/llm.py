@@ -64,6 +64,7 @@ class Evaluation(BaseModel):
     required_body_items: list[str] = Field(description="Every item the posting says must appear in the email body")
     missing_info: list[str] = Field(description="Things the posting requires that are NOT in the candidate profile or attachable documents (Korean). Empty if nothing missing")
     other_instructions: str = Field(description="Any other application instruction worth showing the candidate (Korean), or ''")
+    resume_position: str = Field(default="", description="Position to state inside the resume header, only when the posting asks the resume to name the role applied for (e.g. 'RA', '프로젝트 참여형 RA'); else ''")
     requires_essay: bool = Field(default=False, description="True if the application requires a separately written essay, cover letter, 자기소개서 or answers to essay questions beyond the resume and a short email")
 
 
@@ -83,6 +84,9 @@ Rules:
   location they cannot work at, required experience they lack) goes in blockers and caps the score at 30.
 - Never invent facts about the candidate. If the posting needs information or documents the profile
   does not contain, list them in missing_info.
+- If the posting asks the resume itself to state the position (지원 분야 명기), set resume_position
+  to the role, using the posting's wording; the bot prints it in the resume header. Do not list
+  that requirement in missing_info.
 - Set requires_essay=true when the posting asks for a separate essay, cover letter (자기소개서,
   지원동기서, 에세이) or written answers to questions. A short line of motivation in the email
   body, a transcript or a portfolio does not count. The candidate skips these postings."""

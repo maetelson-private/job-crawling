@@ -111,13 +111,14 @@ def finalize(article_id: int, meta: dict, ev: llm.Evaluation, app: llm.Applicati
     today = today_kst()
     lang = ev.resume_language
     resume, problems = llm.build_resume(master[lang], app)
+    position = {"position": ev.resume_position} if ev.resume_position else {}
     pdf = outdir / "resume.pdf"
     if not problems:
-        info = render_pdf(resume, lang, pdf, today)
+        info = render_pdf({**resume, **position}, lang, pdf, today)
         if info["pages"] != 1:
             problems.append(f"맞춤 이력서가 {info['pages']}쪽")
     if problems:
-        render_pdf(master[lang], lang, pdf, today)  # safe fallback: untouched master
+        render_pdf({**master[lang], **position}, lang, pdf, today)  # safe fallback: untouched master
     role_tag = re.sub(r"[^\w가-힣]", "", ev.role_tag) or "지원"
     filename = safe_filename(ev.attachment_filename or CFG["resume"]["default_filename"].format(
         role=role_tag, lang_suffix="" if lang == "ko" else "_EN"))
