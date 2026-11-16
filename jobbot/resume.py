@@ -16,7 +16,7 @@ from pypdf import PdfReader
 ROOT = Path(__file__).resolve().parent.parent
 PRIVATE = ROOT / "private"
 
-FONT_STEPS = [10.5, 10.2, 9.9, 9.6]  # shrink until it fits on one page
+FONT_STEPS = {"en": [10.5, 10.2, 9.9, 9.6], "ko": [10.5, 10.2, 10, 9.7]}  # shrink until it fits on one page
 
 
 def load_master() -> dict:
@@ -72,7 +72,7 @@ def render_pdf(resume: dict, lang: str, out_path: Path, today: dt.date | None = 
         browser = p.chromium.launch()
         page = browser.new_page()
         pages = 0
-        for size in FONT_STEPS:
+        for size in FONT_STEPS[lang]:
             page.set_content(render_html(resume, lang, size, today), wait_until="networkidle")
             page.evaluate("document.fonts.ready")
             page.pdf(path=str(out_path), format="A4", prefer_css_page_size=True, print_background=True)

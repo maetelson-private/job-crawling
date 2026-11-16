@@ -128,7 +128,8 @@ Resume rules (consulting style: one page, results-first bullets, action verbs, n
 - Keep sections 'education', 'leadership' and 'additional' (education first, additional last).
   Keep leadership entries with empty bullets. Keep each entry_id exactly as in the master.
 - Write in the requested resume language, matching the master's tone for that language
-  (English: past-tense action verbs; Korean: 개조식, 명사형 종결).
+  (English: past-tense action verbs; Korean: 개조식, 명사형 종결 such as 도출/설계/수상, one point
+  per bullet, never two sentences joined by a period, no trailing period, like the master's ko text).
 - It must still fit one page: do not make bullets longer than the master's on average.
 
 Email rules:
