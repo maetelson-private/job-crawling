@@ -134,6 +134,9 @@ Resume rules (consulting style: one page, results-first bullets, action verbs, n
   no chains of nouns joined by '·' (write 'A와 B', 'A, B'), no repeated '기반', no stacked
   noun phrases like '...별 ...화 ... 도출'. In the email, plain polite sentences; avoid stock
   phrases such as '기여할 수 있습니다', '역량을 발휘', '시너지', '열정'.
+- English: one achievement per bullet, strong past-tense verb first, plain words. Avoid
+  'leveraged', 'spearheaded', 'cutting-edge', 'robust', 'seamless', 'passionate', 'production-ready'
+  and semicolon chains of unrelated results.
 - It must still fit one page: do not make bullets longer than the master's on average.
 
 Email rules:
