@@ -130,6 +130,10 @@ Resume rules (consulting style: one page, results-first bullets, action verbs, n
 - Write in the requested resume language, matching the master's tone for that language
   (English: past-tense action verbs; Korean: 개조식, 명사형 종결 such as 도출/설계/수상, one point
   per bullet, never two sentences joined by a period, no trailing period, like the master's ko text).
+- Korean must read like a Korean student wrote it, not a translation or an AI:
+  no chains of nouns joined by '·' (write 'A와 B', 'A, B'), no repeated '기반', no stacked
+  noun phrases like '...별 ...화 ... 도출'. In the email, plain polite sentences; avoid stock
+  phrases such as '기여할 수 있습니다', '역량을 발휘', '시너지', '열정'.
 - It must still fit one page: do not make bullets longer than the master's on average.
 
 Email rules:
