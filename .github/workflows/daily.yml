@@ -39,7 +39,7 @@ jobs:
           MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
           DIGEST_TO: ${{ secrets.DIGEST_TO }}
           NAVER_COOKIE: ${{ secrets.NAVER_COOKIE }}
-        run: python -m jobbot.main ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
+        run: python -m jobbot.main run ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
       - name: Commit state
         if: always()
         run: |

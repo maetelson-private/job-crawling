@@ -1,8 +1,18 @@
-"""Daily run: new cafe postings -> evaluate -> tailored resume + email -> send or draft -> digest.
+"""Daily pipeline: new cafe postings -> evaluate -> tailored resume + email -> send/draft -> digest.
 
-  python -m jobbot.main                 # normal run (uses config.yaml sending.mode)
-  python -m jobbot.main --dry-run       # no mail at all; writes everything to out/<article_id>/
-  python -m jobbot.main --dry-run --article 70720   # one specific posting, ignoring state/age
+Two ways to run the LLM part:
+
+A) API mode (needs ANTHROPIC_API_KEY), one shot:
+     python -m jobbot.main run [--dry-run] [--article ID]
+
+B) Agent mode (no API key; a Claude Code session does the judging and writing):
+     python -m jobbot.main collect [--article ID]   # new postings -> out/<id>/posting.txt, prints ids
+     python -m jobbot.main prompts                  # instructions + JSON schemas for the agent
+       ... agent writes out/<id>/evaluation.json and (if applying) out/<id>/application.json ...
+     python -m jobbot.main finish [--dry-run] ID [ID ...]
+
+Mail is optional: without MAIL_ADDRESS / MAIL_APP_PASSWORD, nothing is sent; each
+application is left ready in out/<id>/ (resume.pdf + email.txt) and marked "ready".
 """
 from __future__ import annotations
 
@@ -13,7 +23,6 @@ import os
 import re
 import sys
 import traceback
-from pathlib import Path
 
 import yaml
 
@@ -21,7 +30,9 @@ from . import crawler, llm, mailer
 from .resume import ROOT, load_master, render_pdf
 
 STATE = ROOT / "state" / "applications.json"
+OUT = ROOT / "out"
 KST = crawler.KST
+CFG = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
 
 
 def load_state() -> dict:
@@ -38,109 +49,203 @@ def safe_filename(name: str) -> str:
     return name if name.lower().endswith(".pdf") else name + ".pdf"
 
 
-def process(p: crawler.Posting, cfg: dict, profile: dict, master: dict, today: dt.date,
-            dry_run: bool, sends_left: int) -> dict:
-    src, lc = cfg["source"], cfg["llm"]
-    row = {"title": p.subject, "url": p.url, "action": "skipped", "score": 0, "note": ""}
-    crawler.fetch_detail(p, src["cafe_id"], src["menu_id"])
-    ev = llm.evaluate(p.text, p.subject, profile, today, lc["model"], lc["effort"])
-    row.update(score=ev.fit_score, company=ev.company, role=ev.role_title)
-    outdir = ROOT / "out" / str(p.article_id)
-    outdir.mkdir(parents=True, exist_ok=True)
-    (outdir / "evaluation.json").write_text(ev.model_dump_json(indent=1), encoding="utf-8")
+def mail_enabled() -> bool:
+    return bool(os.environ.get("MAIL_ADDRESS") and os.environ.get("MAIL_APP_PASSWORD"))
 
+
+def today_kst() -> dt.date:
+    return dt.datetime.now(KST).date()
+
+
+# ---------- steps ----------
+
+def new_postings(article: int | None) -> list[crawler.Posting]:
+    src = CFG["source"]
+    postings = crawler.fetch_list(src["cafe_id"], src["menu_id"], src["page_size"])
+    if article:
+        return [p for p in postings if p.article_id == article]
+    state = load_state()
+    cutoff = dt.datetime.now(KST) - dt.timedelta(days=src["max_age_days"])
+    fresh = [p for p in postings if str(p.article_id) not in state and p.written_at >= cutoff]
+    return sorted(fresh, key=lambda p: p.written_at)
+
+
+def save_posting(p: crawler.Posting) -> None:
+    d = OUT / str(p.article_id)
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "posting.txt").write_text(f"TITLE: {p.subject}\nURL: {p.url}\nGUIDE: {p.guide_url}\n\n{p.text}", encoding="utf-8")
+    (d / "meta.json").write_text(json.dumps(
+        {"article_id": p.article_id, "title": p.subject, "url": p.url, "written_at": p.written_at.isoformat()},
+        ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def decide(ev: llm.Evaluation, profile: dict) -> str | None:
+    """Return a skip/manual reason, or None if we should apply by email."""
     if not ev.is_job_posting:
-        row["note"] = "채용 공고 아님"
-        return row
-    prefs = profile.get("preferences", {})
-    if any(x and x.lower() in ev.company.lower() for x in prefs.get("firms_excluded", [])):
-        row["note"] = "제외 회사"
-        return row
-    if ev.blockers or ev.fit_score < cfg["matching"]["min_score"]:
-        row["note"] = "; ".join(ev.blockers or ev.fit_reasons)[:200]
-        return row
+        return "skipped:채용 공고 아님"
+    excluded = profile.get("preferences", {}).get("firms_excluded", [])
+    if any(x and x.lower() in ev.company.lower() for x in excluded):
+        return "skipped:제외 회사"
+    if ev.blockers or ev.fit_score < CFG["matching"]["min_score"]:
+        return "skipped:" + "; ".join(ev.blockers or ev.fit_reasons)
     if not ev.apply_via_email or not ev.to:
-        row.update(action="manual", note=(ev.other_instructions or "이메일 지원 아님")[:200])
+        return "manual:" + (ev.other_instructions or "이메일 지원 아님")
+    return None
+
+
+def finalize(article_id: int, meta: dict, ev: llm.Evaluation, app: llm.Application | None,
+             master: dict, dry_run: bool, sends_left: int) -> dict:
+    row = {"title": meta["title"], "url": meta["url"], "action": "skipped", "score": ev.fit_score,
+           "company": ev.company, "role": ev.role_title, "note": ""}
+    outdir = OUT / str(article_id)
+    reason = decide(ev, llm.load_profile())
+    if reason:
+        row["action"], row["note"] = reason.split(":", 1)[0], reason.split(":", 1)[1][:200]
+        return row
+    if app is None:
+        row.update(action="error", note="application.json 없음")
         return row
 
-    # tailor + render
+    today = today_kst()
     lang = ev.resume_language
-    app = llm.tailor(master[lang], ev, p.text, profile, lc["model"], lc["effort"])
     resume, problems = llm.build_resume(master[lang], app)
     pdf = outdir / "resume.pdf"
-    info = render_pdf(resume, lang, pdf, today) if not problems else {"pages": 0}
-    if not problems and info["pages"] != 1:
-        problems.append(f"맞춤 이력서가 {info['pages']}쪽")
+    if not problems:
+        info = render_pdf(resume, lang, pdf, today)
+        if info["pages"] != 1:
+            problems.append(f"맞춤 이력서가 {info['pages']}쪽")
     if problems:
         render_pdf(master[lang], lang, pdf, today)  # safe fallback: untouched master
     role_tag = re.sub(r"[^\w가-힣]", "", ev.role_tag) or "지원"
-    filename = safe_filename(ev.attachment_filename or cfg["resume"]["default_filename"].format(
+    filename = safe_filename(ev.attachment_filename or CFG["resume"]["default_filename"].format(
         role=role_tag, lang_suffix="" if lang == "ko" else "_EN"))
+    (outdir / filename).write_bytes(pdf.read_bytes())  # copy with the final name, ready to attach
     (outdir / "email.txt").write_text(
         f"To: {', '.join(ev.to)}\nCc: {', '.join(ev.cc)}\nSubject: {ev.subject}\nAttachment: {filename}\n\n{app.email_body}",
         encoding="utf-8")
 
     needs_human = bool(ev.missing_info or problems or "[확인 필요]" in app.email_body)
-    note_bits = [app.tailoring_notes] + [f"부족: {m}" for m in ev.missing_info] + [f"검증: {x}" for x in problems]
-    row["note"] = " / ".join(b for b in note_bits if b)[:300]
-    auto = (cfg["sending"]["mode"] == "auto" and ev.fit_score >= cfg["sending"]["auto_send_score"]
-            and not needs_human and sends_left > 0)
-    if dry_run:
-        row["action"] = "sent" if auto else "drafted"
-        row["note"] = "[dry-run] " + row["note"]
+    bits = [app.tailoring_notes] + [f"부족: {m}" for m in ev.missing_info] + [f"검증: {x}" for x in problems]
+    row["note"] = " / ".join(b for b in bits if b)[:300]
+    row.update(to=ev.to, subject=ev.subject, folder=str(outdir))
+    s = CFG["sending"]
+    auto = s["mode"] == "auto" and ev.fit_score >= s["auto_send_score"] and not needs_human and sends_left > 0
+
+    if dry_run or not mail_enabled():
+        row["action"] = "ready"
+        if dry_run:
+            row["note"] = "[dry-run] " + row["note"]
         return row
     msg = mailer.build_message(os.environ["MAIL_ADDRESS"], ev.to, ev.cc, ev.subject, app.email_body, pdf, filename)
     if auto:
-        mailer.send(msg, cfg["sending"])
+        mailer.send(msg, s)
         row["action"] = "sent"
     else:
-        mailer.save_draft(msg, cfg["sending"])
+        mailer.save_draft(msg, s)
         row["action"] = "drafted"
-    row.update(to=ev.to, subject=ev.subject)
     return row
+
+
+def record(rows: list[tuple[int, dict]], dry_run: bool) -> None:
+    today = today_kst()
+    for aid, row in rows:
+        print(f"  [{row['action']:7}] {row.get('score', 0):>3}  {row['title']}  — {row['note'][:140]}")
+    if dry_run:
+        return
+    state = load_state()
+    for aid, row in rows:
+        if row["action"] != "error":
+            state[str(aid)] = {**row, "date": today.isoformat()}
+    save_state(state)
+    if rows and mail_enabled():
+        mailer.send_digest([r for _, r in rows], CFG["sending"], today.isoformat())
+
+
+def sends_left_today() -> int:
+    today = today_kst().isoformat()
+    sent = sum(1 for v in load_state().values() if v.get("action") == "sent" and v.get("date") == today)
+    return CFG["sending"]["max_sends_per_day"] - sent
+
+
+# ---------- commands ----------
+
+def cmd_run(args) -> None:
+    lc, src = CFG["llm"], CFG["source"]
+    profile, master = llm.load_profile(), load_master()
+    postings = new_postings(args.article)
+    print(f"{len(postings)} new posting(s)")
+    rows, left = [], sends_left_today()
+    for p in postings:
+        try:
+            crawler.fetch_detail(p, src["cafe_id"], src["menu_id"])
+            save_posting(p)
+            ev = llm.evaluate(p.text, p.subject, profile, today_kst(), lc["model"], lc["effort"])
+            (OUT / str(p.article_id) / "evaluation.json").write_text(ev.model_dump_json(indent=1), encoding="utf-8")
+            app = None
+            if decide(ev, profile) is None:
+                app = llm.tailor(load_master()[ev.resume_language], ev, p.text, profile, lc["model"], lc["effort"])
+            meta = {"title": p.subject, "url": p.url}
+            row = finalize(p.article_id, meta, ev, app, master, args.dry_run, left)
+        except Exception as e:
+            traceback.print_exc()
+            row = {"title": p.subject, "url": p.url, "action": "error", "score": 0, "note": f"{type(e).__name__}: {e}"[:200]}
+        left -= row["action"] == "sent"
+        rows.append((p.article_id, row))
+    record(rows, args.dry_run)
+
+
+def cmd_collect(args) -> None:
+    src = CFG["source"]
+    postings = new_postings(args.article)
+    for p in postings:
+        crawler.fetch_detail(p, src["cafe_id"], src["menu_id"])
+        save_posting(p)
+    print(json.dumps([{"id": p.article_id, "title": p.subject, "folder": str(OUT / str(p.article_id))}
+                      for p in postings], ensure_ascii=False, indent=1))
+
+
+def cmd_prompts(args) -> None:
+    print("# STEP 1: evaluate each posting -> out/<id>/evaluation.json\n")
+    print(llm.EVAL_SYSTEM)
+    print(f"\nInputs: today's date ({today_kst()}), private/profile.yaml, out/<id>/posting.txt")
+    print("\nJSON schema:\n" + json.dumps(llm.Evaluation.model_json_schema(), ensure_ascii=False, indent=1))
+    print("\n\n# STEP 2: only if apply_via_email and score passes -> out/<id>/application.json\n")
+    print(llm.TAILOR_SYSTEM)
+    print("\nInputs: evaluation.json, private/profile.yaml, private/resume_master.yaml "
+          "(the section in evaluation.resume_language), out/<id>/posting.txt")
+    print("\nJSON schema:\n" + json.dumps(llm.Application.model_json_schema(), ensure_ascii=False, indent=1))
+    print(f"\n\nSkip rule: fit_score < {CFG['matching']['min_score']} or any blocker -> no application.json needed.")
+
+
+def cmd_finish(args) -> None:
+    master = load_master()
+    rows, left = [], sends_left_today()
+    for aid in args.ids:
+        d = OUT / str(aid)
+        try:
+            meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+            ev = llm.Evaluation.model_validate_json((d / "evaluation.json").read_text(encoding="utf-8"))
+            app_path = d / "application.json"
+            app = llm.Application.model_validate_json(app_path.read_text(encoding="utf-8")) if app_path.exists() else None
+            row = finalize(aid, meta, ev, app, master, args.dry_run, left)
+        except Exception as e:
+            traceback.print_exc()
+            row = {"title": str(aid), "url": "", "action": "error", "score": 0, "note": f"{type(e).__name__}: {e}"[:200]}
+        left -= row["action"] == "sent"
+        rows.append((aid, row))
+    record(rows, args.dry_run)
 
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--article", type=int, help="process only this article id (ignores state and age)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run"); r.add_argument("--dry-run", action="store_true"); r.add_argument("--article", type=int)
+    c = sub.add_parser("collect"); c.add_argument("--article", type=int)
+    sub.add_parser("prompts")
+    f = sub.add_parser("finish"); f.add_argument("--dry-run", action="store_true"); f.add_argument("ids", type=int, nargs="+")
     args = ap.parse_args()
-
-    cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
-    profile, master = llm.load_profile(), load_master()
-    state = load_state()
-    now = dt.datetime.now(KST)
-    today = now.date()
-    src = cfg["source"]
-
-    postings = crawler.fetch_list(src["cafe_id"], src["menu_id"], src["page_size"])
-    if args.article:
-        postings = [p for p in postings if p.article_id == args.article]
-    else:
-        cutoff = now - dt.timedelta(days=src["max_age_days"])
-        postings = [p for p in postings if str(p.article_id) not in state and p.written_at >= cutoff]
-    postings.sort(key=lambda p: p.written_at)
-    print(f"{len(postings)} new posting(s)")
-
-    sent_today = sum(1 for v in state.values() if v.get("action") == "sent" and v.get("date") == today.isoformat())
-    rows = []
-    for p in postings:
-        try:
-            row = process(p, cfg, profile, master, today, args.dry_run,
-                          cfg["sending"]["max_sends_per_day"] - sent_today)
-        except Exception as e:  # keep going; report in digest
-            traceback.print_exc()
-            row = {"title": p.subject, "url": p.url, "action": "error", "score": 0, "note": f"{type(e).__name__}: {e}"[:200]}
-        sent_today += row["action"] == "sent"
-        rows.append(row)
-        print(f"  [{row['action']:7}] {row.get('score', 0):>3}  {p.subject}  — {row['note'][:120]}")
-        if not args.dry_run and row["action"] != "error":
-            state[str(p.article_id)] = {**row, "date": today.isoformat()}
-            save_state(state)
-
-    if rows and not args.dry_run:
-        mailer.send_digest(rows, cfg["sending"], today.isoformat())
+    {"run": cmd_run, "collect": cmd_collect, "prompts": cmd_prompts, "finish": cmd_finish}[args.cmd](args)
     return 0
 
 

@@ -65,9 +65,9 @@ def save_draft(msg: EmailMessage, cfg: dict) -> None:
 def send_digest(rows: list[dict], cfg: dict, date_str: str) -> None:
     addr, _ = _creds()
     to = os.environ.get("DIGEST_TO") or addr
-    order = {"sent": 0, "drafted": 1, "manual": 2, "skipped": 3, "error": 4}
+    order = {"sent": 0, "drafted": 1, "ready": 2, "manual": 3, "skipped": 4, "error": 5}
     rows = sorted(rows, key=lambda r: (order.get(r["action"], 9), -r.get("score", 0)))
-    label = {"sent": "✅ 발송", "drafted": "📝 임시보관함", "manual": "👀 직접 확인", "skipped": "⏭ 패스", "error": "⚠️ 오류"}
+    label = {"sent": "✅ 발송", "drafted": "📝 임시보관함", "ready": "📁 준비됨", "manual": "👀 직접 확인", "skipped": "⏭ 패스", "error": "⚠️ 오류"}
     trs = []
     for r in rows:
         trs.append(
@@ -88,7 +88,7 @@ def send_digest(rows: list[dict], cfg: dict, date_str: str) -> None:
     msg["From"], msg["To"] = addr, to
     msg["Subject"] = f"[공고봇] {date_str} 결과: " + ", ".join(
         f"{label[k].split()[1]} {sum(r['action'] == k for r in rows)}"
-        for k in ("sent", "drafted", "manual") if any(r["action"] == k for r in rows)
+        for k in ("sent", "drafted", "ready", "manual") if any(r["action"] == k for r in rows)
     ) or f"[공고봇] {date_str} 결과"
     msg.set_content("HTML 메일입니다.")
     msg.add_alternative(body, subtype="html")

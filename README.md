@@ -28,8 +28,13 @@ cafe list API ─► post body ─► insightbay page (recipient, subject format
 ```bash
 pip install -r requirements.txt && python -m playwright install chromium
 python -m jobbot.resume                          # render master resumes to out/
-python -m jobbot.main --dry-run                  # full run, no mail
-python -m jobbot.main --dry-run --article 70720  # one posting
+python -m jobbot.main run --dry-run              # API mode, full run, no mail
+python -m jobbot.main run --dry-run --article 70720
+
+# agent mode (no API key): a Claude Code session writes the JSON in between
+python -m jobbot.main collect                    # -> out/<id>/posting.txt
+python -m jobbot.main prompts                    # rules + schemas for the agent
+python -m jobbot.main finish 70720 70721         # render, guardrail, draft/send, state
 ```
 
 Environment variables: `ANTHROPIC_API_KEY`, `MAIL_ADDRESS`, `MAIL_APP_PASSWORD` (a Google app password; needs 2-step verification), optional `DIGEST_TO` and `NAVER_COOKIE`.
