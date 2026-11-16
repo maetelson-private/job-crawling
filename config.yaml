@@ -1,0 +1,31 @@
+# Non-personal settings. Personal data lives in private/ (gitignored).
+
+source:
+  cafe_id: 18633550
+  menu_id: 143
+  page_size: 50
+  # Ignore postings older than this (ASAP roles go stale fast; also limits the first run).
+  max_age_days: 3
+
+llm:
+  model: claude-opus-5-5
+  effort: medium
+
+matching:
+  # 0-100 fit score from the LLM. Below this: skipped (listed in the digest only).
+  min_score: 60
+
+sending:
+  # draft = create Gmail drafts for you to review and send (recommended to start)
+  # auto  = send automatically when score >= auto_send_score and nothing is missing;
+  #         everything else still becomes a draft
+  mode: draft
+  auto_send_score: 80
+  max_sends_per_day: 5
+  smtp_host: smtp.gmail.com
+  smtp_port: 465
+  imap_host: imap.gmail.com
+
+resume:
+  # filename used when a posting does not dictate one; {role} {lang_suffix} are filled in
+  default_filename: "[{role}] 손하늘_이화여대_컴퓨터공학{lang_suffix}.pdf"

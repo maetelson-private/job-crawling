@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Serif+KR:wght@400;700&display=block" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 13mm 15mm 12mm 15mm; }
+  :root { --fs: {{ font_pt }}pt; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Times New Roman", Tinos, "Liberation Serif", {% if lang == "ko" %}"Noto Serif KR", "Batang", {% endif %}serif;
+    font-size: var(--fs); line-height: 1.18; color: #000;
+    -webkit-print-color-adjust: exact;
+  }
+  .top { display: flex; gap: 6mm; align-items: flex-start; }
+  .top .left { flex: 1; min-width: 0; }
+  .photo { width: 30mm; height: 40mm; object-fit: cover; border: 0.5pt solid #888; flex: none; }
+  h1 { font-size: calc(var(--fs) * 2); font-weight: 700; margin: 0 0 0.5mm 0; letter-spacing: 0.2pt; }
+  .contact { margin-bottom: 1.2mm; }
+  .contact span + span::before { content: " | "; white-space: pre; }
+  h2 {
+    font-size: calc(var(--fs) * 1.13); font-weight: 700; margin: 2.4mm 0 1mm 0;
+    border-bottom: 0.9pt solid #000; padding-bottom: 0.3mm; text-transform: uppercase;
+  }
+  .top h2 { margin-top: 0.5mm; }
+  .entry { margin: 0 0 1.1mm 0; break-inside: avoid; }
+  .head { display: flex; justify-content: space-between; gap: 4mm; }
+  .head .org b { font-weight: 700; }
+  .head .org i { font-style: italic; }
+  .head .dates { white-space: nowrap; }
+  ul { margin: 0.2mm 0 0 0; padding: 0 0 0 4.2mm; }
+  li { margin: 0; padding-left: 0.6mm; text-align: justify; }
+  li::marker { content: "•  "; }
+  .compact .entry { margin-bottom: 0.6mm; }
+  {% if lang == "ko" %}
+  body { font-family: "Times New Roman", Tinos, "Noto Serif KR", "Batang", serif; line-height: 1.25; word-break: keep-all; }
+  .head .org i { font-style: normal; color: #222; }
+  li { text-align: left; }
+  {% endif %}
+</style>
+</head>
+<body>
+{% macro render_section(s) %}
+  <h2>{{ s.title }}</h2>
+  <div class="{{ 'compact' if s.id == 'leadership' else '' }}">
+  {% for e in s.entries %}
+    <div class="entry">
+      {% if e.org or e.dates %}
+      <div class="head">
+        <span class="org">{% if e.org %}<b>{{ e.org }}</b>{% endif %}{% if e.role %} | <i>{{ e.role }}</i>{% endif %}</span>
+        <span class="dates">{{ e.dates }}</span>
+      </div>
+      {% endif %}
+      {% if e.bullets %}
+      <ul>{% for b in e.bullets %}<li>{{ b | md }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+  {% endfor %}
+  </div>
+{% endmacro %}
+
+<div class="top">
+  <div class="left">
+    <h1>{{ r.name }}</h1>
+    <div class="contact">{% for c in r.contact %}<span>{{ c }}</span>{% endfor %}</div>
+    {% if first_section %}{{ render_section(first_section) }}{% endif %}
+  </div>
+  {% if photo %}<img class="photo" src="{{ photo }}" alt="">{% endif %}
+</div>
+{% for s in rest_sections %}{{ render_section(s) }}{% endfor %}
+</body>
+</html>

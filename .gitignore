@@ -1,0 +1,7 @@
+# personal data: never committed in plain text (encrypted copy is private.enc)
+private/
+out/
+.env
+__pycache__/
+*.pyc
+.private_key
