@@ -16,7 +16,7 @@ cafe list API ─► post body ─► insightbay page (recipient, subject format
 | Path | What it holds |
 |---|---|
 | `config.yaml` | Thresholds, send mode, model |
-| `private/profile.yaml` | Facts the matcher checks against (gitignored) |
+| `private/profile.yaml` | Facts the matcher checks against, and `preferences.firms_only`: the only firms to apply to (MBB + Big 4 regexes). Postings for other firms are skipped (gitignored) |
 | `private/resume_master.yaml` | All resume content in EN and KR. Tailoring may only reorder, cut or reword it (gitignored) |
 | `private/photo.jpg` | Photo used in the resume header |
 | `templates/resume.html.j2` | Resume layout |

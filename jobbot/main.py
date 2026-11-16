@@ -79,10 +79,23 @@ def save_posting(p: crawler.Posting) -> None:
         ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def decide(ev: llm.Evaluation, profile: dict) -> str | None:
+def target_firm(text: str, profile: dict) -> str | None:
+    """Name of the allowed firm that `text` mentions, '' if there is no allowlist, None if not allowed."""
+    only = profile.get("preferences", {}).get("firms_only") or {}
+    if not only:
+        return ""
+    for name, pattern in only.items():
+        if re.search(pattern, text, re.IGNORECASE):
+            return name
+    return None
+
+
+def decide(ev: llm.Evaluation, profile: dict, title: str = "") -> str | None:
     """Return a skip/manual reason, or None if we should apply by email."""
     if not ev.is_job_posting:
         return "skipped:채용 공고 아님"
+    if target_firm(f"{ev.company} {title}", profile) is None:
+        return "skipped:대상 회사 아님 (MBB·빅4만 지원)"
     excluded = profile.get("preferences", {}).get("firms_excluded", [])
     if any(x and x.lower() in ev.company.lower() for x in excluded):
         return "skipped:제외 회사"
@@ -100,7 +113,7 @@ def finalize(article_id: int, meta: dict, ev: llm.Evaluation, app: llm.Applicati
     row = {"title": meta["title"], "url": meta["url"], "action": "skipped", "score": ev.fit_score,
            "company": ev.company, "role": ev.role_title, "note": ""}
     outdir = OUT / str(article_id)
-    reason = decide(ev, llm.load_profile())
+    reason = decide(ev, llm.load_profile(), meta["title"])
     if reason:
         row["action"], row["note"] = reason.split(":", 1)[0], reason.split(":", 1)[1][:200]
         return row
@@ -149,10 +162,10 @@ def finalize(article_id: int, meta: dict, ev: llm.Evaluation, app: llm.Applicati
     return row
 
 
-def record(rows: list[tuple[int, dict]], dry_run: bool) -> None:
+def record(rows: list[tuple[int, dict]], dry_run: bool, digest: bool = True) -> None:
     today = today_kst()
     for aid, row in rows:
-        print(f"  [{row['action']:7}] {row.get('score', 0):>3}  {row['title']}  — {row['note'][:140]}")
+        print(f"  [{row['action']:7}] {row.get('score', 0):>3}  {row['title']}  — {row['note'][:140]}", file=sys.stderr)
     if dry_run:
         return
     state = load_state()
@@ -160,7 +173,7 @@ def record(rows: list[tuple[int, dict]], dry_run: bool) -> None:
         if row["action"] != "error":
             state[str(aid)] = {**row, "date": today.isoformat()}
     save_state(state)
-    if rows and mail_enabled():
+    if rows and digest and mail_enabled():
         mailer.send_digest([r for _, r in rows], CFG["sending"], today.isoformat())
 
 
@@ -185,7 +198,7 @@ def cmd_run(args) -> None:
             ev = llm.evaluate(p.text, p.subject, profile, today_kst(), lc["model"], lc["effort"])
             (OUT / str(p.article_id) / "evaluation.json").write_text(ev.model_dump_json(indent=1), encoding="utf-8")
             app = None
-            if decide(ev, profile) is None:
+            if decide(ev, profile, p.subject) is None:
                 app = llm.tailor(load_master()[ev.resume_language], ev, p.text, profile, lc["model"], lc["effort"])
             meta = {"title": p.subject, "url": p.url}
             row = finalize(p.article_id, meta, ev, app, master, args.dry_run, left)
@@ -198,8 +211,19 @@ def cmd_run(args) -> None:
 
 
 def cmd_collect(args) -> None:
+    """Fetch new postings. Ones whose title names no allowed firm are recorded as skipped
+    right away, so the agent only sees postings worth evaluating."""
     src = CFG["source"]
-    postings = new_postings(args.article)
+    profile = llm.load_profile()
+    postings, skipped = [], []
+    for p in new_postings(args.article):
+        if target_firm(p.subject, profile) is None:
+            skipped.append((p.article_id, {"title": p.subject, "url": p.url, "action": "skipped", "score": 0,
+                                           "note": "대상 회사 아님 (MBB·빅4만 지원)"}))
+        else:
+            postings.append(p)
+    if skipped:
+        record(skipped, dry_run=False, digest=False)
     for p in postings:
         crawler.fetch_detail(p, src["cafe_id"], src["menu_id"])
         save_posting(p)
