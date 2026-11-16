@@ -65,6 +65,8 @@ class Evaluation(BaseModel):
     missing_info: list[str] = Field(description="Things the posting requires that are NOT in the candidate profile or attachable documents (Korean). Empty if nothing missing")
     other_instructions: str = Field(description="Any other application instruction worth showing the candidate (Korean), or ''")
     resume_position: str = Field(default="", description="Position to state inside the resume header, only when the posting asks the resume to name the role applied for (e.g. 'RA', '프로젝트 참여형 RA'); else ''")
+    start_date: str = Field(default="", description="Latest start date the posting accepts, YYYY-MM-DD; '' if not stated or negotiable")
+    start_negotiable: bool = Field(default=False, description="True if the posting says the start date can be adjusted")
     requires_essay: bool = Field(default=False, description="True if the application requires a separately written essay, cover letter, 자기소개서 or answers to essay questions beyond the resume and a short email")
 
 
@@ -77,8 +79,12 @@ and the '지원하기' button email is the primary recipient.
 Rules:
 - Copy recipient addresses, CC addresses, subject formats and filename formats exactly.
   Fill placeholders (이름, 학교, 전공, 근무가능 일시 ...) with the candidate's real details.
-- The candidate is flexible on dates (ASAP, any duration), so for "근무가능 일시/기간" use the
-  posting's work period, starting no earlier than today. Use the date format of the posting's example.
+- The candidate can work full-time only from profile availability.start (2026-12-11); any duration
+  after that. For "근무가능 일시/기간" use the posting's work period, but never starting before
+  2026-12-11. Use the date format of the posting's example.
+- Set start_date to the latest acceptable start the posting allows (YYYY-MM-DD): e.g. a fixed period
+  starting 11/23 -> that date; 'ASAP' or '긴급' -> today; not stated or '협의' -> ''. Set
+  start_negotiable=true when the posting says the start date can be adjusted (협의 가능, 조정 가능).
 - School short form for names: 이화여대 (Korean) / Ewha (English). Major: 컴퓨터공학.
 - Score fit honestly. A hard requirement the candidate fails (language, nationality, degree level,
   location they cannot work at, required experience they lack) goes in blockers and caps the score at 30.

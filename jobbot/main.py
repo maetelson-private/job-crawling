@@ -99,6 +99,9 @@ def decide(ev: llm.Evaluation, profile: dict, title: str = "") -> str | None:
     excluded = profile.get("preferences", {}).get("firms_excluded", [])
     if any(x and x.lower() in ev.company.lower() for x in excluded):
         return "skipped:제외 회사"
+    start = str(profile.get("availability", {}).get("start", ""))
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", start) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", ev.start_date or "")             and ev.start_date < start and not ev.start_negotiable:
+        return f"skipped:근무 시작일({ev.start_date})이 가능일({start}) 이전"
     if ev.requires_essay:
         return "skipped:별도 에세이/자기소개서 필요"
     if ev.blockers or ev.fit_score < CFG["matching"]["min_score"]:
