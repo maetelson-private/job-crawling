@@ -64,6 +64,7 @@ class Evaluation(BaseModel):
     required_body_items: list[str] = Field(description="Every item the posting says must appear in the email body")
     missing_info: list[str] = Field(description="Things the posting requires that are NOT in the candidate profile or attachable documents (Korean). Empty if nothing missing")
     other_instructions: str = Field(description="Any other application instruction worth showing the candidate (Korean), or ''")
+    requires_essay: bool = Field(default=False, description="True if the application requires a separately written essay, cover letter, 자기소개서 or answers to essay questions beyond the resume and a short email")
 
 
 EVAL_SYSTEM = """You screen job postings for one candidate and extract exact application instructions.
@@ -81,7 +82,10 @@ Rules:
 - Score fit honestly. A hard requirement the candidate fails (language, nationality, degree level,
   location they cannot work at, required experience they lack) goes in blockers and caps the score at 30.
 - Never invent facts about the candidate. If the posting needs information or documents the profile
-  does not contain, list them in missing_info."""
+  does not contain, list them in missing_info.
+- Set requires_essay=true when the posting asks for a separate essay, cover letter (자기소개서,
+  지원동기서, 에세이) or written answers to questions. A short line of motivation in the email
+  body, a transcript or a portfolio does not count. The candidate skips these postings."""
 
 
 def evaluate(posting_text: str, subject: str, profile: dict, today: dt.date, model: str, effort: str) -> Evaluation:

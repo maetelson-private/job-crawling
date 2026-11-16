@@ -45,18 +45,13 @@
   "url": "https://cafe.naver.com/f-e/cafes/18633550/articles/70723?menuid=143"
  },
  "70724": {
-  "action": "ready",
+  "action": "skipped",
   "company": "EON Group (이언그룹)",
   "date": "2026-11-16",
-  "folder": "C:\\Users\\LG\\private-project\\job\\out\\70724",
-  "note": "AI/AX 데스크 리서치 업무라 전략 프로젝트 경험을 앞에, AI 관련 프로젝트를 뒤에 배치 / 부족: 지원 essay (지원동기 등 권장 4문항): 별도 작성 필요 / 부족: 한글(hwp) 작성 가능 여부: 프로필에 없음",
+  "note": "별도 에세이/자기소개서 필요",
   "role": "AI/AX RA (인턴)",
   "score": 70,
-  "subject": "[RA 지원] 손하늘_이화여대_컴퓨터공학",
   "title": "EON Group AI/AX RA 채용(~11.20) (#398)",
-  "to": [
-   "youngkk@eongroup.co.kr"
-  ],
   "url": "https://cafe.naver.com/f-e/cafes/18633550/articles/70724?menuid=143"
  }
 }

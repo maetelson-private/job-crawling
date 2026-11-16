@@ -86,6 +86,8 @@ def decide(ev: llm.Evaluation, profile: dict) -> str | None:
     excluded = profile.get("preferences", {}).get("firms_excluded", [])
     if any(x and x.lower() in ev.company.lower() for x in excluded):
         return "skipped:제외 회사"
+    if ev.requires_essay:
+        return "skipped:별도 에세이/자기소개서 필요"
     if ev.blockers or ev.fit_score < CFG["matching"]["min_score"]:
         return "skipped:" + "; ".join(ev.blockers or ev.fit_reasons)
     if not ev.apply_via_email or not ev.to:
@@ -214,7 +216,7 @@ def cmd_prompts(args) -> None:
     print("\nInputs: evaluation.json, private/profile.yaml, private/resume_master.yaml "
           "(the section in evaluation.resume_language), out/<id>/posting.txt")
     print("\nJSON schema:\n" + json.dumps(llm.Application.model_json_schema(), ensure_ascii=False, indent=1))
-    print(f"\n\nSkip rule: fit_score < {CFG['matching']['min_score']} or any blocker -> no application.json needed.")
+    print(f"\n\nSkip rule: fit_score < {CFG['matching']['min_score']}, any blocker, or requires_essay -> no application.json needed.")
 
 
 def cmd_finish(args) -> None:
