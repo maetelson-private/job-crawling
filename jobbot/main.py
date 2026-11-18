@@ -155,12 +155,16 @@ def finalize(article_id: int, meta: dict, ev: llm.Evaluation, app: llm.Applicati
         if dry_run:
             row["note"] = "[dry-run] " + row["note"]
         return row
+    if not auto and ev.fit_score < s.get("draft_min_score", 0):
+        row["action"] = "ready"
+        row["note"] = f"핏 {ev.fit_score}점 < {s['draft_min_score']}점이라 초안 안 만듦 / " + row["note"]
+        return row
     msg = mailer.build_message(os.environ["MAIL_ADDRESS"], ev.to, ev.cc, ev.subject, app.email_body, pdf, filename)
     if auto:
         mailer.send(msg, s)
         row["action"] = "sent"
     else:
-        mailer.save_draft(msg, s)
+        mailer.save_draft(msg, s, starred=True)
         row["action"] = "drafted"
     return row
 

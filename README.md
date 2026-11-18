@@ -48,7 +48,7 @@ Environment variables: `ANTHROPIC_API_KEY`, `MAIL_ADDRESS`, `MAIL_APP_PASSWORD` 
 
 ## Safety
 
-- `sending.mode: draft` is the default. Everything lands in Gmail drafts with the attachment, and you press send.
+- `sending.mode: draft` is the default. Only strong fits (score ≥ `draft_min_score`, 80) land in Gmail drafts, starred, with the attachment; you press send. Weaker matches stay in `out/<id>/` and are listed in the digest.
 - In `auto` mode, a posting is only sent automatically when all of these hold:
   - score ≥ `auto_send_score`
   - nothing is missing from your profile

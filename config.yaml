@@ -20,6 +20,9 @@ sending:
   # auto  = send automatically when score >= auto_send_score and nothing is missing;
   #         everything else still becomes a draft
   mode: draft
+  # Only postings scoring at least this get a Gmail draft, starred so they stand out.
+  # Lower-scoring matches are still built in out/<id>/ and listed in the digest.
+  draft_min_score: 80
   auto_send_score: 80
   max_sends_per_day: 5
   smtp_host: smtp.gmail.com

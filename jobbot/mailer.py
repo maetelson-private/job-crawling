@@ -45,7 +45,7 @@ def send(msg: EmailMessage, cfg: dict) -> None:
         s.send_message(msg)
 
 
-def save_draft(msg: EmailMessage, cfg: dict) -> None:
+def save_draft(msg: EmailMessage, cfg: dict, starred: bool = False) -> None:
     addr, pw = _creds()
     with imaplib.IMAP4_SSL(cfg["imap_host"]) as m:
         m.login(addr, pw)
@@ -59,7 +59,8 @@ def save_draft(msg: EmailMessage, cfg: dict) -> None:
                 break
         if not drafts:
             raise RuntimeError("Drafts folder not found over IMAP")
-        m.append(f'"{drafts}"', "\\Draft", imaplib.Time2Internaldate(time.time()), msg.as_bytes())
+        flags = "(\\Draft \\Flagged)" if starred else "\\Draft"  # \Flagged shows as a Gmail star
+        m.append(f'"{drafts}"', flags, imaplib.Time2Internaldate(time.time()), msg.as_bytes())
 
 
 def send_digest(rows: list[dict], cfg: dict, date_str: str) -> None:
@@ -67,7 +68,7 @@ def send_digest(rows: list[dict], cfg: dict, date_str: str) -> None:
     to = os.environ.get("DIGEST_TO") or addr
     order = {"sent": 0, "drafted": 1, "ready": 2, "manual": 3, "skipped": 4, "error": 5}
     rows = sorted(rows, key=lambda r: (order.get(r["action"], 9), -r.get("score", 0)))
-    label = {"sent": "✅ 발송", "drafted": "📝 임시보관함", "ready": "📁 준비됨", "manual": "👀 직접 확인", "skipped": "⏭ 패스", "error": "⚠️ 오류"}
+    label = {"sent": "✅ 발송", "drafted": "⭐ 임시보관함", "ready": "📁 준비됨", "manual": "👀 직접 확인", "skipped": "⏭ 패스", "error": "⚠️ 오류"}
     trs = []
     for r in rows:
         trs.append(
@@ -82,7 +83,8 @@ def send_digest(rows: list[dict], cfg: dict, date_str: str) -> None:
         f"<p>{date_str} 공고 {len(rows)}건 처리 결과</p>"
         "<table border=1 cellpadding=6 cellspacing=0 style='border-collapse:collapse;font-size:13px'>"
         "<tr><th>결과</th><th>점수</th><th>공고</th><th>메모</th></tr>" + "".join(trs) + "</table>"
-        "<p>📝 = Gmail 임시보관함에 첨부까지 넣어둔 초안. 확인 후 보내기만 누르면 돼요.</p>"
+        "<p>⭐ = 핏이 잘 맞아 Gmail 임시보관함에 별표를 달아 넣어둔 초안. 확인 후 보내기만 누르면 돼요.<br>"
+        "📁 = 지원할 수는 있지만 핏이 덜 맞아 초안은 만들지 않은 공고. 원하면 out/ 폴더의 이력서와 email.txt로 직접 보내면 돼요.</p>"
     )
     msg = EmailMessage()
     msg["From"], msg["To"] = addr, to
