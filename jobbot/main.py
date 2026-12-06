@@ -59,14 +59,33 @@ def today_kst() -> dt.date:
 
 # ---------- steps ----------
 
-def new_postings(article: int | None) -> list[crawler.Posting]:
+def seen_insightbay_ids(state: dict) -> set[str]:
+    """insightbay ids already handled, either directly (key 'ib<n>') or through a cafe post,
+    whose title ends with '(#<n>)'."""
+    seen = {k for k in state if k.startswith("ib")}
+    for v in state.values():
+        m = re.search(r"\(#(\d+)\)", v.get("title", ""))
+        if m:
+            seen.add(f"ib{m.group(1)}")
+    return seen
+
+
+def new_postings(article: str | None) -> list[crawler.Posting]:
     src = CFG["source"]
+    state = load_state()
+    if src.get("kind", "cafe") == "insightbay":
+        postings = crawler.fetch_insightbay_list(src.get("insightbay_pages", 3))
+        if article:
+            return [p for p in postings if p.article_id == article]
+        seen = seen_insightbay_ids(state)
+        today = today_kst().isoformat()
+        fresh = [p for p in postings if p.article_id not in seen and (not p.deadline or p.deadline >= today)]
+        return sorted(fresh, key=lambda p: int(p.article_id[2:]))
     postings = crawler.fetch_list(src["cafe_id"], src["menu_id"], src["page_size"])
     if article:
         return [p for p in postings if p.article_id == article]
-    state = load_state()
     cutoff = dt.datetime.now(KST) - dt.timedelta(days=src["max_age_days"])
-    fresh = [p for p in postings if str(p.article_id) not in state and p.written_at >= cutoff]
+    fresh = [p for p in postings if p.article_id not in state and p.written_at >= cutoff]
     return sorted(fresh, key=lambda p: p.written_at)
 
 
@@ -111,7 +130,7 @@ def decide(ev: llm.Evaluation, profile: dict, title: str = "") -> str | None:
     return None
 
 
-def finalize(article_id: int, meta: dict, ev: llm.Evaluation, app: llm.Application | None,
+def finalize(article_id: str, meta: dict, ev: llm.Evaluation, app: llm.Application | None,
              master: dict, dry_run: bool, sends_left: int) -> dict:
     row = {"title": meta["title"], "url": meta["url"], "action": "skipped", "score": ev.fit_score,
            "company": ev.company, "role": ev.role_title, "note": ""}
@@ -169,7 +188,7 @@ def finalize(article_id: int, meta: dict, ev: llm.Evaluation, app: llm.Applicati
     return row
 
 
-def record(rows: list[tuple[int, dict]], dry_run: bool, digest: bool = True) -> None:
+def record(rows: list[tuple[str, dict]], dry_run: bool, digest: bool = True) -> None:
     today = today_kst()
     for aid, row in rows:
         print(f"  [{row['action']:7}] {row.get('score', 0):>3}  {row['title']}  — {row['note'][:140]}", file=sys.stderr)
@@ -224,7 +243,7 @@ def cmd_collect(args) -> None:
     profile = llm.load_profile()
     postings, skipped = [], []
     for p in new_postings(args.article):
-        if target_firm(p.subject, profile) is None:
+        if target_firm(f"{p.subject} {p.company}", profile) is None:
             skipped.append((p.article_id, {"title": p.subject, "url": p.url, "action": "skipped", "score": 0,
                                            "note": "대상 회사 아님 (MBB·빅4만 지원)"}))
         else:
@@ -274,10 +293,10 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run"); r.add_argument("--dry-run", action="store_true"); r.add_argument("--article", type=int)
-    c = sub.add_parser("collect"); c.add_argument("--article", type=int)
+    r = sub.add_parser("run"); r.add_argument("--dry-run", action="store_true"); r.add_argument("--article")
+    c = sub.add_parser("collect"); c.add_argument("--article")
     sub.add_parser("prompts")
-    f = sub.add_parser("finish"); f.add_argument("--dry-run", action="store_true"); f.add_argument("ids", type=int, nargs="+")
+    f = sub.add_parser("finish"); f.add_argument("--dry-run", action="store_true"); f.add_argument("ids", nargs="+")
     args = ap.parse_args()
     {"run": cmd_run, "collect": cmd_collect, "prompts": cmd_prompts, "finish": cmd_finish}[args.cmd](args)
     return 0

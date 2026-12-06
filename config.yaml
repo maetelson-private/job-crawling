@@ -1,6 +1,10 @@
 # Non-personal settings. Personal data lives in private/ (gitignored).
 
 source:
+  # insightbay = the 아이컨 하이포 position list (complete; every cafe post mirrors it)
+  # cafe       = the Naver cafe board below (older source, misses some positions)
+  kind: insightbay
+  insightbay_pages: 3     # 10 positions per page, newest first
   cafe_id: 18633550
   menu_id: 143
   page_size: 50

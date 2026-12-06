@@ -1,6 +1,6 @@
 # job-bot
 
-Every day at 09:00 KST, the bot reads new posts on the Naver cafe board (menu 143), follows each one to its insightbay (아이컨 하이포) page, and checks the posting against your profile. For postings you can apply to, it tailors your resume (EN or KR, one page, consulting format), writes the email the posting asks for, and either saves it as a Gmail draft or sends it. You get a digest email with every result.
+Every day at 09:00 KST, the bot reads the newest positions on insightbay (아이컨 하이포, https://www.insightbay.co.kr/v2/positions), which carries every post on the Naver cafe board (menu 143) plus some the cafe never posts, and checks each one against your profile. The cafe board is still available as `source.kind: cafe`. For postings you can apply to, it tailors your resume (EN or KR, one page, consulting format), writes the email the posting asks for, and either saves it as a Gmail draft or sends it. You get a digest email with every result.
 
 ## Pipeline
 

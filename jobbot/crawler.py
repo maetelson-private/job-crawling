@@ -1,4 +1,6 @@
-"""Fetch postings from the Naver cafe board via the cafe web app's JSON APIs.
+"""Fetch postings. Main source: the insightbay (아이컨 하이포) position list, which every cafe post
+mirrors and which also has positions the cafe never posts. The Naver cafe board is kept as a fallback
+(source.kind: cafe) via the cafe web app's JSON APIs.
 
 One list call per run, plus one detail call per new posting. Optional NAVER_COOKIE
 (env) is sent if set, in case post bodies require a logged-in member.
@@ -29,7 +31,7 @@ EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 @dataclass
 class Posting:
-    article_id: int
+    article_id: str            # cafe article id, or 'ib<n>' for an insightbay position
     subject: str
     written_at: dt.datetime
     summary: str
@@ -42,6 +44,8 @@ class Posting:
     guide_url: str = ""
     guide: str = ""
     apply_emails: list[str] = field(default_factory=list)  # from the 지원하기 button
+    deadline: str = ""         # insightbay list: YYYY-MM-DD
+    company: str = ""          # insightbay list: registered company name
 
     @property
     def text(self) -> str:
@@ -70,7 +74,7 @@ def fetch_list(cafe_id: int, menu_id: int, page_size: int = 50) -> list[Posting]
             continue
         it = a["item"]
         out.append(Posting(
-            article_id=it["articleId"],
+            article_id=str(it["articleId"]),
             subject=it["subject"],
             written_at=dt.datetime.fromtimestamp(it["writeDateTimestamp"] / 1000, KST),
             summary=it.get("summary", ""),
@@ -89,7 +93,49 @@ def html_to_text(content_html: str) -> tuple[str, list[str]]:
     return t, sorted(set(links))
 
 
-def fetch_detail(p: Posting, cafe_id: int, menu_id: int) -> Posting:
+IB_BASE = "https://www.insightbay.co.kr"
+IB_CARD_RE = re.compile(r'<a href="/v2/positions/view/(\d+)[^"]*" class="job-group">(.*?)</a>', re.S)
+
+
+def fetch_insightbay_list(pages: int = 3) -> list[Posting]:
+    """Newest positions from insightbay's list pages (10 per page). Closed ones are dropped."""
+    out, seen = [], set()
+    now = dt.datetime.now(KST)
+    for page in range(1, pages + 1):
+        if page > 1:
+            time.sleep(1)
+        r = requests.get(f"{IB_BASE}/v2/positions/index/{page}", headers={"User-Agent": UA}, timeout=20)
+        r.raise_for_status()
+        for pid, card in IB_CARD_RE.findall(r.text):
+            if pid in seen:
+                continue
+            seen.add(pid)
+            title = re.search(r"<b>(.*?)</b>", card, re.S)
+            cat = re.search(r"<span>(.*?)</span>", card, re.S)
+            items = [html.unescape(re.sub(r"<[^>]+>", "", x)).strip() for x in re.findall(r"<li>(.*?)</li>", card, re.S)]
+            company = re.search(r'alt="([^"]*)"', card)
+            status = re.search(r"<p>(.*?)</p>", card, re.S)
+            status = re.sub(r"\s+", " ", status.group(1)).strip() if status else ""
+            deadline = next((x for x in items if re.fullmatch(r"\d{4}-\d{2}-\d{2}", x)), "")
+            location = items[0] if items else ""
+            if "마감" in status:
+                continue
+            subject = html.unescape(title.group(1)).strip() if title else f"insightbay #{pid}"
+            url = f"{IB_BASE}/v2/positions/view/{pid}"
+            out.append(Posting(
+                article_id=f"ib{pid}", subject=f"{subject} (#{pid})", written_at=now,
+                summary=f"회사: {html.unescape(company.group(1)).strip() if company else ''} / 분류: {html.unescape(cat.group(1)).strip() if cat else ''} / 근무지: {location} / 마감: {deadline}",
+                url=url, links=[url], deadline=deadline,
+                company=html.unescape(company.group(1)).strip() if company else "",
+            ))
+    return out
+
+
+def fetch_detail(p: Posting, cafe_id: int = 0, menu_id: int = 0) -> Posting:
+    if p.article_id.startswith("ib"):
+        fetch_insightbay(p)
+        p.emails = sorted(set(EMAIL_RE.findall(p.text)))
+        return p
     s = _session()
     s.headers["Referer"] = p.url
     for tmpl in DETAIL_URLS:
