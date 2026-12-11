@@ -73,7 +73,7 @@ def connect() -> sqlite3.Connection:
     return c
 
 
-URL_IN_TEXT = re.compile(r"(https?://[^\s,)'\"]+|(?:[\w-]+\.)+(?:co\.kr|com|kr|net|io|org)(?:/[^\s,)'\"]*)?)", re.I)
+URL_IN_TEXT = re.compile(r"(https?://[^\s,)'\"]+|(?<![@\w.-])(?:[\w-]+\.)+(?:co\.kr|com|kr|net|io|org)(?:/[^\s,)'\"]*)?)", re.I)
 
 
 def apply_url(judge: dict, posting_url: str) -> str:
@@ -82,6 +82,8 @@ def apply_url(judge: dict, posting_url: str) -> str:
     u = (judge.get("apply_url") or "").strip()
     if u:
         return u if u.startswith("http") else "https://" + u
+    if judge.get("apply_by_email"):   # applying by mail: the 받는 곳 line is the link, not the mail domain's homepage
+        return ""
     how = judge.get("how_to_apply") or ""
     m = URL_IN_TEXT.search(how)
     if m:
