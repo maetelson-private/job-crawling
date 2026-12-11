@@ -43,6 +43,12 @@ def _job(key: str) -> dict:
     raise ValueError("공고를 찾을 수 없어요")
 
 
+@app.get("/site.json")
+def site():
+    """The Pages build ships site.json with static=true; locally the page asks and gets false."""
+    return {"static": False}
+
+
 @app.get("/api/jobs")
 def jobs():
     d = _jobs()
