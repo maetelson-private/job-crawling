@@ -170,11 +170,12 @@ async function viewApply() {
     ["sent", "제출", "결과가 나오면 골라요", resultSel],
     ["result", "결과", "결과를 바꿀 수 있어요", resultSel],
   ];
+  const BACK = { prep: "지원 취소", draft: "초안 취소", sent: "제출 취소", result: "결과 취소" };
   const card = (j, action) => `<div class="kcard" data-key="${esc(j.key)}" tabindex="0">
       <div class="t-weak">${esc(j.company)}</div>
       <div class="kcard-title">${esc(j.title)}</div>
       <div class="kcard-meta">${dday(j)}${j.fit != null ? `<i class="dot"></i><span>${j.fit}점</span>` : ""}${j.status === "prep" ? `<i class="dot"></i><span>${esc(j.prep_mode)}</span>` : ""}${j.result && j.status === "result" ? `<i class="dot"></i><b>${esc(j.result)}</b>` : ""}</div>
-      <div class="kcard-act">${action(j)}</div></div>`;
+      <div class="kcard-act"><button class="btn btn-grey btn-sm" data-do="back">${BACK[j.status]}</button>${action(j)}</div></div>`;
   $("#view").innerHTML = hero(`지원 중인 공고 ${jobs.length}건`, "지원")
     + `<div class="kanban">${COLS.map(([st, name, hint, action], i) => {
       const arr = jobs.filter((j) => j.status === st);
@@ -190,6 +191,7 @@ async function viewApply() {
     const j = jobs.find((x) => x.key === key);
     if (d === "run") { await showJob(key); return runPrepare(j); }
     if (d === "sent") { await act(key, "sent"); toast("제출로 옮겼어요"); return render(); }
+    if (d === "back") { await act(key, "back"); toast("한 단계 되돌렸어요"); return render(); }
   });
   board.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches(".kcard")) showJob(e.target.dataset.key); });
   $$("[data-result]").forEach((s) => (s.onchange = async () => { if (!s.value) return; await act(s.closest("[data-key]").dataset.key, "result", { result: s.value }); toast("결과를 기록했어요"); render(); }));
@@ -512,15 +514,15 @@ function foot(j) {
   const refresh = async (msg) => { if (msg) toast(msg); await showJob(j.key); render(); };
   const b = (label, cls, fn) => { const x = document.createElement("button"); x.className = "btn " + cls; x.innerHTML = label; x.onclick = fn; f.appendChild(x); return x; };
   if (st === "pass") b("되살리기", "btn-grey", async () => { await act(j.key, "unpass"); refresh("되살렸어요"); });
-  else if (st !== "expired" && !["sent", "result"].includes(st)) b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 목록 아래에서 되살릴 수 있어요"); });
-  if (st === "prep") b("지원 취소", "btn-grey", async () => { await act(j.key, "unapply"); refresh("추천으로 되돌렸어요"); });
+  else if (st !== "expired") b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 목록 아래에서 되살릴 수 있어요"); });
+  const BACK = { prep: ["지원 취소", "추천으로 되돌렸어요"], draft: ["초안 취소", "지원 중으로 되돌렸어요"], sent: ["제출 취소", "초안 저장됨으로 되돌렸어요"], result: ["결과 취소", "제출로 되돌렸어요"] };
+  if (BACK[st]) b(BACK[st][0], "btn-grey", async () => { await act(j.key, "back"); refresh(BACK[st][1]); });
   if ([null, "rec"].includes(st)) b("지원하기", "btn-primary", async () => { await act(j.key, "apply", { note: "지원하기" }); refresh("지원 중으로 옮겼어요"); });
   if (st === "prep") {
     if (j.prep_mode === "자동") b("자동 준비 실행", "btn-primary", () => runPrepare(j));
     else b("제출했어요", "btn-primary", async () => { await act(j.key, "sent"); refresh("제출로 옮겼어요"); });
   }
   if (st === "draft") b("제출했어요", "btn-primary", async () => { await act(j.key, "sent"); refresh("제출로 옮겼어요"); });
-  if (st === "sent") b("제출 취소", "btn-grey", async () => { await act(j.key, "unsent"); refresh("초안 저장됨으로 되돌렸어요"); });
 }
 
 async function runPrepare(j) {

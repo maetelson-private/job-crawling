@@ -122,6 +122,8 @@ MOVES = {
     "sent":    ({"draft", "prep"}, "sent"),
     "unsent":  ({"sent"}, "draft"),
     "result":  ({"sent", "result"}, "result"),
+    # one step back from each column: 지원 중 → 추천, 초안 → 지원 중, 제출 → 초안, 결과 → 제출
+    "back":    ({"prep", "draft", "sent", "result"}, None),
     "pass":    (set(db.LABEL) - {"pass", None}, "pass"),
 }
 
@@ -149,7 +151,10 @@ def act(key: str, a: ActIn):
             allowed, to = MOVES[a.action]
             if st not in allowed:
                 raise ValueError(f"'{db.LABEL.get(st, st)}' 상태에서는 할 수 없어요")
-            if a.action == "result":
+            if a.action == "back":
+                to = {"prep": "rec", "draft": "prep", "sent": "draft", "result": "sent"}[st]
+                c.execute("UPDATE jobs SET prev_status=?, status=?, result=CASE WHEN ?='result' THEN NULL ELSE result END WHERE key=?", (st, to, st, key))
+            elif a.action == "result":
                 if a.result not in db.RESULTS:
                     raise ValueError("결과를 골라 주세요")
                 c.execute("UPDATE jobs SET status='result', result=? WHERE key=?", (a.result, key))
