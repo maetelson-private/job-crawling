@@ -175,9 +175,10 @@ input, textarea { caret-color: var(--action); }
 
 .list-row { transition: background-color var(--dur-fast) linear; }
 .list-row > * { transition: transform var(--dur) var(--ease-out); }
+.row-in { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-4); }
 .list-row:hover { background: var(--hover-tint); }
 .list-row[data-key]:active { background: rgba(0, 23, 51, .06); }
-.list-row[data-key]:active > * { transform: scale(var(--press-row)); }
+.list-row[data-key]:active > .row-in { transform: scale(var(--press-row)); }
 .lib-list .list-row:hover { background: transparent; }
 
 .toggle::after { transition: transform var(--dur) var(--ease-spring); }
@@ -195,7 +196,7 @@ input, textarea { caret-color: var(--action); }
 @media (hover: none) { .list-row:hover, .chip:not([aria-pressed="true"]):hover { background: inherit; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
-  .btn:active, .chip:active, .tab:active, .icon-btn:active, .list-row[data-key]:active > * { transform: none; }
+  .btn:active, .chip:active, .tab:active, .icon-btn:active, .list-row[data-key]:active > .row-in { transform: none; }
 }
 /* contrast fixes from the Impeccable detector */
 .tab { color: var(--grey-700); }

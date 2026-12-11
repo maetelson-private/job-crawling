@@ -116,7 +116,7 @@ function renderList() {
     const jd = judge(j), c = cls(j);
     const score = jd.fit_score ?? (c.relevance ? c.relevance * 20 : "");
     const isNew = j.first_seen === today();
-    return `<div class="list-row" data-key="${esc(j.key)}" tabindex="0">
+    return `<div class="list-row" data-key="${esc(j.key)}" tabindex="0"><div class="row-in">
       ${avatar(j.company, j.logo)}
       <div class="main">
         <div class="title">${esc(j.title)}</div>
@@ -127,7 +127,7 @@ function renderList() {
           ${(j.status || {}).drafted ? '<span class="badge badge-grey">초안 있음</span>' : ""}</div>
       </div>
       <div class="score">${score === "" ? "" : esc(score)}</div>
-    </div>`;
+    </div></div>`;
   }).join("");
 }
 
