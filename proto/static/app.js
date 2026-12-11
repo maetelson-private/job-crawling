@@ -102,7 +102,7 @@ async function viewRec() {
     const base = src.filter((j) => trackMatch(j) && textMatch(j));
     const shown = base.filter(F[S.filter]);
     const n = (k) => live.filter((j) => trackMatch(j) && textMatch(j)).filter(F[k]).length;
-    $("#view").innerHTML = hero(`${esc(S.meta.feed_date || "-")} 기준 · 핏 순서 · 매일 08:00 갱신`, fit ? `맞는 공고 ${fit}건이 있어요` : "지금 맞는 공고가 없어요")
+    $("#view").innerHTML = hero(`${esc(S.meta.feed_date || "-")} 기준 · 핏 순서 · 매일 08:00 갱신`, `공고 ${live.length}건 중 맞는 공고 ${fit}건`)
       + filterBar([["all", "전체 공고", n("all")], ["new", "새로 들어온 공고", n("new")], ["soon", "3일 안에 마감", n("soon")]])
       + `<section class="card card-flush" id="list">${shown.map((j) => row(j, { showNew: S.filter !== "new" })).join("") || empty("조건에 맞는 공고가 없어요")}</section>`
       + (gone.length ? `<p class="t-weak" style="text-align:center;margin:var(--s-5) 0 0"><button class="btn btn-grey btn-sm" id="gone">${S.filter === "gone" ? "다시 전체 공고 보기" : `패스·마감한 공고 ${gone.length}개 보기`}</button></p>` : "");
