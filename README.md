@@ -135,6 +135,15 @@ This repository is public, so:
 python -m backend    # http://127.0.0.1:8766  (예전 명령 python -m proto 도 같은 앱을 띄움)
 ```
 
+PC 앱처럼 쓰기 (Windows):
+
+```
+powershell -ExecutionPolicy Bypass -File tools\make_shortcut.ps1   # 한 번만: pywebview 설치 + 바탕화면 '공고함' 아이콘
+```
+
+- 아이콘(또는 `start.cmd`)을 더블클릭하면 `app.pyw`가 서버를 켜고 공고함 창을 띄움. 이미 켜져 있으면 창만 띄움.
+- 창을 닫으면 서버도 꺼짐. pywebview가 없으면 기본 브라우저로 열리고, 설정 › 서버 끄기로 끔. 로그는 `private/app.log`.
+
 - `backend/`: FastAPI. `rules.py`에 상태 전환(되돌리기 포함)·준비 방식·제출물 값이 한 곳에 있음. 공고마다 지금 할 수 있는 동작(`actions`)을 같이 내려줌.
 - `frontend/`: 빌드 없는 화면. `js/main.js`(메뉴 이동) · `js/pages/`(추천·지원·이력·문서함·설정) · `js/components/`(공고 줄·시트) · `js/lib/`(api·PDF). 디자인 파일은 아직 `dashboard/static`을 `/ds`로 씀.
 - 데이터는 `private/proto.db`(SQLite). 처음 켤 때 지금 피드(`feed/active.enc.json`, `.env`의 DASHBOARD_PASSWORD)와 대시보드의 관심·지원 표시를 가져옴. 설정의 '피드 다시 가져오기'로 다시 읽음.

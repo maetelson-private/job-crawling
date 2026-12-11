@@ -1,0 +1,2 @@
+# 공고함 PC 앱 창 (Windows: Edge WebView2). 서버만 쓸 땐 필요 없음
+pywebview>=5

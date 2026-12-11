@@ -204,6 +204,15 @@ def set_track(key: str, t: TrackIn):
     return _get(key)
 
 
+@app.post("/api/shutdown")
+def shutdown():
+    """설정 › 서버 끄기: ends this local server process shortly after answering."""
+    import os
+    import threading
+    threading.Timer(0.4, lambda: os._exit(0)).start()
+    return {"ok": True}
+
+
 @app.post("/api/ingest")
 def ingest():
     return db.ingest()
