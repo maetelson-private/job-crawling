@@ -19,6 +19,14 @@ STATIC = store.ROOT / "proto" / "static"
 DS = store.ROOT / "dashboard" / "static"   # the dashboard's design system (tokens, components, fonts)
 
 
+@app.middleware("http")
+async def _no_cache(request, call_next):
+    """Local prototype changes often: make the browser revalidate pages and assets every time."""
+    resp = await call_next(request)
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @app.exception_handler(Exception)
 async def _err(_, exc: Exception):
     return JSONResponse({"error": f"{exc}"}, status_code=400 if isinstance(exc, ValueError) else 500)
