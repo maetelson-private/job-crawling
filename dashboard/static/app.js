@@ -106,7 +106,7 @@ function ddayBadge(j) {
   if (d < 0) return `<span>마감</span>`;
   return d <= 3 ? `<span class="urgent">D-${d === 0 ? "DAY" : d}</span>` : `<span>D-${d}</span>`;
 }
-const SRC = { jasoseol: "자소설", catch: "캐치", linkareer: "링커리어", insightbay: "인사이트베이" };
+const SRC = { jasoseol: "자소설", catch: "캐치", linkareer: "링커리어", insightbay: "인사이트베이", kvca: "벤처캐피탈협회" };
 
 function renderStats() {
   const all = S.data.jobs.filter((j) => !(j.status || {}).hidden);

@@ -24,7 +24,7 @@ import yaml
 
 from .models import KST, Job
 from . import filters, vault
-from .sources import catch, insightbay, jasoseol, linkareer
+from .sources import catch, insightbay, jasoseol, kvca, linkareer
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((ROOT / "jobfeed.yaml").read_text(encoding="utf-8"))
@@ -60,6 +60,7 @@ def collect(only: set[str] | None) -> tuple[list[Job], dict]:
         "catch": lambda: catch.fetch(src.get("catch_sizes")),
         "linkareer": lambda: linkareer.fetch(),
         "insightbay": lambda: insightbay.fetch(),
+        "kvca": lambda: kvca.fetch(),
     }
     jobs, status = [], {}
     for name, fn in runs.items():
