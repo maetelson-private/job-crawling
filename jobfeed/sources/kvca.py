@@ -40,6 +40,13 @@ def field(page: str, label: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+SUFFIX = re.compile(r"\s*(\(주\)|\(유\)|㈜|주식회사|유한회사)\s*")
+
+
+def clean_company(name: str) -> str:
+    return SUFFIX.sub("", name).strip()
+
+
 def fetch(pages: int = 2) -> list[Job]:
     s = session(LIST.format(page=1))
     out: dict[str, Job] = {}
@@ -61,13 +68,16 @@ def fetch(pages: int = 2) -> list[Job]:
             body.encoding = body.encoding or "utf-8"
             page_text = text(body.text)
             dl = DATE.search(field(page_text, "채용마감일"))
-            company = field(page_text, "작성자").split(" ")[0] or company_from_title(title)
+            company = clean_company(field(page_text, "작성자").split(" ")[0] or company_from_title(title))
             kind = field(page_text, "채용구분").split(" ")[0]
+            opened = "-".join(d.groups()) if d else ""
+            deadline = "-".join(dl.groups()) if dl else ""
+            if opened and deadline and deadline < opened:   # stale form value (e.g. 채용시까지 posts): no deadline
+                deadline = ""
             out[pid] = Job(
                 source="kvca", source_id=pid, company=company, title=title,
                 url=urljoin(BASE, html.unescape(href)) if href else DETAIL.format(id=pid),
-                deadline="-".join(dl.groups()) if dl else "",
-                opened="-".join(d.groups()) if d else "",
+                deadline=deadline, opened=opened,
                 company_tier="vc",
                 career=["인턴"] if "인턴" in title else (["신입"] if "신입" in title else []),
                 category="투자/VC" + (f" · {kind}" if kind else ""),
