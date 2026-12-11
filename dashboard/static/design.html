@@ -9,7 +9,7 @@
 <style>
   .ds h2 { margin: 40px 0 12px; }
   .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
-  .sw div { border-radius: 12px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow-1); }
+  .sw div { border-radius: var(--r-md); overflow: hidden; background: var(--surface); box-shadow: var(--shadow-1); }
   .sw i { display: block; height: 56px; }
   .sw span { display: block; padding: 8px 10px; font: var(--t-micro); color: var(--text-sub); }
   .spec { display: grid; grid-template-columns: 160px 1fr; gap: 14px 24px; align-items: baseline; }
@@ -87,11 +87,37 @@
     <code>micro 11/600</code><span style="font:var(--t-micro)">NEW</span>
   </div>
 
-  <h2 class="t-title">간격과 라운드</h2>
+  <h2 class="t-title">간격 · 라운드 · 높이</h2>
   <div class="card stack">
+    <p class="t-sub" style="margin:0">세 가지 규칙만 지켜요. ① 컨테이너 안쪽 여백은 네 방향이 같다. ② 겹친 모서리는 동심원: 안쪽 라운드 = 바깥 라운드 − 그 사이 여백. ③ 같은 줄에 놓이는 컨트롤은 높이가 같다.</p>
     <div class="demo"><span class="t-weak">4px 그리드</span>
       <div class="box" style="width:4px"></div><div class="box" style="width:8px"></div><div class="box" style="width:12px"></div><div class="box" style="width:16px"></div><div class="box" style="width:20px"></div><div class="box" style="width:24px"></div><div class="box" style="width:32px"></div><div class="box" style="width:40px"></div></div>
-    <div class="demo"><div class="rad" style="border-radius:8px">8</div><div class="rad" style="border-radius:12px">12</div><div class="rad" style="border-radius:16px">16</div><div class="rad" style="border-radius:20px">20</div><div class="rad" style="border-radius:999px">pill</div></div>
+    <div class="demo"><div class="rad" style="border-radius:var(--r-xs)">6</div><div class="rad" style="border-radius:var(--r-sm)">8</div><div class="rad" style="border-radius:var(--r-md)">12</div><div class="rad" style="border-radius:var(--r-xl)">20</div><div class="rad" style="border-radius:var(--r-pill)">pill</div></div>
+    <table class="roles">
+      <thead><tr><th>라운드</th><th>토큰</th><th>쓰는 곳</th></tr></thead>
+      <tbody>
+      <tr><td>6</td><td><code>--r-xs</code></td><td>배지</td></tr>
+      <tr><td>8</td><td><code>--r-sm</code></td><td>작은 버튼(36), 아이콘 버튼</td></tr>
+      <tr><td>12</td><td><code>--r-md</code></td><td>버튼(48), 입력창, 드롭다운, 세그먼트 묶음, 목록 줄, 회사 로고·파일 타일, 안내 박스, 업로드 칸, 첨부 상자</td></tr>
+      <tr><td>9</td><td><code>--r-md − 3</code></td><td>세그먼트 안의 탭 (묶음 12, 여백 3)</td></tr>
+      <tr><td>20</td><td><code>--r-xl</code></td><td>카드, 숫자 카드, 토스트</td></tr>
+      <tr><td>pill</td><td><code>--r-pill</code></td><td>필터 칩, 스위치</td></tr>
+      </tbody>
+    </table>
+    <table class="roles">
+      <thead><tr><th>여백 · 높이</th><th>토큰</th><th>값</th><th>규칙</th></tr></thead>
+      <tbody>
+      <tr><td>카드 안쪽</td><td><code>--card-pad</code></td><td>24 (760px 이하 20)</td><td>네 방향 동일</td></tr>
+      <tr><td>목록 카드 안쪽</td><td><code>--inset</code></td><td>8</td><td>목록 줄이 카드 네 변에서 8씩 떨어지고, 줄 라운드는 20 − 8 = 12. 줄 안 좌우 여백은 24 − 8 = 16이라 글자는 카드 끝에서 24에서 시작해요</td></tr>
+      <tr><td>시트</td><td>—</td><td>머리 24/24/8 · 본문 8/24/24 · 바닥 16/24/16</td><td>바닥 버튼 영역은 위아래 같게, 휴대폰 홈 바 여백을 더해요</td></tr>
+      <tr><td>컨트롤 높이</td><td><code>--control-h</code></td><td>48</td><td>버튼, 입력창, 드롭다운, 세그먼트 묶음(탭 42 + 여백 3×2)</td></tr>
+      <tr><td>작은 컨트롤</td><td><code>--control-h-sm</code></td><td>36</td><td>작은 버튼, 필터 칩, 상단 바의 탭 묶음과 버튼</td></tr>
+      <tr><td>빈 상태</td><td>—</td><td>위아래 32</td><td>설명 아래 가운데에 버튼</td></tr>
+      </tbody>
+    </table>
+    <div class="card card-flush" style="box-shadow:inset 0 0 0 1px var(--grey-200)">
+      <div class="list-row" style="background:var(--hover-tint)"><div class="row-in"><div class="avatar">K</div><div class="main"><div class="title">hover 상태 예시: 사방 8 떨어진 라운드 12</div><div class="meta">카드 20 − 여백 8 = 12</div></div></div></div>
+    </div>
   </div>
 
   <h2 class="t-title">버튼</h2>

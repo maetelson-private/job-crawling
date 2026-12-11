@@ -50,7 +50,16 @@
   /* space (4px grid) */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
   /* radius */
-  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 999px;
+  /* radius: one scale, nested corners are concentric (inner = outer - inset) */
+  --r-xs: 6px;   /* badge */
+  --r-sm: 8px;   /* small button, small icon button */
+  --r-md: 12px;  /* button, input, segmented control, list row, avatar / file tile, callout, drop zone, attach box */
+  --r-xl: 20px;  /* card, stat card, toast: top-level surfaces */
+  --r-pill: 999px;
+  --card-pad: 24px;  /* card padding, the same on all four sides (20px under 760px) */
+  --control-h: 48px;     /* button, input, select */
+  --control-h-sm: 36px;  /* small button, top bar controls */
+  --inset: 8px;  /* a list card's inner inset: rows sit 8px from every edge, so 20 - 8 = 12 = row radius */
   /* elevation */
   --shadow-1: 0 1px 2px rgba(0, 23, 51, .04);
   --shadow-2: 0 4px 16px rgba(0, 23, 51, .08);
