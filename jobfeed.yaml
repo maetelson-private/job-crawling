@@ -98,7 +98,11 @@ experienced_only: [경력]
 
 # Title / category words that rule a posting out before any model sees it
 exclude_words: [간호, 간호사, 생산직, 물류센터, 운전, 조리, 캐셔, 경비, 미화, 교육생 모집, 국비지원,
-                장애인 전형, 장애인 채용, 장애인채용, 장애인 전용, 장애인 특별, 장애인 공개]   # 지원 대상 아님
+                장애인 전형, 장애인 채용, 장애인채용, 장애인 전용, 장애인 특별, 장애인 공개,   # 지원 대상 아님
+                # 현장·생산·기술직 (사용자 2026-12-12: 현장 관리직은 빼기)
+                현장관리, 현장 관리, 현장직, 생산관리, 생산직, 생산기술, 생산엔지니어, 설비, 공정기술, 공정엔지니어,
+                품질관리, 품질보증, 안전관리, 보전, 기술직, 외주관리, 공장, 사업장, 시공, 공무, 풀필먼트, 정비, 초대졸,
+                촉탁, 관제, IDC 운영]
 
 llm:
   # Stage 3: classify every new posting that passed the rules (cheap, many items)

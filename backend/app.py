@@ -93,7 +93,7 @@ def jobs(view: str = "all"):
     elif view == "apply":
         q = "SELECT * FROM jobs WHERE status IN ('prep','draft','sent','result') ORDER BY CASE WHEN deadline='' THEN '9999' ELSE deadline END"
     else:
-        q = "SELECT * FROM jobs ORDER BY judged DESC, fit DESC, company"
+        q = "SELECT * FROM jobs WHERE verdict IS NOT '제외' ORDER BY judged DESC, fit DESC, company"
     out = [_row(r) for r in c.execute(q)]
     c.close()
     return out

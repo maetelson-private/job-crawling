@@ -18,6 +18,34 @@ DB = Path(os.environ.get("APP_DB") or os.environ.get("PROTO_DB") or ROOT / "priv
 FEED = ROOT / "feed"
 KST = dt.timezone(dt.timedelta(hours=9))
 
+
+def _exclude_words() -> list[str]:
+    """The feed's exclude_words (jobfeed.yaml): the same words also hide postings already in the DB."""
+    import yaml
+    try:
+        return list(yaml.safe_load((ROOT / "jobfeed.yaml").read_text(encoding="utf-8")).get("exclude_words") or [])
+    except Exception:
+        return []
+
+
+EXCLUDE = _exclude_words()
+
+
+def excluded(title: str, category: str = "") -> bool:
+    text = f"{title or ''} {category or ''}"
+    return any(w in text for w in EXCLUDE)
+
+
+def hide_excluded(c: sqlite3.Connection) -> int:
+    """Postings the user hasn't touched (추천 or 추천 안 됨) that match exclude_words: out of every list.
+    Statuses she set herself (지원 중 and later, 패스) are left alone."""
+    n = 0
+    for r in c.execute("SELECT key, title, status FROM jobs WHERE status IS NULL OR status='rec'").fetchall():
+        if excluded(r["title"]):
+            c.execute("UPDATE jobs SET status=NULL, verdict='제외' WHERE key=?", (r["key"],))
+            n += 1
+    return n
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
   key TEXT PRIMARY KEY,
@@ -70,7 +98,8 @@ def migrate() -> None:
         cols = {r[1] for r in c.execute("PRAGMA table_info(jobs)")}
         if "apply_url" not in cols:   # databases made before apply_url
             c.execute("ALTER TABLE jobs ADD COLUMN apply_url TEXT")
-        c.execute("UPDATE jobs SET status='prep' WHERE status='saved'")   # 관심 is gone: O goes straight to 지원 중
+        c.execute("UPDATE jobs SET status='prep' WHERE status='saved'")
+        hide_excluded(c)   # exclude_words can grow between versions   # 관심 is gone: O goes straight to 지원 중
         # the 준비 방식 rule can change between versions: recompute it for every row
         rows = c.execute("SELECT key, apply_mode, " + ", ".join(NEEDS) + " FROM jobs").fetchall()
         for r in rows:
@@ -176,6 +205,9 @@ def ingest() -> dict:
     with c:
         for j in feed.get("jobs", []):
             row = derive(j)
+            if excluded(row["title"], j.get("category", "")) and not c.execute(
+                    "SELECT 1 FROM jobs WHERE key=?", (row["key"],)).fetchone():
+                continue   # new and excluded: never shown
             old = c.execute("SELECT * FROM jobs WHERE key=?", (row["key"],)).fetchone()
             if old is None:
                 lg = legacy.get(row["key"], {})
@@ -204,6 +236,7 @@ def ingest() -> dict:
                       f"ON CONFLICT(key) DO UPDATE SET {','.join(f'{k}=excluded.{k}' for k in row if k != 'key')}",
                       list(row.values()))
         expire(c)
+        hide_excluded(c)
         c.execute("INSERT OR REPLACE INTO meta VALUES ('ingested', ?)", (now(),))
         c.execute("INSERT OR REPLACE INTO meta VALUES ('feed_date', ?)", (feed.get("date", ""),))
     return {"added": added, "updated": updated, "feed_date": feed.get("date", ""),
