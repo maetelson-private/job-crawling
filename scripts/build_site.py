@@ -34,9 +34,8 @@ def main() -> None:
 
     data = vault.read(ROOT / "feed" / "active.enc.json", {"date": "", "jobs": []})
     for j in data["jobs"]:
-        fam = ((j.get("llm") or {}).get("classify") or {}).get("role_family", "")
         j["status"] = {}
-        j["track"] = store.ROLE_OF_FAMILY.get(fam, "전략기획")
+        j["track"] = store.track_of((j.get("llm") or {}).get("classify"))
     data["roles"] = store.ROLES
     data["llm_ready"] = any((j.get("llm") or {}).get("judge") for j in data["jobs"])
     data["mail_ready"] = False

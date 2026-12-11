@@ -15,7 +15,13 @@ LIBRARY = DATA / "library.json"
 STATUS = DATA / "status.json"
 ROLES = ["전략기획", "VC", "PM", "개발"]
 
-# classify.role_family -> portfolio track
+def track_of(classify: dict | None) -> str:
+    """Portfolio track chosen by the classify model (Haiku); older feeds only have role_family."""
+    c = classify or {}
+    return c.get("track") if c.get("track") in ROLES else ROLE_OF_FAMILY.get(c.get("role_family", ""), "전략기획")
+
+
+# classify.role_family -> portfolio track (fallback for postings classified before `track` existed)
 ROLE_OF_FAMILY = {
     "전략/기획": "전략기획", "컨설팅": "전략기획", "사업개발": "전략기획", "재무/회계": "전략기획",
     "인사/총무": "전략기획", "영업": "전략기획", "생산/품질": "전략기획", "기타": "전략기획",

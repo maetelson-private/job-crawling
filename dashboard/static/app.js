@@ -34,11 +34,13 @@ function toast(msg) {
 }
 
 /* ---------------- state ---------------- */
-const S = { data: null, lib: null, filter: "all", track: "전체", q: "" };
+const S = { data: null, lib: null, view: "jobs", filter: "all", track: "전체", q: "" };
 const FILTERS = [
   ["all", "전체"], ["new", "새 공고"], ["yes", "지원 가능"], ["mail", "메일 지원"],
-  ["soon", "마감 임박"], ["saved", "관심"], ["applied", "지원함"],
+  ["soon", "마감 임박"],
 ];
+// 관심 / 지원완료 are their own tabs in the top bar; there the list shows only those postings
+const VIEW_TITLE = { saved: "관심 공고", applied: "지원완료한 공고" };
 const today = () => S.data?.date || new Date().toISOString().slice(0, 10);
 const dday = (d) => {
   if (!d) return null;
@@ -65,7 +67,8 @@ function match(j, f) {
 }
 function visible() {
   const q = S.q.trim().toLowerCase();
-  return S.data.jobs.filter((j) => match(j, S.filter)
+  const base = S.view === "jobs" ? S.filter : S.view;
+  return S.data.jobs.filter((j) => match(j, base)
     && (S.track === "전체" || j.track === S.track)
     && (!q || (j.company + " " + j.title).toLowerCase().includes(q)));
 }
@@ -125,7 +128,7 @@ function renderList() {
         <div class="meta">${esc(j.company)}<i class="dot"></i>${ddayBadge(j)}<i class="dot"></i>${SRC[j.source] || j.source}
           ${verdictBadge(j)} ${isMail(j) ? '<span class="badge badge-grey">메일 지원</span>' : ""}
           ${isNew ? '<span class="badge badge-grey">NEW</span>' : ""}
-          ${(j.status || {}).applied ? '<span class="badge badge-grey">지원함</span>' : ""}
+          ${(j.status || {}).applied ? '<span class="badge badge-grey">지원완료</span>' : ""}
           ${(j.status || {}).drafted ? '<span class="badge badge-grey">초안 있음</span>' : ""}</div>
       </div>
       <div class="score">${score === "" ? "" : esc(score)}</div>
@@ -137,7 +140,10 @@ function renderJobs() {
   const d = S.data;
   $("#feed-date").textContent = `${d.date || "아직 수집 전"} 기준 · ${d.llm_ready ? "모델 판단 켜짐" : STATIC ? "모델 판단 전" : "모델 판단 꺼짐(.env에 ANTHROPIC_API_KEY)"}`;
   const nNew = d.jobs.filter((j) => j.first_seen === today()).length;
-  $("#hero-title").textContent = nNew ? `오늘 새 공고 ${nNew}건이 있어요` : "새로 올라온 공고는 없어요";
+  const inView = S.view === "jobs" ? 0 : d.jobs.filter((j) => match(j, S.view)).length;
+  $("#hero-title").textContent = S.view !== "jobs" ? `${VIEW_TITLE[S.view]} ${inView}건`
+    : nNew ? `오늘 새 공고 ${nNew}건이 있어요` : "새로 올라온 공고는 없어요";
+  $("#stats").hidden = $("#chips").hidden = S.view !== "jobs";
   renderStats(); renderList();
 }
 
@@ -227,7 +233,7 @@ function showJob(key) {
     </div>
     <div class="sheet-foot">
       <button class="btn btn-grey" data-act="saved">${st.saved ? "관심 해제" : "관심"}</button>
-      <button class="btn btn-grey" data-act="applied">${st.applied ? "지원 취소" : "지원함"}</button>
+      <button class="btn btn-grey" data-act="applied">${st.applied ? "지원완료 취소" : "지원완료"}</button>
       <button class="btn btn-grey" data-act="hidden">${st.hidden ? "다시 보기" : "숨기기"}</button>
       <span class="spacer"></span>
       <a class="btn ${STATIC ? "btn-primary" : "btn-weak"}" href="${esc(j.url)}" target="_blank" rel="noopener">공고 열기</a>
@@ -247,7 +253,7 @@ $("#sheet").addEventListener("click", async (e) => {
   const val = !(j.status || {})[act];
   j.status = await api(`/api/jobs/${enc(key)}/status`, { json: { [act]: val } });
   renderJobs(); showJob(key);
-  toast({ saved: val ? "관심 공고에 담았어요" : "관심에서 뺐어요", applied: val ? "지원함으로 표시했어요" : "지원 표시를 지웠어요", hidden: val ? "목록에서 숨겼어요" : "다시 보이게 했어요" }[act]);
+  toast({ saved: val ? "관심 공고에 담았어요" : "관심에서 뺐어요", applied: val ? "지원완료로 옮겼어요" : "지원완료에서 뺐어요", hidden: val ? "목록에서 숨겼어요" : "다시 보이게 했어요" }[act]);
 });
 $("#sheet").addEventListener("change", async (e) => {
   if (!e.target.matches("[data-track]")) return;
@@ -465,10 +471,14 @@ $("#add-form").addEventListener("submit", async (e) => {
 
 /* ---------------- shell ---------------- */
 $$(".topbar .tab").forEach((t) => t.addEventListener("click", () => {
+  if (!S.data && t.dataset.view !== "library") return;   // still locked or loading
   $$(".topbar .tab").forEach((x) => x.setAttribute("aria-selected", x === t));
-  $("#view-jobs").hidden = t.dataset.view !== "jobs";
-  $("#view-library").hidden = t.dataset.view !== "library";
-  if (t.dataset.view === "library") loadLibrary();
+  const lib = t.dataset.view === "library";
+  $("#view-jobs").hidden = lib;
+  $("#view-library").hidden = !lib;
+  if (lib) return loadLibrary();
+  S.view = t.dataset.view;
+  renderJobs();
 }));
 $("#chips").addEventListener("click", (e) => { const f = e.target.closest("[data-f]")?.dataset.f; if (f) { S.filter = f; renderStats(); renderList(); } });
 $("#tracks").addEventListener("click", (e) => { const t = e.target.closest("[data-t]")?.dataset.t; if (t) { S.track = t; renderStats(); renderList(); } });
@@ -492,5 +502,4 @@ $("#lock-form").addEventListener("submit", async (e) => {
   btn.disabled = false;
 });
 $("#lock-remember").addEventListener("click", (e) => { const t = e.currentTarget; t.setAttribute("aria-checked", t.getAttribute("aria-checked") !== "true"); });
-$("#lock-now").addEventListener("click", async () => { await forgetKey(); location.reload(); });
 boot();
