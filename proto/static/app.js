@@ -53,7 +53,6 @@ function row(j, opt = {}) {
     ${avatar(j.company, j.logo)}
     <div class="main"><div class="title">${esc(j.title)}</div>
       <div class="meta">${esc(j.company)}<i class="dot"></i>${dday(j)}${j.is_new && opt.showNew ? `<i class="dot"></i><span class="new">새로</span>` : ""}</div></div>
-    ${opt.needs !== false ? needs(j) : ""}
     ${j.fit != null ? `<span class="score${j.fit >= 70 ? " hi" : ""}">${j.fit}</span>` : ""}
     ${opt.extra ? opt.extra(j) : rowBadge(j)}
     ${heart && !opt.extra ? `<button class="icon-btn heart" data-heart aria-pressed="${on}" aria-label="${on ? "관심 해제" : "관심 공고에 담기"}">${HEART(on)}</button>` : ""}
