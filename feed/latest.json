@@ -2,7 +2,6 @@
  "date": "2026-12-12",
  "status": {
   "jasoseol": "ok 274",
-  "catch": "error: HTTPError: 403 Client Error: Forbidden for url: https://www.catch.co.kr/api/v1.0/recruit/information/getRecruitList?Keyword=&JobCode=&Sido=&Career=&JCode=&Size=1&EduLevel=&WorkPosition=&CompID=",
   "linkareer": "ok 123",
   "insightbay": "ok 15"
  },
