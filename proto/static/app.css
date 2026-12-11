@@ -84,3 +84,4 @@
 .toast { pointer-events: none; }
 .order-list .order-row { margin: 0; }
 .lib-list.order-list { margin: 0; } .lib-list .order-row { cursor: grab; } .lib-list .order-row:hover { background: var(--grey-50); }
+.icon-btn.gear { color: var(--grey-900); }
