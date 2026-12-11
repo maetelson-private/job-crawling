@@ -339,7 +339,7 @@ function renderLibrary() {
     : `<p class="t-sub status-line">${total}개 조각이 이 순서로 합쳐져요</p>`;
   const ordered = (list, group) => list.map((p, i) => fileRow(
     `<div class="title">${esc(p.title)}</div><div class="meta"><span class="badge badge-grey">${group === "common" ? "공통" : S.role}</span></div>`,
-    `<button class="icon-btn" data-move="-1" ${i === 0 ? "disabled" : ""} aria-label="위로">↑</button><button class="icon-btn" data-move="1" ${i === list.length - 1 ? "disabled" : ""} aria-label="아래로">↓</button>` + viewBtn(p.file),
+    `<button class="icon-btn" data-move="-1" ${i === 0 ? "disabled" : ""} aria-label="위로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button class="icon-btn" data-move="1" ${i === list.length - 1 ? "disabled" : ""} aria-label="아래로"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>` + viewBtn(p.file),
     `data-piece="${p.id}" data-group="${group}"`)).join("");
   $("#role-pieces").innerHTML = total ? ordered(common, "common") + ordered(own, "own")
     : `<div class="empty"><b>${S.role} 포트폴리오에 들어갈 조각이 없어요</b>공통 조각이나 ${S.role} 조각을 추가해주세요</div>`;

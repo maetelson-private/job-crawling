@@ -139,3 +139,65 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @media (max-width: 560px) { .hide-sm { display: none; } .topbar-in { padding: var(--s-3) var(--s-4); gap: var(--s-2); } }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 5px; box-sizing: border-box; background: #fff; box-shadow: inset 0 0 0 1px var(--grey-100); border-radius: inherit; }
 [hidden] { display: none !important; }
+
+/* ---------- interaction layer (Toss-like feedback) ----------
+   Hover only tints; press shrinks; nothing moves its own hit area, so a pointer near an edge never flickers.
+   Rows stay still and their content scales. Every transition has a reduced-motion path. */
+::selection { background: var(--blue-100); color: var(--grey-900); }
+input, textarea { caret-color: var(--action); }
+* { scrollbar-width: thin; scrollbar-color: var(--grey-300) transparent; }
+.score, .stat b, .kv dd, .chip .n, .tab .n { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.input:focus-visible, .textarea:focus-visible, .select:focus-visible { box-shadow: inset 0 0 0 2px var(--action); }
+.list-row:focus-visible { box-shadow: inset var(--focus-ring); }
+
+.btn { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) linear, box-shadow var(--dur-fast) linear; }
+.btn:active { transform: scale(var(--press)); }
+.btn-primary:hover { background: var(--blue-600); }
+.btn-primary:active { background: var(--blue-700); }
+.btn-weak:hover { background: var(--blue-100); }
+.btn-grey:hover { background: var(--grey-200); }
+.btn-grey:active { background: var(--grey-300); }
+.btn-danger:active { background: #ffd1d4; }
+
+.icon-btn { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) linear, color var(--dur-fast) linear; }
+.icon-btn:hover { color: var(--grey-800); }
+.icon-btn:active { transform: scale(.9); background: var(--grey-200); }
+.icon-btn svg { display: block; }
+
+.tab { transition: color var(--dur-fast) linear, background-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.tab:not([aria-selected="true"]):hover { color: var(--grey-800); }
+.tab:active { transform: scale(var(--press)); }
+
+.chip { transition: background-color var(--dur-fast) linear, color var(--dur-fast) linear, box-shadow var(--dur-fast) linear, transform var(--dur-fast) var(--ease-out); }
+.chip:not([aria-pressed="true"]):hover { background: var(--grey-50); box-shadow: inset 0 0 0 1px var(--grey-300); }
+.chip:active { transform: scale(var(--press)); }
+
+.list-row { transition: background-color var(--dur-fast) linear; }
+.list-row > * { transition: transform var(--dur) var(--ease-out); }
+.list-row:hover { background: var(--hover-tint); }
+.list-row[data-key]:active { background: rgba(0, 23, 51, .06); }
+.list-row[data-key]:active > * { transform: scale(var(--press-row)); }
+.lib-list .list-row:hover { background: transparent; }
+
+.toggle::after { transition: transform var(--dur) var(--ease-spring); }
+.toggle:active::after { width: 24px; }
+.toggle[aria-checked="true"]:active::after { transform: translateX(14px); }
+
+.sheet { transition: transform var(--dur-slow) var(--ease-out), visibility 0s linear var(--dur-slow); }
+.sheet.open { transition: transform var(--dur-slow) var(--ease-out); }
+.scrim { transition: opacity var(--dur-slow) var(--ease-out); }
+.toast { transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
+
+.drop:hover { border-color: var(--grey-400); background: var(--grey-50); }
+.avatar img { transition: opacity var(--dur) linear; }
+
+@media (hover: none) { .list-row:hover, .chip:not([aria-pressed="true"]):hover { background: inherit; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  .btn:active, .chip:active, .tab:active, .icon-btn:active, .list-row[data-key]:active > * { transform: none; }
+}
+/* contrast fixes from the Impeccable detector */
+.tab { color: var(--grey-700); }
+.btn-weak:hover { background: #dcebff; color: #1957c2; }   /* blue-800 text keeps 5.4:1 on the hover tint */
+.drop:hover { color: var(--grey-700); }
