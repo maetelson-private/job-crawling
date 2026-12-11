@@ -20,9 +20,9 @@ async function act(key, action, extra = {}) {
 }
 
 // ---------- shared pieces (same markup as the dashboard) ----------
-function avatar(name, logo) {
+function avatar(name, logo, eager = false) {
   const ch = esc((name || "?").replace(/^\(주\)|^㈜/, "").trim().charAt(0));
-  const img = logo && /^https:\/\//.test(logo) ? `<img src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
+  const img = logo && /^https:\/\//.test(logo) ? `<img src="${esc(logo)}" alt="" ${eager ? "" : 'loading="lazy"'} referrerpolicy="no-referrer">` : "";
   return `<div class="avatar"><span>${ch}</span>${img}</div>`;
 }
 document.addEventListener("error", (e) => { if (e.target.matches?.(".avatar img")) e.target.remove(); }, true);
@@ -198,7 +198,7 @@ async function showJob(key) {
   const sheet = $("#sheet");
   sheet.dataset.key = key;
   sheet.innerHTML = `
-    <div class="sheet-head">${avatar(j.company, j.logo)}
+    <div class="sheet-head">${avatar(j.company, j.logo, true)}
       <div class="main" style="flex:1;min-width:0"><p class="t-sub" style="margin:0">${esc(j.company)}</p><h2 class="t-title">${esc(j.title)}</h2></div>
       <button class="icon-btn" data-close aria-label="닫기">${CLOSE}</button></div>
     <div class="sheet-body stack">
