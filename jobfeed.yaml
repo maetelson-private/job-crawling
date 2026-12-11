@@ -2,7 +2,7 @@
 
 sources:
   jasoseol: true      # 자소설닷컴 채용달력 (business_size = big_business)
-  catch: true         # 캐치 Size=1 대기업, Size=4 공공기관
+  catch: false        # 캐치: returns 403 to GitHub Actions (blocks the runner), so off. Size=1 대기업, Size=4 공공기관
   catch_sizes: ["1", "4"]
   linkareer: true     # 링커리어 인턴/신입 목록, kept only if the company is on the big list
   insightbay: true    # 컨설팅·금융 RA (아이컨 하이포)
