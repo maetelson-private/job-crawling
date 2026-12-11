@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import re
 import sqlite3
 from pathlib import Path
 
@@ -34,7 +35,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   verdict TEXT,                  -- 지원 가능 | 확인 필요 | 안 맞음 | 미판정
   fit INTEGER,
   reasons TEXT, blockers TEXT,   -- JSON lists
-  work_period TEXT, how_to_apply TEXT, apply_mode TEXT, apply_to TEXT,
+  work_period TEXT, how_to_apply TEXT, apply_mode TEXT, apply_to TEXT, apply_url TEXT,
   subject_format TEXT, filename_format TEXT,
   need_portfolio TEXT, need_resume_ko TEXT, need_resume_en TEXT, need_essay TEXT,
   need_user TEXT DEFAULT '[]',   -- JSON list of need_* fields the user set by hand (re-judging keeps them)
@@ -66,7 +67,29 @@ def connect() -> sqlite3.Connection:
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
     c.executescript(SCHEMA)
+    cols = {r[1] for r in c.execute("PRAGMA table_info(jobs)")}
+    if "apply_url" not in cols:   # databases made before the 지원서 링크
+        c.execute("ALTER TABLE jobs ADD COLUMN apply_url TEXT")
     return c
+
+
+URL_IN_TEXT = re.compile(r"(https?://[^\s,)'\"]+|(?:[\w-]+\.)+(?:co\.kr|com|kr|net|io|org)(?:/[^\s,)'\"]*)?)", re.I)
+
+
+def apply_url(judge: dict, posting_url: str) -> str:
+    """The judge's apply_url; for feeds judged before that field existed, a URL written in how_to_apply,
+    or the posting itself when it says to apply with the page's own button."""
+    u = (judge.get("apply_url") or "").strip()
+    if u:
+        return u if u.startswith("http") else "https://" + u
+    how = judge.get("how_to_apply") or ""
+    m = URL_IN_TEXT.search(how)
+    if m:
+        u = m.group(1).rstrip(".")
+        return u if u.startswith("http") else "https://" + u
+    if not judge.get("apply_by_email") and re.search(r"지원하기|공고 페이지|홈페이지|사이트", how):
+        return posting_url
+    return ""
 
 
 def read_feed() -> dict:
@@ -119,6 +142,7 @@ def derive(j: dict) -> dict:
             work_period=judge.get("work_period", ""), how_to_apply=judge.get("how_to_apply", ""),
             apply_mode="email" if judge.get("apply_by_email") else "site",
             apply_to=json.dumps(judge.get("apply_to") or [], ensure_ascii=False),
+            apply_url=apply_url(judge, j.get("url", "")),
             subject_format=judge.get("subject_format", ""), filename_format=judge.get("filename_format", ""),
         )
         lang = judge.get("resume_language", "any")
@@ -129,7 +153,7 @@ def derive(j: dict) -> dict:
         row["need_essay"] = "필수" if judge.get("needs_essay") else ("불필요" if "needs_essay" in judge else "모름")
     else:
         row.update(judged=0, verdict="미판정", fit=None, reasons="[]", blockers="[]", work_period="",
-                   how_to_apply="", apply_mode="", apply_to="[]", subject_format="", filename_format="",
+                   how_to_apply="", apply_mode="", apply_to="[]", apply_url="", subject_format="", filename_format="",
                    **{k: "모름" for k in NEEDS})
     return row
 
@@ -167,7 +191,7 @@ def ingest() -> dict:
                           (row["key"], now(), None, row["status"], "수집"))
             else:
                 old = dict(old)
-                for k in json.loads(old["need_user"] or "[]"):
+                for k in json.loads(old["need_user"] or "[]"):   # need_* and apply_url the user set by hand
                     row[k] = old[k]
                 row["track"] = old["track"] or row["track"]
                 st = old["status"]

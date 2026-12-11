@@ -36,8 +36,10 @@ async def _err(_, exc: Exception):
 def _startup():
     c = db.connect()
     empty = c.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
+    # rows from before the 지원서 링크 column: fill it once from the feed (user statuses are kept)
+    stale = c.execute("SELECT COUNT(*) FROM jobs WHERE judged=1 AND apply_url IS NULL").fetchone()[0] > 0
     c.close()
-    if empty:
+    if empty or stale:
         db.ingest()
 
 
@@ -176,6 +178,25 @@ def set_need(key: str, n: NeedIn):
     with c:
         c.execute(f"UPDATE jobs SET {n.field}=?, need_user=?, prep_mode=? WHERE key=?",
                   (n.value, json.dumps(users), mode, key))
+    c.close()
+    return _get(key)
+
+
+class UrlIn(BaseModel):
+    url: str
+
+
+@app.post("/api/jobs/{key:path}/apply_url")
+def set_apply_url(key: str, u: UrlIn):
+    """User-entered 지원서 링크: kept over later judgments like the 제출물 칸."""
+    url = u.url.strip()
+    if url and not url.startswith(("http://", "https://")):
+        url = "https://" + url
+    cur = _get(key)
+    users = sorted(set(cur["need_user"]) | {"apply_url"})
+    c = db.connect()
+    with c:
+        c.execute("UPDATE jobs SET apply_url=?, need_user=? WHERE key=?", (url, json.dumps(users), key))
     c.close()
     return _get(key)
 

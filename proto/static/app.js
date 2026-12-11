@@ -231,6 +231,7 @@ async function showJob(key) {
       <p class="t-weak" style="margin:0">준비 방식 <b style="color:var(--text-strong)">${esc(j.prep_mode)}</b> · 지원서 필수나 사이트 지원이면 직접, 모름이 있으면 확인 필요, 나머지는 자동</p>
       <h3>제출 형식</h3>
       <dl class="kv">
+        <dt>지원서</dt><dd id="apply-url">${applyUrlView(j)}</dd>
         <dt>지원 방법</dt><dd>${j.how_to_apply ? esc(j.how_to_apply) : no}</dd>
         <dt>받는 곳</dt><dd>${(j.apply_to || []).length ? esc(j.apply_to.join(", ")) : no}</dd>
         <dt>제목 형식</dt><dd>${j.subject_format ? esc(j.subject_format) : no}</dd>
@@ -244,8 +245,27 @@ async function showJob(key) {
   foot(j);
   sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
   $("[data-close]", sheet).onclick = closeSheet;
+  bindApplyUrl(j);
   $("[data-track]", sheet).onchange = async (e) => { await api(`/api/jobs/${enc(key)}/track`, { json: { track: e.target.value } }); showJob(key); };
   $$("[data-need]", sheet).forEach((s) => (s.onchange = async () => { await api(`/api/jobs/${enc(key)}/need`, { json: { field: s.dataset.need, value: s.value } }); toast("제출물을 바꿨어요. 다음 판정도 이 값을 지켜요"); showJob(key); render(); }));
+}
+
+function applyUrlView(j) {
+  const mine = (j.need_user || []).includes("apply_url") ? ` <span class="t-weak">· 내가 넣음</span>` : "";
+  return (j.apply_url
+    ? `<a class="link" href="${esc(j.apply_url)}" target="_blank" rel="noopener">${esc(j.apply_url.replace(/^https?:\/\//, "").slice(0, 60))} ↗</a>${mine}`
+    : `<span class="t-weak">${j.apply_mode === "email" ? "메일로 지원해요" : "공고에 없음"}</span>`)
+    + ` <button class="btn btn-grey btn-sm" data-edit-url>${j.apply_url ? "고치기" : "링크 넣기"}</button>`;
+}
+function bindApplyUrl(j) {
+  const box = $("#apply-url");
+  $("[data-edit-url]", box).onclick = () => {
+    box.innerHTML = `<div class="row"><input class="input" id="url-in" placeholder="https://" value="${esc(j.apply_url || "")}"><button class="btn btn-primary btn-sm" id="url-save">저장</button></div>`;
+    const inp = $("#url-in"); inp.focus();
+    const save = async () => { await api(`/api/jobs/${enc(j.key)}/apply_url`, { json: { url: inp.value } }); toast("지원서 링크를 저장했어요"); showJob(j.key); };
+    $("#url-save").onclick = save;
+    inp.onkeydown = (e) => { if (e.key === "Enter") save(); if (e.key === "Escape") { e.stopPropagation(); showJob(j.key); } };
+  };
 }
 
 function foot(j) {
@@ -258,7 +278,9 @@ function foot(j) {
   if (st === "pass") b("되살리기", "btn-grey", async () => { await act(j.key, "unpass"); refresh("되살렸어요"); });
   else if (st !== "expired") b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 전체 공고에서 되살릴 수 있어요"); });
   spacer();
-  const open = document.createElement("a"); open.className = "btn btn-weak"; open.href = j.url; open.target = "_blank"; open.rel = "noopener"; open.textContent = "공고 열기"; f.appendChild(open);
+  const link = (label, href) => { const a = document.createElement("a"); a.className = "btn btn-weak"; a.href = href; a.target = "_blank"; a.rel = "noopener"; a.textContent = label; f.appendChild(a); };
+  link("공고 열기", j.url);
+  if (j.apply_url && j.apply_url !== j.url) link("지원서 열기", j.apply_url);
   if ([null, "rec", "saved"].includes(st)) {
     if (j.prep_mode === "자동") b("준비하기", "btn-primary", () => runPrepare(j));
     else if (j.prep_mode === "직접") b("직접 준비하기", "btn-primary", async () => { await act(j.key, "prepare", { note: "직접 써야 함" }); refresh("준비 중으로 옮겼어요"); });

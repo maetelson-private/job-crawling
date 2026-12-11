@@ -47,3 +47,6 @@
 .select-sm:focus { background-position: right 12px center; }
 @media (max-width: 760px) { .kanban { grid-template-columns: repeat(5, 78vw); scroll-snap-type: x mandatory; } .kcol { scroll-snap-align: start; max-height: 70vh; } }
 .kcard-meta .urgent { color: var(--grey-900); font-weight: 700; }
+.kv a.link { color: var(--action-weak-fg); font-weight: 600; word-break: break-all; }
+#apply-url .btn { margin-left: 6px; vertical-align: middle; }
+#apply-url .row .input { height: var(--control-h-sm); }

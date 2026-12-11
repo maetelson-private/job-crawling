@@ -87,6 +87,7 @@ class Judgment(BaseModel):
     work_period: str = Field(description="Work period / start date as stated, or ''")
     how_to_apply: str = Field(description="One Korean line: where/how to apply and any required format (subject, filename, language)")
     apply_by_email: bool = Field(description="True if the posting says to apply by sending an email")
+    apply_url: str = Field(description="Absolute URL of the application form or the company career page where the candidate applies, exactly as given in the posting or its links (add https:// if the posting omits it); '' if applying is by email only or no link is given")
     apply_to: list[str] = Field(description="Application email addresses exactly as written in the posting; empty if none")
     subject_format: str = Field(description="Required email subject format as written, or ''")
     filename_format: str = Field(description="Required attachment filename format as written, or ''")

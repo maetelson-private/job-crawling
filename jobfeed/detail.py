@@ -19,6 +19,21 @@ def _strip(s: str) -> str:
     return re.sub(r"\s*\n\s*", "\n", s).strip()
 
 
+APPLY_WORDS = re.compile(r"지원|입사|채용|apply|career|recruit|job", re.I)
+
+
+def apply_links(page: str, limit: int = 8) -> list[str]:
+    """'text -> url' for links that look like an application form or a career site."""
+    out: list[str] = []
+    for href, label in re.findall(r'<a\b[^>]*href="(https?://[^"]+)"[^>]*>(.*?)</a>', page, re.S | re.I):
+        label = _strip(label)[:40]
+        if (APPLY_WORDS.search(label) or APPLY_WORDS.search(href)) and href not in "".join(out):
+            out.append(f"{label or '-'} -> {html.unescape(href)}")
+        if len(out) >= limit:
+            break
+    return out
+
+
 def fetch_text(url: str) -> str:
     pause()
     r = session().get(url, timeout=30)
@@ -48,5 +63,8 @@ def fetch_text(url: str) -> str:
     meta = re.findall(r'<meta[^>]+(?:name|property)="(?:description|og:description|og:title)"[^>]+content="([^"]*)"', t)
     parts.append("\n".join(html.unescape(x) for x in meta))
     parts.append(_strip(t))
+    links = apply_links(t)
+    if links:
+        parts.insert(0, "Application links on the page:\n" + "\n".join(links))
     text = "\n\n".join(p for p in parts if p)
     return text[:MAX_CHARS]
