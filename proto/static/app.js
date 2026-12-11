@@ -47,7 +47,7 @@ function rowBadge(j) {
 }
 const needs = (j) => `<span class="needs" title="필수 제출물">${Object.entries(NEED).map(([k, [l, s]]) => `<i class="${j[k] === "필수" ? "on" : j[k] === "모름" ? "unk" : ""}" title="${l}: ${esc(j[k])}">${s}</i>`).join("")}</span>`;
 function row(j, opt = {}) {
-  const heart = ["rec", "saved"].includes(j.status);
+  const heart = [null, "rec", "saved"].includes(j.status);
   const on = j.status === "saved";
   return `<div class="list-row${j.verdict === "안 맞음" ? " dim" : ""}" data-key="${esc(j.key)}" tabindex="0"><div class="row-in">
     ${avatar(j.company, j.logo)}
@@ -88,18 +88,26 @@ const trackMatch = (j) => S.track === "전체" || j.track === S.track;
 
 // ---------- 추천 ----------
 async function viewRec() {
-  const jobs = await api("/api/jobs?view=rec");
-  const F = { all: () => true, yes: (j) => j.verdict === "지원 가능", check: (j) => j.verdict === "확인 필요", new: (j) => j.is_new, soon: (j) => j.days_left != null && j.days_left <= 3 };
+  // first tab: three filters only (전체 공고 · 새로 들어온 공고 · 3일 안에 마감), fit first
+  const jobs = await api("/api/jobs?view=all");
+  const live = jobs.filter((j) => !["pass", "expired"].includes(j.status));
+  const gone = jobs.filter((j) => ["pass", "expired"].includes(j.status));
+  const rank = (j) => (j.verdict === "지원 가능" || j.verdict === "확인 필요" ? 0 : j.verdict === "미판정" ? 1 : 2);
+  live.sort((x, y) => rank(x) - rank(y) || (y.fit ?? -1) - (x.fit ?? -1) || (x.days_left ?? 999) - (y.days_left ?? 999));
+  const F = { all: () => true, new: (j) => j.is_new, soon: (j) => j.days_left != null && j.days_left >= 0 && j.days_left <= 3, gone: () => true };
   if (!F[S.filter]) S.filter = "all";
+  const fit = live.filter((j) => rank(j) === 0).length;
   const draw = (keepFocus) => {
-    const base = jobs.filter((j) => trackMatch(j) && textMatch(j));
+    const src = S.filter === "gone" ? gone : live;
+    const base = src.filter((j) => trackMatch(j) && textMatch(j));
     const shown = base.filter(F[S.filter]);
-    const n = (k) => base.filter(F[k]).length;
-    $("#view").innerHTML = hero(`${esc(S.meta.feed_date || "-")} 기준 · 핏 순서 · 매일 08:00 갱신`, jobs.length ? `맞는 공고 ${jobs.length}건이 있어요` : "지금 맞는 공고가 없어요")
-      + `<div class="stats">${[["지원 가능", jobs.filter(F.yes).length], ["확인 필요", jobs.filter(F.check).length], ["새로 들어옴", jobs.filter(F.new).length], ["3일 안에 마감", jobs.filter(F.soon).length]].map(([k, v]) => `<div class="stat"><span class="t-sub">${k}</span><b>${v}</b></div>`).join("")}</div>`
-      + filterBar([["all", "전체", base.length], ["yes", "지원 가능", n("yes")], ["check", "확인 필요", n("check")], ["new", "새로", n("new")], ["soon", "마감 임박", n("soon")]])
-      + `<section class="card card-flush" id="list">${shown.map((j) => row(j, { showNew: true })).join("") || empty("조건에 맞는 공고가 없어요", "필터를 바꾸거나 전체 공고를 봐 주세요")}</section>`;
+    const n = (k) => live.filter((j) => trackMatch(j) && textMatch(j)).filter(F[k]).length;
+    $("#view").innerHTML = hero(`${esc(S.meta.feed_date || "-")} 기준 · 핏 순서 · 매일 08:00 갱신`, fit ? `맞는 공고 ${fit}건이 있어요` : "지금 맞는 공고가 없어요")
+      + filterBar([["all", "전체 공고", n("all")], ["new", "새로 들어온 공고", n("new")], ["soon", "3일 안에 마감", n("soon")]])
+      + `<section class="card card-flush" id="list">${shown.map((j) => row(j, { showNew: S.filter !== "new" })).join("") || empty("조건에 맞는 공고가 없어요")}</section>`
+      + (gone.length ? `<p class="t-weak" style="text-align:center;margin:var(--s-5) 0 0"><button class="btn btn-grey btn-sm" id="gone">${S.filter === "gone" ? "다시 전체 공고 보기" : `패스·마감한 공고 ${gone.length}개 보기`}</button></p>` : "");
     bindFilters(draw); bindList($("#list")); stickFilters();
+    const g = $("#gone"); if (g) g.onclick = () => { S.filter = S.filter === "gone" ? "all" : "gone"; draw(); };
     if (keepFocus) { const q = $("#q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   };
   draw();
@@ -144,22 +152,6 @@ async function viewApply() {
   });
   board.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches(".kcard")) showJob(e.target.dataset.key); });
   $$("[data-result]").forEach((s) => (s.onchange = async () => { if (!s.value) return; await act(s.closest("[data-key]").dataset.key, "result", { result: s.value }); toast("결과를 기록했어요"); render(); }));
-}
-
-// ---------- 전체 공고 ----------
-async function viewAll() {
-  const jobs = await api("/api/jobs?view=all");
-  const groups = { all: [() => true, "전체"], rec: [(j) => j.status === "rec", "추천"], none: [(j) => !j.status, "추천 안 됨"], mine: [(j) => ["saved", "prep", "draft", "sent", "result"].includes(j.status), "지원 중"], pass: [(j) => j.status === "pass", "패스"], expired: [(j) => j.status === "expired", "마감"] };
-  if (!groups[S.filter]) S.filter = "all";
-  const draw = (keepFocus) => {
-    const base = jobs.filter((j) => trackMatch(j) && textMatch(j));
-    $("#view").innerHTML = hero("추천에 오르지 않은 공고, 패스·마감한 공고까지 모두", `전체 공고 ${jobs.length}건`)
-      + filterBar(Object.entries(groups).map(([k, [f, l]]) => [k, l, base.filter(f).length]))
-      + `<section class="card card-flush" id="list">${base.filter(groups[S.filter][0]).map((j) => row(j)).join("") || empty("조건에 맞는 공고가 없어요")}</section>`;
-    bindFilters(draw); bindList($("#list")); stickFilters();
-    if (keepFocus) { const q = $("#q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
-  };
-  draw();
 }
 
 // ---------- 이력 (판정에 쓰는 메모) ----------
@@ -261,7 +253,7 @@ function foot(j) {
   const refresh = async (msg) => { if (msg) toast(msg); await showJob(j.key); render(); };
   const b = (label, cls, fn) => { const x = document.createElement(label.startsWith("http") ? "a" : "button"); x.className = "btn " + cls; x.textContent = label; x.onclick = fn; f.appendChild(x); return x; };
   const spacer = () => f.insertAdjacentHTML("beforeend", `<span class="spacer"></span>`);
-  if (st === "rec") b("관심", "btn-grey", async () => { await act(j.key, "heart"); refresh("관심 공고에 담았어요"); });
+  if (st === "rec" || st === null) b("관심", "btn-grey", async () => { await act(j.key, "heart"); refresh("관심 공고에 담았어요"); });
   if (st === "saved") b("관심 해제", "btn-grey", async () => { await act(j.key, "unheart"); refresh("관심에서 뺐어요"); });
   if (st === "pass") b("되살리기", "btn-grey", async () => { await act(j.key, "unpass"); refresh("되살렸어요"); });
   else if (st !== "expired") b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 전체 공고에서 되살릴 수 있어요"); });
@@ -302,7 +294,7 @@ function stickFilters() {
   const on = () => f.classList.toggle("stuck", f.getBoundingClientRect().top <= top + 0.5);
   window.onscroll = on; on();
 }
-const VIEWS = { rec: viewRec, apply: viewApply, career: viewCareer, library: viewLibrary, all: viewAll, settings: viewSettings };
+const VIEWS = { rec: viewRec, apply: viewApply, career: viewCareer, library: viewLibrary, settings: viewSettings };
 async function render() {
   S.meta = await api("/api/meta");
   $$(".gnb .tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === S.view)));

@@ -104,7 +104,7 @@ def job(key: str):
 
 # allowed moves per action (PRD R2 F2-3/4, R4)
 MOVES = {
-    "heart":   ({"rec"}, "saved"),
+    "heart":   ({"rec", None}, "saved"),
     "unheart": ({"saved"}, "rec"),
     "prepare": ({"rec", "saved", None}, "prep"),
     "drafted": ({"prep"}, "draft"),
