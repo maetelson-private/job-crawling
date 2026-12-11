@@ -176,8 +176,8 @@ const fmtSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.
 // one quiet line under the title: "전략기획 · 9.1MB · 올리기 전"
 const docRow = (title, bits, action) => `<div class="list-row doc-row"><div class="main"><div class="title">${esc(title)}</div>${bits.filter(Boolean).length ? `<div class="meta">${bits.filter(Boolean).map(esc).join(" · ")}</div>` : ""}</div>${action}</div>`;
 const piecesOf = (role) => {
-  const saved = S.lib.portfolio.map((p) => ({ title: p.title, common: !!p.common, pos: p.pos || "front", roles: p.roles || [], file: p.file }));
-  const pend = (S.pending || []).filter((x) => x.kind === "portfolio").map((x) => ({ title: x.name, common: x.common, pos: x.pos, roles: x.roles, blob: x.blob, pending: true }));
+  const saved = S.lib.portfolio.map((p) => ({ id: String(p.id), title: p.title, common: !!p.common, pos: p.pos || "front", roles: p.roles || [], file: p.file }));
+  const pend = (S.pending || []).filter((x) => x.kind === "portfolio").map((x) => ({ id: x.id, title: x.name, common: x.common, pos: x.pos, roles: x.roles, blob: x.blob, pending: true }));
   const all = [...saved, ...pend];
   // 공통 맨 앞 → 직무 조각 → 공통 맨 뒤
   return [...all.filter((p) => p.common && p.pos !== "back"), ...all.filter((p) => !p.common && p.roles.includes(role)), ...all.filter((p) => p.common && p.pos === "back")];
@@ -235,15 +235,74 @@ function loadPdfLib() {
     const s = document.createElement("script"); s.src = "vendor/pdf-lib.min.js"; s.onload = ok; s.onerror = () => fail(new Error("PDF 도구를 불러오지 못했어요")); document.head.append(s);
   }));
 }
-async function openMerged(role) {
-  const ps = piecesOf(role);
+// 직무별 포트폴리오 보기: step 1 순서 정하기 (↑↓, starts from 공통 앞 → 직무 → 공통 뒤),
+// step 2 합친 PDF (pdf-lib, in the browser). The order is kept per 직무 for this tab only.
+const GRIP = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`;
+const UP = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>`;
+const DOWN = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+function orderedPieces(role) {
+  const ps = piecesOf(role), saved = (S.order ||= {})[role] || [];
+  const rank = (p) => { const i = saved.indexOf(p.id); return i < 0 ? 1e6 : i; };
+  return ps.map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+}
+// Notion-style drag: grab a row, it follows the pointer, the others slide; numbers update live.
+function dragSort(list, done) {
+  list.onpointerdown = (e) => {
+    const row = e.target.closest(".order-row");
+    if (!row || e.button > 0) return;
+    e.preventDefault();
+    const rows = [...list.children], h = row.getBoundingClientRect().height + 8, from = rows.indexOf(row), y0 = e.clientY;
+    let to = from;
+    row.classList.add("dragging"); list.classList.add("sorting"); row.setPointerCapture(e.pointerId);
+    const renum = () => {
+      const order = rows.filter((r) => r !== row); order.splice(to, 0, row);
+      order.forEach((r, i) => ($(".order-n", r).textContent = i + 1));
+    };
+    row.onpointermove = (ev) => {
+      const dy = ev.clientY - y0;
+      row.style.transform = `translateY(${dy}px)`;
+      to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / h)));
+      rows.forEach((r, i) => {
+        if (r === row) return;
+        const shift = from < to && i > from && i <= to ? -h : from > to && i < from && i >= to ? h : 0;
+        r.style.transform = shift ? `translateY(${shift}px)` : "";
+      });
+      renum();
+    };
+    row.onpointerup = row.onpointercancel = () => {
+      row.onpointermove = row.onpointerup = row.onpointercancel = null;
+      list.classList.remove("sorting");
+      const ids = rows.map((r) => r.dataset.id); ids.splice(to, 0, ids.splice(from, 1)[0]);
+      done(ids);
+    };
+  };
+}
+function openMerged(role) {
   const sheet = $("#sheet");
   sheet.dataset.key = "";
-  sheet.onclick = (e) => { if (e.target.closest("[data-close]")) closeSheet(); };
+  sheet.classList.remove("sheet-wide");
+  const draw = () => {
+    const ps = orderedPieces(role);
+    const tag = (p) => (p.common ? "공통" : role);
+    sheet.innerHTML = `<div class="sheet-head"><div style="flex:1"><h2 class="t-title">${role} 포트폴리오 순서</h2><p class="t-weak" style="margin:4px 0 0">줄을 끌어서 옮겨요. 위에서부터 이 순서로 합쳐져요</p></div><button class="icon-btn" type="button" data-close aria-label="닫기">${X_SM}</button></div>
+      <div class="sheet-body"><div class="lib-list order-list">${ps.map((p, i) => `<div class="list-row doc-row order-row" data-id="${esc(p.id)}"><span class="grip" aria-label="끌어서 순서 바꾸기">${GRIP}</span><span class="order-n">${i + 1}</span><div class="main"><div class="title">${esc(p.title)}</div><div class="meta">${tag(p)}</div></div></div>`).join("")}</div></div>
+      <div class="sheet-foot" id="foot"><button class="btn btn-grey" type="button" data-close>닫기</button><button class="btn btn-primary" type="button" id="merge-go">합쳐서 보기</button></div>`;
+    $("#merge-go").onclick = () => showMerged(role);
+    dragSort($(".order-list", sheet), (ids) => { S.order[role] = ids; draw(); });
+  };
+  sheet.onclick = (e) => {
+    if (e.target.closest("[data-close]")) return closeSheet();
+    if (e.target.closest("#merge-back")) { sheet.classList.remove("sheet-wide"); return draw(); }
+  };
+  draw();
+  sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
+}
+async function showMerged(role) {
+  const ps = orderedPieces(role), sheet = $("#sheet");
   sheet.innerHTML = `<div class="sheet-head"><div style="flex:1"><h2 class="t-title">${role} 포트폴리오</h2><p class="t-weak" style="margin:4px 0 0">${ps.map((p) => esc(p.title)).join(" → ")}</p></div><button class="icon-btn" type="button" data-close aria-label="닫기">${X_SM}</button></div>
     <div class="sheet-body merged-body"><div class="merged-frame" id="merged"><p class="t-weak">합치는 중…</p></div></div>
-    <div class="sheet-foot" id="foot"><button class="btn btn-grey" type="button" data-close>닫기</button><a class="btn btn-primary" id="merged-dl" aria-disabled="true">PDF 받기</a></div>`;
-  sheet.classList.add("open", "sheet-wide"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
+    <div class="sheet-foot" id="foot"><button class="btn btn-grey" type="button" id="merge-back">순서 바꾸기</button><a class="btn btn-primary" id="merged-dl" aria-disabled="true">PDF 받기</a></div>`;
+  sheet.classList.add("sheet-wide");
   try {
     await loadPdfLib();
     const out = await PDFLib.PDFDocument.create();

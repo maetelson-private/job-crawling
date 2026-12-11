@@ -70,3 +70,17 @@
 .merged-frame { flex: 1; display: flex; min-height: 0; }
 .merged-frame iframe { flex: 1; width: 100%; border: 1px solid var(--grey-200); border-radius: var(--r-md); background: var(--grey-50); }
 #foot a.btn[aria-disabled="true"] { opacity: .4; pointer-events: none; }
+
+/* 순서 정하기: Notion-style drag rows */
+.order-list { display: flex; flex-direction: column; gap: 8px; }
+.order-row { cursor: grab; user-select: none; touch-action: none; border: 1px solid var(--grey-200); border-radius: var(--r-md); padding: 12px 14px; gap: 12px; background: var(--surface); }
+.order-row:hover { background: var(--grey-50); }
+.order-row .grip { color: var(--grey-400); display: inline-flex; }
+.order-row:hover .grip { color: var(--grey-700); }
+.order-n { min-width: 24px; height: 24px; border-radius: 999px; background: var(--grey-100); color: var(--grey-800); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.sorting .order-row { transition: transform 150ms ease; }
+.sorting .order-row.dragging { transition: none; cursor: grabbing; z-index: 2; position: relative; box-shadow: var(--shadow-3); border-color: var(--action); background: var(--surface); }
+.order-row.dragging .order-n { background: var(--action); color: #fff; }
+.toast { pointer-events: none; }
+.order-list .order-row { margin: 0; }
+.lib-list.order-list { margin: 0; } .lib-list .order-row { cursor: grab; } .lib-list .order-row:hover { background: var(--grey-50); }
