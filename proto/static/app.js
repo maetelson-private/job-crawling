@@ -95,8 +95,8 @@ function row(j, opt = {}) {
     ${avatar(j.company, j.logo)}
     <div class="main"><div class="title">${esc(j.title)}</div>
       <div class="meta">${esc(j.company)}<i class="dot"></i>${dday(j)}${j.is_new && opt.showNew ? `<i class="dot"></i><span class="new">새로</span>` : ""}</div></div>
-    ${j.fit != null ? `<span class="score${j.fit >= 70 ? " hi" : ""}">${j.fit}</span>` : ""}
     ${opt.extra ? opt.extra(j) : rowBadge(j)}
+    <span class="score${j.fit >= 70 ? " hi" : ""}">${j.fit ?? ""}</span>
     ${pick && !opt.extra ? `<span class="ox"><button class="icon-btn ox-o" data-ox="apply" aria-label="지원할래요">${O_ICON}</button><button class="icon-btn ox-x" data-ox="pass" aria-label="패스">${X_ICON}</button></span>` : ""}
   </div></div>`;
 }
