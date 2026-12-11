@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%233182f6%27/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공고 대시보드</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <span class="brand">공고함</span>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-view="jobs" aria-selected="true">공고</button>
+      <button class="tab pc-only" role="tab" data-view="library" aria-selected="false">문서함</button>
+    </div>
+    <span class="spacer"></span>
+    <a class="btn btn-grey btn-sm hide-sm" href="design.html" target="_blank">디자인 시스템</a>
+    <button class="btn btn-weak btn-sm pc-only" id="sync">최신 공고 받기</button>
+  </div>
+</header>
+
+<main class="page lock" id="lock" hidden>
+  <form class="card lock-card" id="lock-form">
+    <h1 class="t-title">공고함</h1>
+    <p class="t-sub">공고 데이터는 암호화돼 있어요. 비밀번호를 넣으면 이 브라우저에서만 풀어서 보여줘요.</p>
+    <label class="field"><span>비밀번호</span><input class="input" id="lock-pw" type="password" autocomplete="current-password" required></label>
+    <p class="warn" id="lock-err" hidden>비밀번호가 맞지 않아요</p>
+    <div class="row"><button type="button" class="toggle" id="lock-remember" role="switch" aria-checked="false" aria-label="이 기기에서 기억"></button><span class="t-sub">이 기기에서 기억하기</span></div>
+    <button class="btn btn-primary btn-block" type="submit">열기</button>
+  </form>
+</main>
+<main class="page" id="view-jobs">
+  <div class="hero">
+    <p class="t-sub" id="feed-date"></p>
+    <h1 class="t-display" id="hero-title">공고를 불러오는 중이에요</h1>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="filters">
+    <div class="chips" id="chips"></div>
+    <div class="row filter-row">
+      <div class="tabs" id="tracks"></div>
+      <span class="spacer"></span>
+      <label class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="input" id="q" placeholder="회사나 공고 이름" autocomplete="off">
+      </label>
+    </div>
+  </div>
+  <section class="card card-flush" id="list"></section>
+</main>
+
+<main class="page" id="view-library" hidden>
+  <div class="hero row lib-hero">
+    <div><p class="t-sub" id="lib-summary">지원 메일에 붙는 파일</p><h1 class="t-display">문서함</h1></div>
+    <span class="spacer"></span>
+    <button class="btn btn-primary" id="add-open" type="button">파일 추가</button>
+  </div>
+
+  <section class="card">
+    <div class="sec-head"><h2 class="t-heading">이력서</h2><p class="t-weak">메일마다 공고 언어에 맞는 이력서 하나가 붙어요</p></div>
+    <div id="resumes" class="lib-list"></div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head"><h2 class="t-heading">직무별 포트폴리오</h2><p class="t-weak">공통 조각 다음에 직무 조각이 붙어 PDF 하나가 돼요</p></div>
+    <div class="tabs" id="role-tabs" role="tablist"></div>
+    <div id="role-status"></div>
+    <div id="role-pieces" class="lib-list"></div>
+    <div class="row sec-foot">
+      <button class="btn btn-grey btn-sm" id="role-add" type="button">이 직무에 조각 추가</button>
+      <span class="spacer"></span>
+      <button class="btn btn-weak btn-sm" id="role-build" type="button">PDF 미리보기</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head"><h2 class="t-heading">전체 조각</h2><p class="t-weak">조각마다 어느 직무 포트폴리오에 들어갈지 정해요</p></div>
+    <div id="pieces" class="lib-list"></div>
+  </section>
+</main>
+
+<aside class="sheet" id="add" aria-hidden="true">
+  <div class="sheet-head"><div style="flex:1"><h2 class="t-title">파일 추가</h2></div><button class="icon-btn" type="button" data-close aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <form class="sheet-body add-form" id="add-form">
+    <div class="field"><span>무엇을 올리나요</span>
+      <div class="tabs" id="add-kind"><button type="button" class="tab" data-kind="portfolio" aria-selected="true">포트폴리오 조각</button><button type="button" class="tab" data-kind="resume" aria-selected="false">이력서</button></div></div>
+    <div class="field" data-for="portfolio"><span>넣을 곳</span><div class="chips" id="add-roles"></div>
+      <p class="t-weak hint">공통은 모든 직무에, 직무를 고르면 그 직무에만 들어가요. 여러 개 골라도 돼요.</p></div>
+    <div class="field" data-for="resume" hidden><span>언어</span>
+      <div class="tabs" id="add-lang"><button type="button" class="tab" data-lang="ko" aria-selected="true">국문</button><button type="button" class="tab" data-lang="en" aria-selected="false">영문</button></div></div>
+    <label class="field"><span>이름</span><input class="input" name="name" id="add-name" placeholder="예: 롯데마트 3040 파일럿 전략" required></label>
+    <div class="field"><span>파일</span>
+      <label class="drop" data-drop>PDF를 끌어다 놓거나 눌러서 고르세요<input type="file" accept="application/pdf" name="file" hidden></label></div>
+  </form>
+  <div class="sheet-foot"><span class="spacer"></span><button class="btn btn-grey" type="button" data-close>닫기</button><button class="btn btn-primary" type="submit" form="add-form">올리기</button></div>
+</aside>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" aria-hidden="true"></aside>
+<aside class="sheet sheet-draft" id="draft" aria-hidden="true"></aside>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

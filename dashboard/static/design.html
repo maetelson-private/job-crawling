@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%233182f6%27/%3E%3C/svg%3E"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>디자인 시스템 · 공고함</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="app.css">
+<style>
+  .ds h2 { margin: 40px 0 12px; }
+  .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .sw div { border-radius: 12px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow-1); }
+  .sw i { display: block; height: 56px; }
+  .sw span { display: block; padding: 8px 10px; font: var(--t-micro); color: var(--text-sub); }
+  .spec { display: grid; grid-template-columns: 160px 1fr; gap: 14px 24px; align-items: baseline; }
+  .spec code { font: var(--t-caption); color: var(--text-weak); }
+  .demo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .box { background: var(--blue-100); height: 16px; }
+  .rad { width: 64px; height: 64px; background: var(--blue-50); box-shadow: inset 0 0 0 2px var(--blue-200); display: grid; place-items: center; font: var(--t-micro); color: var(--blue-700); }
+  .principles li { margin: 6px 0; }
+  .roles { width: 100%; border-collapse: collapse; font: var(--t-caption); color: var(--grey-800); }
+  .roles th { text-align: left; font: var(--t-caption-strong); color: var(--grey-600); padding: 8px 10px; border-bottom: 1px solid var(--grey-200); }
+  .roles td { padding: 12px 10px; border-bottom: 1px solid var(--grey-100); vertical-align: top; }
+  .roles code { font-size: 11px; color: var(--grey-600); }
+</style>
+</head>
+<body>
+<main class="page ds">
+  <p class="t-sub">공고함 디자인 시스템 v1</p>
+  <h1 class="t-display">한 가지 파랑, 넉넉한 여백, 굵은 제목</h1>
+  <div class="card" style="margin-top:20px">
+    <ul class="principles">
+      <li><b>한 화면에 강조는 하나.</b> 파란 채움 버튼은 화면마다 한 개만 써요.</li>
+      <li><b>회색 위에 흰 카드.</b> 배경은 grey-100, 내용은 radius 20의 흰 카드에 담아요. 테두리 대신 여백으로 나눠요.</li>
+      <li><b>말은 짧고 다정하게.</b> “~해요”체로 결과부터 말해요. 버튼은 동사로 끝나요 (저장, 만들기, 열기).</li>
+      <li><b>색은 뜻이 있을 때만.</b> 파랑은 누를 수 있는 것, 초록은 지원 가능, 노랑은 확인 필요, 빨강은 지금 안 하면 잃는 것. 나머지는 전부 회색이에요.</li>
+      <li><b>누르면 작아져요.</b> 버튼은 눌릴 때 97%로 줄어들고, 시트는 220ms로 미끄러져요.</li>
+    </ul>
+    <p class="t-weak" style="margin:12px 0 0">토스 앱의 느낌(파랑 #3182F6 계열, 쿨 그레이, 큰 라운드, 굵은 제목)을 참고해 새로 만든 토큰이에요. 토스의 서체·아이콘·로고 같은 자산은 쓰지 않고, 글꼴은 Pretendard(OFL)를 써요.</p>
+  </div>
+
+  <h2 class="t-title">색의 역할</h2>
+  <div class="card">
+    <p class="t-sub" style="margin:0 0 16px">한 색은 한 가지 질문에만 답해요. 넓은 면은 흰색과 회색으로 두고, 색은 행동과 상태에만 써요. 상태 배지는 TDS Badge처럼 채도가 낮은 weak만 쓰고, 색 이름도 TDS Badge의 blue · green · yellow · red · elephant(회색)를 따라요.</p>
+    <table class="roles">
+      <thead><tr><th>역할</th><th>토큰</th><th>답하는 질문</th><th>쓰는 곳</th><th>쓰지 않는 곳</th></tr></thead>
+      <tbody>
+      <tr><td><span class="badge" style="background:var(--action);color:#fff">파랑 action</span></td><td><code>--action</code> <code>--action-weak-*</code></td><td>누를 수 있나?</td><td>주요 버튼(fill, 화면당 1개), 보조 버튼(weak), 켜진 스위치, 입력 포커스, 업로드 영역 hover</td><td>상태 배지, 숫자, 아이콘 배경</td></tr>
+      <tr><td><span class="badge badge-green">초록 success</span></td><td><code>--success-*</code></td><td>지원해도 되나? → 예</td><td>‘지원 가능’ 배지</td><td>버튼, 점수</td></tr>
+      <tr><td><span class="badge badge-yellow">노랑 warning</span></td><td><code>--warning-*</code></td><td>내가 확인할 게 있나?</td><td>‘확인 필요’ 배지, ‘걸리는 점’ 안내, 키·메일 설정 경고 문구</td><td>마감일</td></tr>
+      <tr><td><span class="badge badge-red">빨강 danger</span></td><td><code>--danger-*</code></td><td>지금 안 하면 잃나?</td><td>D-3 이하 마감 배지, 되돌릴 수 없는 삭제 버튼(weak)</td><td>요건 미달(회색), 일반 마감일</td></tr>
+      <tr><td><span class="badge badge-grey">회색 neutral</span></td><td><code>--neutral-*</code> <code>--grey-*</code></td><td>그냥 정보</td><td>NEW, 메일 지원, 직무, 요건 미달, 초안 있음, 회사 아이콘, 취소·관심·숨기기 버튼, 선택된 필터 칩(grey-900)</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="t-title">컴포넌트별 색</h2>
+  <div class="card">
+    <table class="roles">
+      <thead><tr><th>컴포넌트</th><th>변형</th><th>색</th><th>언제</th></tr></thead>
+      <tbody>
+      <tr><td>Button</td><td>primary · fill</td><td>action 배경, 흰 글자</td><td>화면의 주요 행동 하나 (임시보관함에 저장, 메일 초안 만들기, 올리기)</td></tr>
+      <tr><td>Button</td><td>primary · weak</td><td>blue-50 배경, blue-700 글자</td><td>덜 중요한 보조 행동 (공고 열기, PDF 만들기)</td></tr>
+      <tr><td>Button</td><td>dark · weak</td><td>grey-100 배경, grey-700 글자</td><td>상태만 바꾸는 행동 (관심, 지원함, 숨기기, 닫기, 보기)</td></tr>
+      <tr><td>Button</td><td>danger · weak</td><td>red-50 배경, red-700 글자</td><td>되돌릴 수 없는 삭제만</td></tr>
+      <tr><td>Badge</td><td>weak만</td><td>green · yellow · red · elephant</td><td>상태 표시. fill 배지는 쓰지 않아요</td></tr>
+      <tr><td>ListRow</td><td>—</td><td>제목 grey-900, 보조 grey-600, 회사 로고(없으면 grey-100 위 grey-600 첫 글자)</td><td>회사는 실제 로고로 알아보고, 색으로 구분하지 않아요</td></tr>
+      <tr><td>Chip · Segmented</td><td>선택/비선택</td><td>선택 grey-900 채움 / 흰 바탕</td><td>필터 선택은 행동이 아니라 상태라 파랑을 쓰지 않아요</td></tr>
+      <tr><td>Switch</td><td>on/off</td><td>on action / off grey-300</td><td>첨부 켜기·끄기</td></tr>
+      <tr><td>Callout</td><td>neutral · warning</td><td>grey-50 / yellow-50</td><td>잘 맞는 이유 / 걸리는 점</td></tr>
+      </tbody>
+    </table>
+    <p class="t-weak" style="margin:12px 0 0">참고: TDS Mobile 문서의 Button(primary·dark·danger·light × fill·weak, “fill은 주요 액션, weak는 보조 액션”), Badge(blue·teal·green·red·yellow·elephant × fill·weak), Colors(grey·blue·red·orange·yellow·green·teal·purple 50–900). 역할 표는 이 규칙을 이 앱에 맞게 정한 것이고, 토스 내부 규칙을 그대로 옮긴 건 아니에요.</p>
+  </div>
+
+  <h2 class="t-title">색 토큰</h2>
+  <div class="sw" id="sw"></div>
+
+  <h2 class="t-title">글자</h2>
+  <div class="card spec">
+    <code>display 28/700</code><span class="t-display">오늘 새 공고 12건이 있어요</span>
+    <code>title 22/700</code><span class="t-title">메일 초안</span>
+    <code>heading 17/700</code><span class="t-heading">포트폴리오 조각</span>
+    <code>body 15/400</code><span class="t-body">공고를 읽고 초안을 쓰는 중이에요</span>
+    <code>body-strong 15/600</code><span style="font:var(--t-body-strong)">2027 신입사원 공개채용</span>
+    <code>caption 13/400</code><span class="t-sub">삼성전자 · D-3 · 자소설</span>
+    <code>micro 11/600</code><span style="font:var(--t-micro)">NEW</span>
+  </div>
+
+  <h2 class="t-title">간격과 라운드</h2>
+  <div class="card stack">
+    <div class="demo"><span class="t-weak">4px 그리드</span>
+      <div class="box" style="width:4px"></div><div class="box" style="width:8px"></div><div class="box" style="width:12px"></div><div class="box" style="width:16px"></div><div class="box" style="width:20px"></div><div class="box" style="width:24px"></div><div class="box" style="width:32px"></div><div class="box" style="width:40px"></div></div>
+    <div class="demo"><div class="rad" style="border-radius:8px">8</div><div class="rad" style="border-radius:12px">12</div><div class="rad" style="border-radius:16px">16</div><div class="rad" style="border-radius:20px">20</div><div class="rad" style="border-radius:999px">pill</div></div>
+  </div>
+
+  <h2 class="t-title">버튼</h2>
+  <div class="card stack">
+    <div class="demo"><button class="btn btn-primary">임시보관함에 저장</button><button class="btn btn-weak">공고 열기</button><button class="btn btn-grey">관심</button><button class="btn btn-danger">삭제</button><button class="btn btn-primary" disabled>비활성</button></div>
+    <div class="demo"><button class="btn btn-primary btn-sm">작게</button><button class="btn btn-weak btn-sm">PDF 만들기</button><button class="btn btn-grey btn-sm">보기</button></div>
+  </div>
+
+  <h2 class="t-title">배지 · 칩 · 탭 · 토글</h2>
+  <div class="card stack">
+    <div class="demo"><span class="badge badge-green">지원 가능</span><span class="badge badge-yellow">확인 필요</span><span class="badge badge-red">D-2</span><span class="badge badge-grey">메일 지원</span><span class="badge badge-grey">NEW</span></div>
+    <div class="chips"><button class="chip" aria-pressed="true">전체<span class="n">87</span></button><button class="chip" aria-pressed="false">지원 가능<span class="n">12</span></button><button class="chip" aria-pressed="false">메일 지원<span class="n">5</span></button></div>
+    <div class="demo"><div class="tabs"><button class="tab" aria-selected="true">전체</button><button class="tab" aria-selected="false">전략기획</button><button class="tab" aria-selected="false">VC</button><button class="tab" aria-selected="false">PM</button><button class="tab" aria-selected="false">개발</button></div>
+      <button class="toggle" role="switch" aria-checked="true"></button><button class="toggle" role="switch" aria-checked="false"></button></div>
+  </div>
+
+  <h2 class="t-title">입력</h2>
+  <div class="card stack">
+    <label class="field"><span>제목</span><input class="input" value="[RA] 손하늘_이화여대_컴퓨터공학"></label>
+    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="input" placeholder="회사나 공고 이름"></label>
+    <label class="drop">PDF를 끌어다 놓거나 눌러서 고르세요</label>
+  </div>
+
+  <h2 class="t-title">리스트 · 숫자 · 안내</h2>
+  <div class="stats"><div class="stat"><span class="t-sub">진행 중 공고</span><b>87</b></div><div class="stat"><span class="t-sub">지원 가능</span><b>12</b></div><div class="stat"><span class="t-sub">메일로 지원</span><b>5</b></div><div class="stat"><span class="t-sub">3일 안에 마감</span><b>3</b></div></div>
+  <div class="card card-flush" style="margin-top:12px">
+    <div class="list-row"><div class="avatar">K</div><div class="main"><div class="title">RA(인턴) 모집 공고 (AI Agent 구축)</div><div class="meta">Kearney Korea<i class="dot"></i><span class="badge badge-red">D-3</span><i class="dot"></i>인사이트베이 <span class="badge badge-green">지원 가능</span> <span class="badge badge-grey">메일 지원</span></div></div><div class="score">92</div></div>
+    <div class="list-row"><div class="avatar">하</div><div class="main"><div class="title">2027년 신입사원 공개채용</div><div class="meta">하나손해보험<i class="dot"></i><span>D-12</span><i class="dot"></i>자소설 <span class="badge badge-yellow">확인 필요</span></div></div><div class="score">64</div></div>
+  </div>
+  <div class="stack" style="margin-top:12px">
+    <div class="callout callout-grey"><b>잘 맞는 이유</b><ul><li>필수 요건인 Claude Code CLI 개발 경험이 있어요</li></ul></div>
+    <div class="callout callout-yellow"><b>걸리는 점</b><ul><li>확인 필요: LLM API 직접 사용 경험</li></ul></div>
+  </div>
+</main>
+<script>
+  const ramps = { grey: [50,100,200,300,400,500,600,700,800,900], blue: [50,100,200,400,500,600,700], green: [50,700], yellow: [50,700], red: [50,500,700] };
+  const css = getComputedStyle(document.documentElement);
+  document.getElementById("sw").innerHTML = Object.entries(ramps).flatMap(([n, steps]) => steps.map((s) => {
+    const v = css.getPropertyValue(`--${n}-${s}`).trim();
+    return `<div><i style="background:${v}"></i><span>${n}-${s}<br>${v}</span></div>`;
+  })).join("");
+</script>
+</body>
+</html>

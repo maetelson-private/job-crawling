@@ -1,0 +1,53 @@
+name: dashboard-pages
+
+# Publishes the read-only dashboard to GitHub Pages. Job data is encrypted with the
+# DASHBOARD_PASSWORD secret (see scripts/build_site.py); robots.txt and noindex keep
+# the site out of search engines.
+on:
+  push:
+    branches: [main]
+    paths: ["dashboard/static/**", "scripts/build_site.py", ".github/workflows/pages.yml"]
+  workflow_run:                 # after each daily feed run, publish the new feed
+    workflows: [daily-job-feed]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main             # the feed run commits to main, so take its latest commit
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography
+      - name: Build encrypted site
+        env:
+          DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+        run: python scripts/build_site.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

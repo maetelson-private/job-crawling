@@ -1,0 +1,1690 @@
+{
+ "date": "2026-12-12",
+ "status": {
+  "jasoseol": "ok 274",
+  "linkareer": "ok 123",
+  "insightbay": "ok 15"
+ },
+ "dropped": {
+  "tier": 311,
+  "experienced": 14,
+  "expired": 0,
+  "words": 0,
+  "duplicate": 0
+ },
+ "stats": {
+  "classified": 0,
+  "judged": 0,
+  "judge_errors": 0,
+  "skipped": "ANTHROPIC_API_KEY not set"
+ },
+ "new": [
+  {
+   "source": "jasoseol",
+   "source_id": "107403",
+   "company": "하나손해보험",
+   "title": "2027년 신입사원 공개채용",
+   "url": "https://jasoseol.com/recruit/107403",
+   "deadline": "2026-12-13",
+   "opened": "2026-11-30",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/080/webp/jss_hashed_d865567fc7d64575d213_20261023T101210_icon_footerLogo-removebg-preview.webp?1792717930",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107403"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107406",
+   "company": "SK에코플랜트",
+   "title": "2027 Junior Talent 채용 (반도체 PJT 촉탁)",
+   "url": "https://jasoseol.com/recruit/107406",
+   "deadline": "2026-12-13",
+   "opened": "2026-11-27",
+   "company_tier": "big",
+   "career": [
+    "신입/경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/000/149/webp/jss_hashed_bbca02635c06e6d2be2c_20261023T165442_SK%E1%84%8B%E1%85%A6%E1%84%8F%E1%85%A9%E1%84%91%E1%85%B3%E1%86%AF%E1%84%85%E1%85%A2%E1%86%AB%E1%84%90%E1%85%B3.webp?1792742082",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107406"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107456",
+   "company": "현대종합금속",
+   "title": "신입사원 모집 (초대졸 전형)",
+   "url": "https://jasoseol.com/recruit/107456",
+   "deadline": "2026-12-13",
+   "opened": "2026-12-01",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/002/190/webp/jss_hashed_0d3535772ac37603a8c0_20261026T112214_%E1%84%92%E1%85%A7%E1%86%AB%E1%84%83%E1%85%A2%E1%84%8C%E1%85%A9%E1%86%BC%E1%84%92%E1%85%A1%E1%86%B8%E1%84%80%E1%85%B3%E1%86%B7%E1%84%89%E1%85%A9%E1%86%A8.webp?1792981334",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107456"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107467",
+   "company": "NH선물",
+   "title": "직원 채용 공고",
+   "url": "https://jasoseol.com/recruit/107467",
+   "deadline": "2026-12-13",
+   "opened": "2026-12-02",
+   "company_tier": "big",
+   "career": [
+    "신입/경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/003/309/webp/jss_hashed_cfea88d03a64e74b3664_20261103T142724_NH%E1%84%89%E1%85%A5%E1%86%AB%E1%84%86%E1%85%AE%E1%86%AF.webp?1793683644",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107467"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107498",
+   "company": "이노션",
+   "title": "옥외광고사업 지원 (체험형 인턴)",
+   "url": "https://jasoseol.com/recruit/107498",
+   "deadline": "2026-12-13",
+   "opened": "2026-12-02",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/070/webp/jss_hashed_a62732a22ad9059b6bc5_20261028T145104_%E1%84%8B%E1%85%B5%E1%84%82%E1%85%A9%E1%84%89%E1%85%A7%E1%86%AB.webp?1793166664",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107498"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107499",
+   "company": "김앤장 법률사무소",
+   "title": "직원 채용 (비서·빌링·스탭, 신입/경력)",
+   "url": "https://jasoseol.com/recruit/107499",
+   "deadline": "2026-12-13",
+   "opened": "2026-12-02",
+   "company_tier": "big",
+   "career": [
+    "신입/경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/542/webp/jss_hashed_ec836cdb35dec3e9f721_20261027T114325_%E1%84%80%E1%85%B5%E1%86%B7%E1%84%8B%E1%85%A2%E1%86%AB%E1%84%8C%E1%85%A1%E1%86%BC_%E1%84%87%E1%85%A5%E1%86%B8%E1%84%85%E1%85%B2%E1%86%AF%E1%84%89%E1%85%A1%E1%84%86%E1%85%AE%E1%84%89%E1%85%A9.webp?1793069005",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107499"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107605",
+   "company": "경신",
+   "title": "2027년 보전관리(현장관리직) 채용",
+   "url": "https://jasoseol.com/recruit/107605",
+   "deadline": "2026-12-13",
+   "opened": "2026-12-09",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/589/webp/jss_hashed_95927470ac578df8f631_20261029T171445_%E1%84%80%E1%85%A7%E1%86%BC%E1%84%89%E1%85%B5%E1%86%AB.webp?1793261685",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107605"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "491",
+   "company": "글로벌아이앤컴퍼니그룹(주)",
+   "title": "[GICG] 프로젝트 참여형 RA 모집",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/491",
+   "deadline": "2026-12-13",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/411d894ebd6dfe861a34047835186165.jpg",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:491"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107559",
+   "company": "SK머티리얼즈",
+   "title": "[신입채용] HR 직무 전환형 인턴 선발",
+   "url": "https://jasoseol.com/recruit/107559",
+   "deadline": "2026-12-14",
+   "opened": "2026-12-04",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/004/646/webp/jss_hashed_418d956a656541f366ab_20261023T165204_SK%E1%84%86%E1%85%A5%E1%84%90%E1%85%B5%E1%84%85%E1%85%B5%E1%84%8B%E1%85%A5%E1%86%AF%E1%84%8C%E1%85%B3.webp?1792741924",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107559"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107617",
+   "company": "현대오토에버",
+   "title": "Program BRIDGE 4기 '27년 동계 인턴 모집",
+   "url": "https://jasoseol.com/recruit/107617",
+   "deadline": "2026-12-14",
+   "opened": "2026-12-10",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/000/269/webp/jss_hashed_d8753c536507acc6fed7_20261026T112823_%E1%84%92%E1%85%A7%E1%86%AB%E1%84%83%E1%85%A2%E1%84%8B%E1%85%A9%E1%84%90%E1%85%A9%E1%84%8B%E1%85%A6%E1%84%87%E1%85%A5.webp?1792981703",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107617"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "368029",
+   "company": "롯데글로벌로지스",
+   "title": "[롯데글로벌로지스] 2026년 12월 롯데글로벌로지스 신입사원 채용 인턴전형(채용전환형)",
+   "url": "https://linkareer.com/activity/368029",
+   "deadline": "2026-12-14",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "서울",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1001241",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:368029"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "455",
+   "company": "에이티커니코리아",
+   "title": "[Kearney Korea] RA(인턴) 모집 공고 (데이터 분석)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/455",
+   "deadline": "2026-12-14",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/70f4dbe8e4b131cc09641913b08e4fcd.jpg",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:455"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107362",
+   "company": "유한킴벌리",
+   "title": "2026년 신입 및 경력사원 채용",
+   "url": "https://jasoseol.com/recruit/107362",
+   "deadline": "2026-12-15",
+   "opened": "2026-11-24",
+   "company_tier": "big",
+   "career": [
+    "경력",
+    "계약직",
+    "신입/경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/000/765/webp/jss_hashed_dbad492524262bc7e1a6_20261103T142338_%E1%84%8B%E1%85%B2%E1%84%92%E1%85%A1%E1%86%AB%E1%84%8F%E1%85%B5%E1%86%B7%E1%84%87%E1%85%A5%E1%86%AF%E1%84%85%E1%85%B5.webp?1793683418",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107362"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107444",
+   "company": "코닝정밀소재",
+   "title": "2027년 대졸 정규직 신입 채용",
+   "url": "https://jasoseol.com/recruit/107444",
+   "deadline": "2026-12-15",
+   "opened": "2026-12-01",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/006/936/webp/jss_hashed_e0d94d37663f760a5984_20261112T111302_%E1%84%8F%E1%85%A9%E1%84%82%E1%85%B5%E1%86%BC%E1%84%8C%E1%85%A5%E1%86%BC%E1%84%86%E1%85%B5%E1%86%AF%E1%84%89%E1%85%A9%E1%84%8C%E1%85%A2.webp?1794449582",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107444"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107452",
+   "company": "토스뱅크",
+   "title": "신입 CS 운영 담당자 채용 (계약직)",
+   "url": "https://jasoseol.com/recruit/107452",
+   "deadline": "2026-12-15",
+   "opened": "2026-12-01",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/930/webp/logo-bank.webp?1728891351",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107452"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107454",
+   "company": "캐논코리아",
+   "title": "2026년 12월 신입사원 채용 인턴전형(채용연계형)",
+   "url": "https://jasoseol.com/recruit/107454",
+   "deadline": "2026-12-15",
+   "opened": "2026-12-01",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/003/546/webp/jss_hashed_c010d8fa8125a4723310_20261104T143808_%E1%84%8F%E1%85%A2%E1%84%82%E1%85%A9%E1%86%AB%E1%84%8F%E1%85%A9%E1%84%85%E1%85%B5%E1%84%8B%E1%85%A1.webp?1793770688",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107454"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107488",
+   "company": "카카오뱅크",
+   "title": "사내 서비스 백엔드 엔지니어 (채용연계형 인턴)",
+   "url": "https://jasoseol.com/recruit/107488",
+   "deadline": "2026-12-16",
+   "opened": "2026-12-02",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/004/699/webp/img_%285%29.webp?1700663411",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107488"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107547",
+   "company": "LG에너지솔루션",
+   "title": "영업·마케팅 (일본 담당) 신입사원 수시채용",
+   "url": "https://jasoseol.com/recruit/107547",
+   "deadline": "2026-12-16",
+   "opened": "2026-12-02",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/011/672/webp/jss_hashed_b1f915124c99b3797164_20261028T154143_LG%E1%84%8B%E1%85%A6%E1%84%82%E1%85%A5%E1%84%8C%E1%85%B5%E1%84%89%E1%85%A9%E1%86%AF%E1%84%85%E1%85%AE%E1%84%89%E1%85%A7%E1%86%AB.webp?1793169703",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107547"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107570",
+   "company": "코카콜라음료",
+   "title": "신입/경력사원 채용",
+   "url": "https://jasoseol.com/recruit/107570",
+   "deadline": "2026-12-16",
+   "opened": "2026-12-07",
+   "company_tier": "big",
+   "career": [
+    "신입",
+    "경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/741/webp/jss_hashed_a01b40364438200ba8fd_20261027T174754_%E1%84%8F%E1%85%A9%E1%84%8F%E1%85%A1%E1%84%8F%E1%85%A9%E1%86%AF%E1%84%85%E1%85%A1%E1%84%8B%E1%85%B3%E1%86%B7%E1%84%85%E1%85%AD.webp?1793090874",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107570"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107573",
+   "company": "E1",
+   "title": "경영지원실 사무보조 채용 (계약직)",
+   "url": "https://jasoseol.com/recruit/107573",
+   "deadline": "2026-12-16",
+   "opened": "2026-12-07",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/002/554/webp/E1.webp?1744072485",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107573"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "370464",
+   "company": "포스코와이드",
+   "title": "[포스코와이드] 기술직(기계, 전기) 정규직 채용",
+   "url": "https://linkareer.com/activity/370464",
+   "deadline": "2026-12-16",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "신입",
+    "경력"
+   ],
+   "category": "",
+   "location": "서울, 경상",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1009689",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:370464"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107548",
+   "company": "넷마블",
+   "title": "2027 채용전환형 인턴십",
+   "url": "https://jasoseol.com/recruit/107548",
+   "deadline": "2026-12-17",
+   "opened": "2026-12-07",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/014/924/webp/netmarble_BI_%EC%84%B8%EB%A1%9C%ED%98%95.webp?1698124061",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107548"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "494",
+   "company": "베인앤드컴퍼니코리아인크",
+   "title": "[Bain & Company] Team-based ACT 모집 공고 - 12/15 ~ 2027/01/31",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/494",
+   "deadline": "2026-12-17",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/686d57f6cf06db67900847676bec56a1.jpg",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:494"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107359",
+   "company": "드림라인",
+   "title": "2026 안전관리센터 신입/경력 채용",
+   "url": "https://jasoseol.com/recruit/107359",
+   "deadline": "2026-12-18",
+   "opened": "2026-11-19",
+   "company_tier": "big",
+   "career": [
+    "신입/경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/002/937/webp/%EB%93%9C%EB%A6%BC%EB%9D%BC%EC%9D%B8_CI_%28%EB%B0%94%ED%83%95%ED%88%AC%EB%AA%85_%EA%B2%80%EC%9D%80%EC%83%89%EA%B8%80%EC%94%A8%29.webp?1684486060",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107359"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107416",
+   "company": "롯데그룹",
+   "title": "3·6·9·12 예측가능한 채용(12월)",
+   "url": "https://jasoseol.com/recruit/107416",
+   "deadline": "2026-12-18",
+   "opened": "2026-12-01",
+   "company_tier": "big",
+   "career": [
+    "신입",
+    "인턴"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/000/074/webp/jss_hashed_37a8ea8f70e803adea35_20260831T091514_%EB%A1%AF%EB%8D%B0_%EB%A1%9C%EA%B3%A0.webp?1788135314",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107416"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "450",
+   "company": "Simon-Kucher",
+   "title": "[Simon-Kucher] Healthcare & Life Sciences 정규직 전환형 인턴 채용",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/450",
+   "deadline": "2026-12-18",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/7a73aa032873ab69fcf6c031fe4201c4.png",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:450"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107592",
+   "company": "쿠팡풀필먼트서비스",
+   "title": "물류 현장관리자 모집(~12/19(토) 23:59까지)",
+   "url": "https://jasoseol.com/recruit/107592",
+   "deadline": "2026-12-19",
+   "opened": "2026-12-10",
+   "company_tier": "big",
+   "career": [
+    "신입/경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/015/228/webp/jss_hashed_41c671b2faaccbef20d0_20260429T083213_on_light_background.webp?1777419137",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107592"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "106823",
+   "company": "토스뱅크",
+   "title": "Savings Operations Specialist 계약직 채용",
+   "url": "https://jasoseol.com/recruit/106823",
+   "deadline": "2026-12-20",
+   "opened": "2026-10-21",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/930/webp/logo-bank.webp?1728891351",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:106823"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107518",
+   "company": "현대케피코",
+   "title": "2027년 상반기 신입 채용",
+   "url": "https://jasoseol.com/recruit/107518",
+   "deadline": "2026-12-20",
+   "opened": "2026-12-07",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/000/067/webp/og-image.webp?1698993553",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107518"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107546",
+   "company": "쎄트렉아이",
+   "title": "2026년 12월 신입 채용, SI Future-Ship 모집",
+   "url": "https://jasoseol.com/recruit/107546",
+   "deadline": "2026-12-20",
+   "opened": "2026-12-07",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/003/926/webp/jss_hashed_0f5a6d8635f2a9fed6a3_20261110T150158_%E1%84%8A%E1%85%A6%E1%84%90%E1%85%B3%E1%84%85%E1%85%A6%E1%86%A8%E1%84%8B%E1%85%A1%E1%84%8B%E1%85%B5.webp?1794290518",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107546"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107576",
+   "company": "현대종합금속",
+   "title": "신입사원 모집",
+   "url": "https://jasoseol.com/recruit/107576",
+   "deadline": "2026-12-20",
+   "opened": "2026-12-07",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/002/190/webp/jss_hashed_0d3535772ac37603a8c0_20261026T112214_%E1%84%92%E1%85%A7%E1%86%AB%E1%84%83%E1%85%A2%E1%84%8C%E1%85%A9%E1%86%BC%E1%84%92%E1%85%A1%E1%86%B8%E1%84%80%E1%85%B3%E1%86%B7%E1%84%89%E1%85%A9%E1%86%A8.webp?1792981334",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107576"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107602",
+   "company": "경신",
+   "title": "2027년 1분기 신입/경력 채용",
+   "url": "https://jasoseol.com/recruit/107602",
+   "deadline": "2026-12-20",
+   "opened": "2026-12-09",
+   "company_tier": "big",
+   "career": [
+    "경력",
+    "신입/경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/589/webp/jss_hashed_95927470ac578df8f631_20261029T171445_%E1%84%80%E1%85%A7%E1%86%BC%E1%84%89%E1%85%B5%E1%86%AB.webp?1793261685",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107602"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107626",
+   "company": "이노션",
+   "title": "캠페인플래닝 (AE) (계약직)",
+   "url": "https://jasoseol.com/recruit/107626",
+   "deadline": "2026-12-20",
+   "opened": "2026-12-10",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/070/webp/jss_hashed_a62732a22ad9059b6bc5_20261028T145104_%E1%84%8B%E1%85%B5%E1%84%82%E1%85%A9%E1%84%89%E1%85%A7%E1%86%AB.webp?1793166664",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107626"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107630",
+   "company": "비테스코테크놀로지스코리아",
+   "title": "셰플러코리아 이천사업장 12월 신입 및 경력직 채용",
+   "url": "https://jasoseol.com/recruit/107630",
+   "deadline": "2026-12-20",
+   "opened": "2026-12-11",
+   "company_tier": "big",
+   "career": [
+    "인턴",
+    "신입/경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/012/971/webp/jss_hashed_94cfbe5955bad1f18e61_20261030T102509_%E1%84%87%E1%85%B5%E1%84%90%E1%85%A6%E1%84%89%E1%85%B3%E1%84%8F%E1%85%A9%E1%84%90%E1%85%A6%E1%84%8F%E1%85%B3%E1%84%82%E1%85%A9%E1%86%AF%E1%84%85%E1%85%A9%E1%84%8C%E1%85%B5%E1%84%89%E1%85%B3%E1%84%8F%E1%85%A9%E1%84%85%E1%85%B5%E1%84%8B%E1%85%A1.webp?1793323509",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107630"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107635",
+   "company": "한화컴파운드",
+   "title": "2027년 상반기 신입사원 채용 (외주관리)",
+   "url": "https://jasoseol.com/recruit/107635",
+   "deadline": "2026-12-20",
+   "opened": "2026-12-11",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/002/830/webp/jss_hashed_798e85cfc0cf2ae62f96_20261030T140021_%E1%84%92%E1%85%A1%E1%86%AB%E1%84%92%E1%85%AA%E1%84%8F%E1%85%A5%E1%86%B7%E1%84%91%E1%85%A1%E1%84%8B%E1%85%AE%E1%86%AB%E1%84%83%E1%85%B3.webp?1793336421",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107635"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107638",
+   "company": "LS MnM",
+   "title": "신입/경력사원 수시채용 [영업, 생산엔지니어(제련), 설비엔지니어(기계), 경영분석(손익관리), 품질관리]",
+   "url": "https://jasoseol.com/recruit/107638",
+   "deadline": "2026-12-20",
+   "opened": "2026-12-11",
+   "company_tier": "big",
+   "career": [
+    "신입",
+    "경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/236/webp/data.webp?1684485374",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107638"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "370424",
+   "company": "lg마그나",
+   "title": "[LG마그나] 채용비연계형 인턴사원 모집 (R&D_모터 전자기설계)",
+   "url": "https://linkareer.com/activity/370424",
+   "deadline": "2026-12-20",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "인천",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1009540",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:370424"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "370836",
+   "company": "LS MnM",
+   "title": "[LS MnM] 신입/경력사원 수시채용",
+   "url": "https://linkareer.com/activity/370836",
+   "deadline": "2026-12-20",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "신입",
+    "경력"
+   ],
+   "category": "",
+   "location": "서울, 울산",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1011270",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:370836"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "370683",
+   "company": "한화컴파운드",
+   "title": "[한화컴파운드] 2027년 상반기 대졸 신입사원 채용 (외주관리)",
+   "url": "https://linkareer.com/activity/370683",
+   "deadline": "2026-12-20",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1010590",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:370683"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107561",
+   "company": "kt p&m",
+   "title": "2027년 상반기 신입사원 채용",
+   "url": "https://jasoseol.com/recruit/107561",
+   "deadline": "2026-12-21",
+   "opened": "2026-12-08",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/015/782/webp/jss_hashed_9d0140657658018f19f4_20251103T143449_KT_p_m_CI_%28%EA%B8%B0%EB%B3%B8%ED%98%95_Positive%29_%281%29_%282%29.webp?1762148213",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107561"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "467",
+   "company": "에이티커니코리아",
+   "title": "[Kearney Korea] RA(인턴) 모집 공고 (UI/UX 디자인 및 기획)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/467",
+   "deadline": "2026-12-21",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/70f4dbe8e4b131cc09641913b08e4fcd.jpg",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:467"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "463",
+   "company": "에이티커니코리아",
+   "title": "[Kearney Korea] RA(인턴) 모집 공고 (AI Agent 구축)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/463",
+   "deadline": "2026-12-21",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/70f4dbe8e4b131cc09641913b08e4fcd.jpg",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:463"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "448",
+   "company": "에이티커니코리아",
+   "title": "[Kearney Korea] RA(인턴) 모집 공고 (데이터 파이프라인 운영 및 분석)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/448",
+   "deadline": "2026-12-21",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/70f4dbe8e4b131cc09641913b08e4fcd.jpg",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:448"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "106880",
+   "company": "토스뱅크",
+   "title": "Data Engineering Specialist 계약직 채용",
+   "url": "https://jasoseol.com/recruit/106880",
+   "deadline": "2026-12-22",
+   "opened": "2026-10-23",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/930/webp/logo-bank.webp?1728891351",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:106880"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107584",
+   "company": "유안타증권",
+   "title": "인사팀 신입직원 채용",
+   "url": "https://jasoseol.com/recruit/107584",
+   "deadline": "2026-12-22",
+   "opened": "2026-12-08",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/353/webp/jss_hashed_8cb6078a66bfc31c1a00_20260826T141205_%EC%9C%A0%EC%95%88%ED%83%80%EC%A6%9D%EA%B6%8C.webp?1787721127",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107584"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107641",
+   "company": "유안타증권",
+   "title": "Equity솔루션팀 신입/경력직원 채용",
+   "url": "https://jasoseol.com/recruit/107641",
+   "deadline": "2026-12-23",
+   "opened": "2026-12-11",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/353/webp/jss_hashed_8cb6078a66bfc31c1a00_20260826T141205_%EC%9C%A0%EC%95%88%ED%83%80%EC%A6%9D%EA%B6%8C.webp?1787721127",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107641"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107656",
+   "company": "유안타증권",
+   "title": "기획팀 경력직원 채용",
+   "url": "https://jasoseol.com/recruit/107656",
+   "deadline": "2026-12-23",
+   "opened": "2026-12-11",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/employment_companies/images/000/107/656/webp/jss_hashed_dcdd2308564648fd835a_20261211T181614_data.webp?1796980574",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107656"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "480",
+   "company": "(주)인사이트베이",
+   "title": "[Kearney Korea] RA(인턴) 모집 공고 (리서치 및 컨설팅 보조)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/480",
+   "deadline": "2026-12-26",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/faf3f3d5369817d8a9614ddde6791d37.png",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:480"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107634",
+   "company": "현대종합금속",
+   "title": "신입사원 모집 (포항공장 기술연구소)",
+   "url": "https://jasoseol.com/recruit/107634",
+   "deadline": "2026-12-27",
+   "opened": "2026-12-10",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/002/190/webp/jss_hashed_0d3535772ac37603a8c0_20261026T112214_%E1%84%92%E1%85%A7%E1%86%AB%E1%84%83%E1%85%A2%E1%84%8C%E1%85%A9%E1%86%BC%E1%84%92%E1%85%A1%E1%86%B8%E1%84%80%E1%85%B3%E1%86%B7%E1%84%89%E1%85%A9%E1%86%A8.webp?1792981334",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107634"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107653",
+   "company": "경신",
+   "title": "2027년 해외법인 현지채용",
+   "url": "https://jasoseol.com/recruit/107653",
+   "deadline": "2026-12-27",
+   "opened": "2026-12-11",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/589/webp/jss_hashed_95927470ac578df8f631_20261029T171445_%E1%84%80%E1%85%A7%E1%86%BC%E1%84%89%E1%85%B5%E1%86%AB.webp?1793261685",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107653"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "370574",
+   "company": "두산모트롤",
+   "title": "[두산모트롤] 기술직 인턴 채용(채용연계형)",
+   "url": "https://linkareer.com/activity/370574",
+   "deadline": "2026-12-27",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "경상",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1010126",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:370574"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "370837",
+   "company": "경신",
+   "title": "[경신] 2027년 해외법인 현지채용",
+   "url": "https://linkareer.com/activity/370837",
+   "deadline": "2026-12-27",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "해외",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1009027",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:370837"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "370563",
+   "company": "현대종합금속",
+   "title": "[현대종합금속] 포항공장 기술연구소 신입사원 모집",
+   "url": "https://linkareer.com/activity/370563",
+   "deadline": "2026-12-27",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "경상",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1010086",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:370563"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107591",
+   "company": "고려해운",
+   "title": "2027년 채용연계형 인턴 채용",
+   "url": "https://jasoseol.com/recruit/107591",
+   "deadline": "2026-12-28",
+   "opened": "2026-12-09",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/177/webp/jss_hashed_79d4be644405fd010205_20261120T165505_%E1%84%80%E1%85%A9%E1%84%85%E1%85%A7%E1%84%92%E1%85%A2%E1%84%8B%E1%85%AE%E1%86%AB.webp?1795161305",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107591"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107608",
+   "company": "이마트에브리데이",
+   "title": "인턴사원 모집",
+   "url": "https://jasoseol.com/recruit/107608",
+   "deadline": "2026-12-28",
+   "opened": "2026-12-11",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/004/605/webp/jss_hashed_a3dee9e4ecfdb3e2fdcf_20261209T154503_%E1%84%8B%E1%85%B5%E1%84%86%E1%85%A1%E1%84%90%E1%85%B3%E1%84%8B%E1%85%A6%E1%84%87%E1%85%B3%E1%84%85%E1%85%B5%E1%84%83%E1%85%A6%E1%84%8B%E1%85%B5.webp?1796798703",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107608"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "370670",
+   "company": "이마트에브리데이",
+   "title": "[이마트에브리데이] 이마트 에브리데이사업부 인턴사원 모집",
+   "url": "https://linkareer.com/activity/370670",
+   "deadline": "2026-12-28",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "서울",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1010542",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:370670"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "464",
+   "company": "에이티커니코리아",
+   "title": "[Kearney Korea] RA(인턴) 모집 공고 (디지털 전략)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/464",
+   "deadline": "2026-12-28",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/70f4dbe8e4b131cc09641913b08e4fcd.jpg",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:464"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "106741",
+   "company": "이노션",
+   "title": "웹 서비스 기획 (상시채용 인재풀)",
+   "url": "https://jasoseol.com/recruit/106741",
+   "deadline": "2026-12-31",
+   "opened": "2026-10-15",
+   "company_tier": "big",
+   "career": [
+    "인턴",
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/070/webp/jss_hashed_a62732a22ad9059b6bc5_20261028T145104_%E1%84%8B%E1%85%B5%E1%84%82%E1%85%A9%E1%84%89%E1%85%A7%E1%86%AB.webp?1793166664",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:106741"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "106743",
+   "company": "이노션",
+   "title": "웹/앱 전략·운영 (상시채용 인재풀)",
+   "url": "https://jasoseol.com/recruit/106743",
+   "deadline": "2026-12-31",
+   "opened": "2026-10-15",
+   "company_tier": "big",
+   "career": [
+    "인턴",
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/070/webp/jss_hashed_a62732a22ad9059b6bc5_20261028T145104_%E1%84%8B%E1%85%B5%E1%84%82%E1%85%A9%E1%84%89%E1%85%A7%E1%86%AB.webp?1793166664",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:106743"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "106745",
+   "company": "이노션",
+   "title": "데이터 분석 및 컨설팅 (Junior) (상시채용 인재풀)",
+   "url": "https://jasoseol.com/recruit/106745",
+   "deadline": "2026-12-31",
+   "opened": "2026-10-15",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/070/webp/jss_hashed_a62732a22ad9059b6bc5_20261028T145104_%E1%84%8B%E1%85%B5%E1%84%82%E1%85%A9%E1%84%89%E1%85%A7%E1%86%AB.webp?1793166664",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:106745"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "106746",
+   "company": "이노션",
+   "title": "UI/UX 디자인 (상시채용 인재풀)",
+   "url": "https://jasoseol.com/recruit/106746",
+   "deadline": "2026-12-31",
+   "opened": "2026-10-15",
+   "company_tier": "big",
+   "career": [
+    "인턴",
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/070/webp/jss_hashed_a62732a22ad9059b6bc5_20261028T145104_%E1%84%8B%E1%85%B5%E1%84%82%E1%85%A9%E1%84%89%E1%85%A7%E1%86%AB.webp?1793166664",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:106746"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "106747",
+   "company": "이노션",
+   "title": "데이터 엔지니어 (Digital Analytics Engineer) (상시채용 인재풀)",
+   "url": "https://jasoseol.com/recruit/106747",
+   "deadline": "2026-12-31",
+   "opened": "2026-10-15",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/070/webp/jss_hashed_a62732a22ad9059b6bc5_20261028T145104_%E1%84%8B%E1%85%B5%E1%84%82%E1%85%A9%E1%84%89%E1%85%A7%E1%86%AB.webp?1793166664",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:106747"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "106748",
+   "company": "이노션",
+   "title": "앱 서비스 기획 (상시채용 인재풀)",
+   "url": "https://jasoseol.com/recruit/106748",
+   "deadline": "2026-12-31",
+   "opened": "2026-10-15",
+   "company_tier": "big",
+   "career": [
+    "인턴",
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/070/webp/jss_hashed_a62732a22ad9059b6bc5_20261028T145104_%E1%84%8B%E1%85%B5%E1%84%82%E1%85%A9%E1%84%89%E1%85%A7%E1%86%AB.webp?1793166664",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:106748"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "370469",
+   "company": "Deloitte 안진회계법인",
+   "title": "[딜로이트 안진회계법인] 경영자문부문 M&A2 단기 인턴",
+   "url": "https://linkareer.com/activity/370469",
+   "deadline": "2026-12-31",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "인턴"
+   ],
+   "category": "",
+   "location": "서울",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1009698",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:370469"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "490",
+   "company": "(주)인사이트베이",
+   "title": "[Kearney Korea] RA(인턴) 모집 공고 (데이터 및 마케팅 콘텐츠 분석)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/490",
+   "deadline": "2026-12-31",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/faf3f3d5369817d8a9614ddde6791d37.png",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:490"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "487",
+   "company": "(주)인사이트베이",
+   "title": "[Kearney Korea] RA(인턴) 모집 공고 (UX/UI 디자인) (sh01)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/487",
+   "deadline": "2026-12-31",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/faf3f3d5369817d8a9614ddde6791d37.png",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:487"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "486",
+   "company": "(주)인사이트베이",
+   "title": "[Kearney Korea] RA(인턴) 모집 공고 (디지털 전략) (Project A)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/486",
+   "deadline": "2026-12-31",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/faf3f3d5369817d8a9614ddde6791d37.png",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:486"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "481",
+   "company": "(주)인사이트베이",
+   "title": "[Kearney Korea] RA(인턴) 모집 공고 (중국어 fluent)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/481",
+   "deadline": "2026-12-31",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/faf3f3d5369817d8a9614ddde6791d37.png",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:481"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107080",
+   "company": "토스뱅크",
+   "title": "Visual Design Assistant (Graphic)",
+   "url": "https://jasoseol.com/recruit/107080",
+   "deadline": "2027-01-02",
+   "opened": "2026-11-04",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/930/webp/logo-bank.webp?1728891351",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107080"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107101",
+   "company": "NHN",
+   "title": "마켓플레이스 및 MSP 파트너 운영 담당(계약직)",
+   "url": "https://jasoseol.com/recruit/107101",
+   "deadline": "2027-01-03",
+   "opened": "2026-11-05",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/000/154/webp/jss_hashed_94657ac9f4ff8eb5c00c_20260917T164136_CI_%ED%94%84%EB%A1%9C%ED%95%84_%EC%9D%B4%EB%AF%B8%EC%A7%80.webp?1792054567",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107101"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107556",
+   "company": "이노션",
+   "title": "테크니컬 라이터 (계약직)",
+   "url": "https://jasoseol.com/recruit/107556",
+   "deadline": "2027-01-03",
+   "opened": "2026-12-04",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/001/070/webp/jss_hashed_a62732a22ad9059b6bc5_20261028T145104_%E1%84%8B%E1%85%B5%E1%84%82%E1%85%A9%E1%84%89%E1%85%A7%E1%86%AB.webp?1793166664",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107556"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107281",
+   "company": "토스뱅크",
+   "title": "General Affairs Assistant",
+   "url": "https://jasoseol.com/recruit/107281",
+   "deadline": "2027-01-14",
+   "opened": "2026-11-16",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/930/webp/logo-bank.webp?1728891351",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107281"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107337",
+   "company": "토스뱅크",
+   "title": "Asset Assistant",
+   "url": "https://jasoseol.com/recruit/107337",
+   "deadline": "2027-01-18",
+   "opened": "2026-11-20",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/930/webp/logo-bank.webp?1728891351",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107337"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107343",
+   "company": "토스플레이스",
+   "title": "Call Sales Assistant",
+   "url": "https://jasoseol.com/recruit/107343",
+   "deadline": "2027-01-21",
+   "opened": "2026-11-23",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/014/368/webp/jss_hashed_bd3ae151c6b5f2508b9d_20260716T153159_logo-place.webp?1784183571",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107343"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "106459",
+   "company": "NHN",
+   "title": "서비스 모니터링 관제 및 조치(인재풀)",
+   "url": "https://jasoseol.com/recruit/106459",
+   "deadline": "2027-01-22",
+   "opened": "2026-11-24",
+   "company_tier": "big",
+   "career": [
+    "신입/경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/000/154/webp/jss_hashed_94657ac9f4ff8eb5c00c_20260917T164136_CI_%ED%94%84%EB%A1%9C%ED%95%84_%EC%9D%B4%EB%AF%B8%EC%A7%80.webp?1792054567",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:106459"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "106460",
+   "company": "NHN",
+   "title": "IDC 운영자(인재풀)",
+   "url": "https://jasoseol.com/recruit/106460",
+   "deadline": "2027-01-22",
+   "opened": "2026-11-24",
+   "company_tier": "big",
+   "career": [
+    "신입/경력"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/000/154/webp/jss_hashed_94657ac9f4ff8eb5c00c_20260917T164136_CI_%ED%94%84%EB%A1%9C%ED%95%84_%EC%9D%B4%EB%AF%B8%EC%A7%80.webp?1792054567",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:106460"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107401",
+   "company": "토스플레이스",
+   "title": "Content Producer (일반계약직)",
+   "url": "https://jasoseol.com/recruit/107401",
+   "deadline": "2027-01-24",
+   "opened": "2026-11-26",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/014/368/webp/jss_hashed_bd3ae151c6b5f2508b9d_20260716T153159_logo-place.webp?1784183571",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107401"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107429",
+   "company": "토스뱅크",
+   "title": "QA Specialist",
+   "url": "https://jasoseol.com/recruit/107429",
+   "deadline": "2027-01-28",
+   "opened": "2026-11-30",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/930/webp/logo-bank.webp?1728891351",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107429"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107431",
+   "company": "토스뱅크",
+   "title": "QA Assistant",
+   "url": "https://jasoseol.com/recruit/107431",
+   "deadline": "2027-01-28",
+   "opened": "2026-11-30",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/930/webp/logo-bank.webp?1728891351",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107431"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107432",
+   "company": "토스뱅크",
+   "title": "FX Specialist (해외송금) 계약직 채용",
+   "url": "https://jasoseol.com/recruit/107432",
+   "deadline": "2027-01-28",
+   "opened": "2026-11-30",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/930/webp/logo-bank.webp?1728891351",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107432"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107450",
+   "company": "토스플레이스",
+   "title": "Direct Sales Associate",
+   "url": "https://jasoseol.com/recruit/107450",
+   "deadline": "2027-01-28",
+   "opened": "2026-11-30",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/014/368/webp/jss_hashed_bd3ae151c6b5f2508b9d_20260716T153159_logo-place.webp?1784183571",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107450"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107508",
+   "company": "토스플레이스",
+   "title": "UX Research Operations Specialist",
+   "url": "https://jasoseol.com/recruit/107508",
+   "deadline": "2027-01-30",
+   "opened": "2026-12-02",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/014/368/webp/jss_hashed_bd3ae151c6b5f2508b9d_20260716T153159_logo-place.webp?1784183571",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107508"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107557",
+   "company": "토스뱅크",
+   "title": "Visual Design Assistant (Product)",
+   "url": "https://jasoseol.com/recruit/107557",
+   "deadline": "2027-02-01",
+   "opened": "2026-12-04",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/013/930/webp/logo-bank.webp?1728891351",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107557"
+  },
+  {
+   "source": "jasoseol",
+   "source_id": "107654",
+   "company": "NHN",
+   "title": "법무 사무 보조 담당자 (계약직)",
+   "url": "https://jasoseol.com/recruit/107654",
+   "deadline": "2027-02-08",
+   "opened": "2026-12-11",
+   "company_tier": "big",
+   "career": [
+    "계약직"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://daoift3qrrnil.cloudfront.net/company_groups/images/000/000/154/webp/jss_hashed_94657ac9f4ff8eb5c00c_20260917T164136_CI_%ED%94%84%EB%A1%9C%ED%95%84_%EC%9D%B4%EB%AF%B8%EC%A7%80.webp?1792054567",
+   "extra": {},
+   "llm": {},
+   "key": "jasoseol:107654"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "471",
+   "company": "주식회사 뷰티셀렉션",
+   "title": "[바이오던스] CCO Staff 전략 인턴 (채용연계형)",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/471",
+   "deadline": "2027-02-28",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/6dbb0cfd603fcae8d6fa58eecaf931b2.jpg",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:471"
+  },
+  {
+   "source": "insightbay",
+   "source_id": "477",
+   "company": "(주)비하베스트",
+   "title": "Altus | Research Associate 인턴 채용 공고",
+   "url": "https://www.insightbay.co.kr/v2/positions/view/477",
+   "deadline": "2027-05-30",
+   "opened": "",
+   "company_tier": "consulting",
+   "career": [
+    "인턴/RA"
+   ],
+   "category": "",
+   "location": "",
+   "logo": "https://www.insightbay.co.kr/assets/biz_profile/2026/810243652d4c328689d9f60b2f0dcc99.png",
+   "extra": {},
+   "llm": {},
+   "key": "insightbay:477"
+  },
+  {
+   "source": "linkareer",
+   "source_id": "370437",
+   "company": "토스뱅크",
+   "title": "[토스뱅크] Data Analytics Engineer",
+   "url": "https://linkareer.com/activity/370437",
+   "deadline": "",
+   "opened": "",
+   "company_tier": "big",
+   "career": [
+    "신입"
+   ],
+   "category": "",
+   "location": "서울",
+   "logo": "https://media-cdn.linkareer.com/activity_manager/logos/1009582",
+   "extra": {},
+   "llm": {},
+   "key": "linkareer:370437"
+  }
+ ],
+ "active": 87
+}

@@ -1,0 +1,67 @@
+/* Design tokens. Toss-style: one blue, a cool grey ramp, white cards on light grey, heavy titles. */
+@font-face { font-family: "Pretendard"; font-weight: 400; font-display: swap; src: url(fonts/Pretendard-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; font-display: swap; src: url(fonts/Pretendard-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 700; font-display: swap; src: url(fonts/Pretendard-Bold.woff2) format("woff2"); }
+
+:root {
+  /* grey */
+  --grey-50: #f9fafb; --grey-100: #f2f4f6; --grey-200: #e5e8eb; --grey-300: #d1d6db; --grey-400: #b0b8c1;
+  --grey-500: #8b95a1; --grey-600: #6b7684; --grey-700: #4e5968; --grey-800: #333d4b; --grey-900: #191f28;
+  /* blue (brand) */
+  --blue-50: #e8f3ff; --blue-100: #c9e2ff; --blue-200: #90c2ff; --blue-400: #4593fc;
+  --blue-500: #3182f6; --blue-600: #2272eb; --blue-700: #1b64da;
+  /* status ramps: only the weak (50) and text (700) steps are used, plus red-500 for danger fill */
+  --green-50: #f0faf6; --green-700: #029359;
+  --yellow-50: #fff9e7; --yellow-700: #dd7d02;
+  --red-50: #ffeeee; --red-500: #f04452; --red-700: #d22030;
+
+  /* semantic */
+  --bg: var(--grey-100);
+  --surface: #ffffff;
+  --text-strong: var(--grey-900);
+  --text: var(--grey-800);
+  --text-sub: var(--grey-600);
+  --text-weak: var(--grey-500);
+  --line: var(--grey-200);
+  --primary: var(--blue-500);
+  --primary-press: var(--blue-600);
+  --primary-weak: var(--blue-50);
+
+  /* color roles: every color answers one question (see design.html "색의 역할") */
+  --action: var(--blue-500);          /* 누를 수 있다: 주요 버튼, 켜진 스위치, 포커스 */
+  --action-weak-bg: var(--blue-50);   /* 보조 버튼 */
+  --action-weak-fg: var(--blue-700);
+  --success-bg: var(--green-50);  --success-fg: var(--green-700);  /* 지원 가능 */
+  --warning-bg: var(--yellow-50); --warning-fg: var(--yellow-700); /* 확인 필요 */
+  --danger-bg: var(--red-50);     --danger-fg: var(--red-700);     /* 마감 임박, 되돌릴 수 없는 삭제 */
+  --neutral-bg: var(--grey-100);  --neutral-fg: var(--grey-600);   /* 그 밖의 모든 정보 */
+
+  /* type: size / line-height / weight */
+  --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --t-display: 700 28px/1.35 var(--font);
+  --t-title: 700 22px/1.4 var(--font);
+  --t-heading: 700 17px/1.45 var(--font);
+  --t-body: 400 15px/1.6 var(--font);
+  --t-body-strong: 600 15px/1.6 var(--font);
+  --t-caption: 400 13px/1.5 var(--font);
+  --t-caption-strong: 600 13px/1.5 var(--font);
+  --t-micro: 600 11px/1.4 var(--font);
+
+  /* space (4px grid) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+  /* radius */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 999px;
+  /* elevation */
+  --shadow-1: 0 1px 2px rgba(0, 23, 51, .04);
+  --shadow-2: 0 4px 16px rgba(0, 23, 51, .08);
+  --shadow-3: 0 16px 48px rgba(0, 23, 51, .16);
+  /* motion */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);        /* exponential ease-out: fast start, soft landing */
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);  /* small overshoot, only for the switch knob */
+  --dur-fast: 120ms; --dur: 220ms; --dur-slow: 360ms;
+  --press: .96;                                    /* buttons, chips, icon buttons */
+  --press-row: .98;                                /* list rows: the content shrinks, the row stays put */
+  --focus-ring: 0 0 0 3px var(--blue-200);
+  --hover-tint: rgba(0, 23, 51, .04);              /* hover on white surfaces */
+}
