@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공고함 프로토타입</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">공고함 <span class="tag">프로토타입</span></div>
+  <nav class="main-nav">
+    <button data-view="rec" class="on">추천</button>
+    <button data-view="apply">지원</button>
+    <button data-view="mine">내 자료</button>
+  </nav>
+  <nav class="sub-nav">
+    <button data-view="all">전체 공고</button>
+    <button data-view="settings">설정</button>
+  </nav>
+</header>
+<main id="view"></main>
+<aside id="drawer" hidden>
+  <div class="drawer-inner" id="detail"></div>
+</aside>
+<div id="scrim" hidden></div>
+<div id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

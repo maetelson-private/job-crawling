@@ -1,0 +1,195 @@
+"""SQLite store for the prototype. The schema is plain SQLite so it ports to Cloudflare D1 as is.
+The database lives at private/proto.db (gitignored)."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import sqlite3
+from pathlib import Path
+
+from dashboard import store
+
+ROOT = store.ROOT
+DB = Path(os.environ.get("PROTO_DB") or ROOT / "private" / "proto.db")
+FEED = ROOT / "feed"
+KST = dt.timezone(dt.timedelta(hours=9))
+
+# one status per posting (PRD 기능명세 R4)
+FLOW = ["rec", "saved", "prep", "draft", "sent", "result"]
+LABEL = {"rec": "추천", "saved": "관심", "prep": "준비 중", "draft": "초안 저장됨", "sent": "제출",
+         "result": "결과", "pass": "패스", "expired": "마감", None: "추천 안 됨"}
+RESULTS = ["서류 합격", "서류 탈락", "면접", "최종 합격", "최종 탈락"]
+NEEDS = ["need_portfolio", "need_resume_ko", "need_resume_en", "need_essay"]
+NEED_VALUES = ["필수", "선택", "불필요", "모름"]
+BEFORE_SENT = {"rec", "saved", "prep", "draft", None}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS jobs (
+  key TEXT PRIMARY KEY,
+  source TEXT, company TEXT, title TEXT, url TEXT, logo TEXT, career TEXT,
+  deadline TEXT,                 -- YYYY-MM-DD or ''
+  track TEXT,                    -- 전략기획 | VC | PM | 개발 | 디자인
+  judged INTEGER DEFAULT 0,
+  verdict TEXT,                  -- 지원 가능 | 확인 필요 | 안 맞음 | 미판정
+  fit INTEGER,
+  reasons TEXT, blockers TEXT,   -- JSON lists
+  work_period TEXT, how_to_apply TEXT, apply_mode TEXT, apply_to TEXT,
+  subject_format TEXT, filename_format TEXT,
+  need_portfolio TEXT, need_resume_ko TEXT, need_resume_en TEXT, need_essay TEXT,
+  need_user TEXT DEFAULT '[]',   -- JSON list of need_* fields the user set by hand (re-judging keeps them)
+  prep_mode TEXT,                -- 자동 | 직접 | 확인 필요
+  status TEXT,                   -- rec saved prep draft sent result pass expired, NULL = not recommended
+  prev_status TEXT,              -- where pass returns to
+  result TEXT,
+  first_seen TEXT, updated TEXT
+);
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  key TEXT, at TEXT, from_status TEXT, to_status TEXT, note TEXT
+);
+CREATE INDEX IF NOT EXISTS events_key ON events(key);
+CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+"""
+
+
+def now() -> str:
+    return dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+
+
+def today() -> str:
+    return dt.datetime.now(KST).strftime("%Y-%m-%d")
+
+
+def connect() -> sqlite3.Connection:
+    DB.parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(DB)
+    c.row_factory = sqlite3.Row
+    c.executescript(SCHEMA)
+    return c
+
+
+def read_feed() -> dict:
+    """Same source as the dashboard: the encrypted feed (DASHBOARD_PASSWORD in .env) or a plain local copy."""
+    from jobfeed import vault
+    plain, enc = FEED / "active.json", FEED / "active.enc.json"
+    empty = {"date": "", "jobs": []}
+    a = json.loads(plain.read_text(encoding="utf-8")) if plain.exists() else empty
+    if enc.exists():
+        try:
+            b = vault.read(enc, empty)
+            if b.get("date", "") >= a.get("date", ""):
+                return b
+        except ValueError:
+            a["feed_locked"] = True
+    return a
+
+
+def prep_mode(needs: dict, apply_mode: str) -> str:
+    """직접 when an essay is required or the posting takes applications on its own site,
+    확인 필요 when any of the four is unknown, else 자동 (PRD R1 F1-4)."""
+    if needs.get("need_essay") == "필수" or apply_mode == "site":
+        return "직접"
+    if any(needs.get(k) == "모름" for k in NEEDS):
+        return "확인 필요"
+    return "자동"
+
+
+def derive(j: dict) -> dict:
+    """Map one feed posting (classify + judge output) onto a jobs row."""
+    llm = j.get("llm") or {}
+    judge = llm.get("judge") or {}
+    cls = llm.get("classify") or {}
+    row = {
+        "key": j["key"], "source": j.get("source", ""), "company": j.get("company", ""),
+        "title": j.get("title", ""), "url": j.get("url", ""), "logo": j.get("logo", ""),
+        "career": "/".join(j.get("career") or []), "deadline": j.get("deadline", ""),
+        "track": store.track_of(cls),
+    }
+    if judge:
+        el = judge.get("eligible")
+        row.update(
+            judged=1,
+            verdict={"yes": "지원 가능", "unclear": "확인 필요", "no": "안 맞음"}.get(el, "확인 필요"),
+            fit=int(judge.get("fit_score") or 0),
+            reasons=json.dumps(judge.get("fit_reasons") or [], ensure_ascii=False),
+            blockers=json.dumps(judge.get("blockers") or [], ensure_ascii=False),
+            work_period=judge.get("work_period", ""), how_to_apply=judge.get("how_to_apply", ""),
+            apply_mode="email" if judge.get("apply_by_email") else "site",
+            apply_to=json.dumps(judge.get("apply_to") or [], ensure_ascii=False),
+            subject_format=judge.get("subject_format", ""), filename_format=judge.get("filename_format", ""),
+        )
+        lang = judge.get("resume_language", "any")
+        # the current judge has no separate ko/en/지원서 fields yet: map what it has (열린 질문 5)
+        row["need_portfolio"] = "필수" if judge.get("wants_portfolio") else "불필요"
+        row["need_resume_ko"] = {"ko": "필수", "en": "불필요"}.get(lang, "선택")
+        row["need_resume_en"] = {"en": "필수", "ko": "불필요"}.get(lang, "선택")
+        row["need_essay"] = "필수" if judge.get("needs_essay") else ("불필요" if "needs_essay" in judge else "모름")
+    else:
+        row.update(judged=0, verdict="미판정", fit=None, reasons="[]", blockers="[]", work_period="",
+                   how_to_apply="", apply_mode="", apply_to="[]", subject_format="", filename_format="",
+                   **{k: "모름" for k in NEEDS})
+    return row
+
+
+def first_status(row: dict, legacy: dict) -> str | None:
+    if legacy.get("applied"):
+        return "sent"
+    if legacy.get("hidden"):
+        return "pass"
+    if legacy.get("saved"):
+        return "saved"
+    return "rec" if row["verdict"] in ("지원 가능", "확인 필요") else None
+
+
+def ingest() -> dict:
+    """Daily ingest step (PRD R1): upsert every posting, set its values and first status.
+    A status the user moved (관심 and later, 패스) and need_* fields the user set by hand are kept."""
+    feed = read_feed()
+    legacy = store.statuses()
+    c = connect()
+    added = updated = 0
+    with c:
+        for j in feed.get("jobs", []):
+            row = derive(j)
+            old = c.execute("SELECT * FROM jobs WHERE key=?", (row["key"],)).fetchone()
+            if old is None:
+                lg = legacy.get(row["key"], {})
+                if lg.get("track") in store.ROLES:
+                    row["track"] = lg["track"]
+                row["status"] = first_status(row, lg)
+                row["first_seen"] = feed.get("date") or today()
+                row["need_user"] = "[]"
+                added += 1
+                c.execute("INSERT INTO events(key, at, from_status, to_status, note) VALUES (?,?,?,?,?)",
+                          (row["key"], now(), None, row["status"], "수집"))
+            else:
+                old = dict(old)
+                for k in json.loads(old["need_user"] or "[]"):
+                    row[k] = old[k]
+                row["track"] = old["track"] or row["track"]
+                st = old["status"]
+                if st in (None, "rec"):   # untouched by the user: follow the new judgment
+                    st = "rec" if row["verdict"] in ("지원 가능", "확인 필요") else None
+                row["status"] = st
+                updated += 1
+            row["prep_mode"] = prep_mode(row, row["apply_mode"])
+            row["updated"] = now()
+            cols = ",".join(row)
+            c.execute(f"INSERT INTO jobs({cols}) VALUES ({','.join('?' * len(row))}) "
+                      f"ON CONFLICT(key) DO UPDATE SET {','.join(f'{k}=excluded.{k}' for k in row if k != 'key')}",
+                      list(row.values()))
+        expire(c)
+        c.execute("INSERT OR REPLACE INTO meta VALUES ('ingested', ?)", (now(),))
+        c.execute("INSERT OR REPLACE INTO meta VALUES ('feed_date', ?)", (feed.get("date", ""),))
+    return {"added": added, "updated": updated, "feed_date": feed.get("date", ""),
+            "feed_locked": bool(feed.get("feed_locked"))}
+
+
+def expire(c: sqlite3.Connection) -> None:
+    """Past-deadline postings become 마감 only before 제출; postings with no date are left alone (F1-6)."""
+    for r in c.execute("SELECT key, status FROM jobs WHERE deadline != '' AND deadline < ?", (today(),)).fetchall():
+        if r["status"] in BEFORE_SENT:
+            c.execute("UPDATE jobs SET prev_status=status, status='expired' WHERE key=?", (r["key"],))
+            c.execute("INSERT INTO events(key, at, from_status, to_status, note) VALUES (?,?,?,?,?)",
+                      (r["key"], now(), r["status"], "expired", "마감일 지남"))
