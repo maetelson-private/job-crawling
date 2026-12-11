@@ -10,10 +10,10 @@
   /* blue (brand) */
   --blue-50: #e8f3ff; --blue-100: #c9e2ff; --blue-200: #90c2ff; --blue-400: #4593fc;
   --blue-500: #3182f6; --blue-600: #2272eb; --blue-700: #1b64da;
-  /* status */
-  --green-50: #f0faf6; --green-500: #03b26c; --green-700: #028450;
+  /* status ramps: only the weak (50) and text (700) steps are used, plus red-500 for danger fill */
+  --green-50: #f0faf6; --green-700: #029359;
+  --yellow-50: #fff9e7; --yellow-700: #dd7d02;
   --red-50: #ffeeee; --red-500: #f04452; --red-700: #d22030;
-  --orange-50: #fff3e0; --orange-500: #fe9800; --orange-700: #e56a00;
 
   /* semantic */
   --bg: var(--grey-100);
@@ -26,6 +26,15 @@
   --primary: var(--blue-500);
   --primary-press: var(--blue-600);
   --primary-weak: var(--blue-50);
+
+  /* color roles: every color answers one question (see design.html "색의 역할") */
+  --action: var(--blue-500);          /* 누를 수 있다: 주요 버튼, 켜진 스위치, 포커스 */
+  --action-weak-bg: var(--blue-50);   /* 보조 버튼 */
+  --action-weak-fg: var(--blue-700);
+  --success-bg: var(--green-50);  --success-fg: var(--green-700);  /* 지원 가능 */
+  --warning-bg: var(--yellow-50); --warning-fg: var(--yellow-700); /* 확인 필요 */
+  --danger-bg: var(--red-50);     --danger-fg: var(--red-700);     /* 마감 임박, 되돌릴 수 없는 삭제 */
+  --neutral-bg: var(--grey-100);  --neutral-fg: var(--grey-600);   /* 그 밖의 모든 정보 */
 
   /* type: size / line-height / weight */
   --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;

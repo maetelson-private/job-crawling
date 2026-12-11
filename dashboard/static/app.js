@@ -57,17 +57,15 @@ function visible() {
 }
 
 /* ---------------- jobs view ---------------- */
-const AV = [["--blue-50", "--blue-600"], ["--green-50", "--green-700"], ["--orange-50", "--orange-700"], ["--grey-100", "--grey-700"], ["--red-50", "--red-700"]];
+
 function avatar(name) {
-  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const [bg, fg] = AV[h % AV.length];
-  return `<div class="avatar" style="background:var(${bg});color:var(${fg})">${esc((name || "?").replace(/^\(주\)|^㈜/, "").trim().charAt(0))}</div>`;
+  return `<div class="avatar">${esc((name || "?").replace(/^\(주\)|^㈜/, "").trim().charAt(0))}</div>`;
 }
 function verdictBadge(j) {
   const e = judge(j).eligible;
   if (e === "yes") return `<span class="badge badge-green">지원 가능</span>`;
-  if (e === "unclear") return `<span class="badge badge-orange">확인 필요</span>`;
-  if (e === "no") return `<span class="badge badge-red">요건 미달</span>`;
+  if (e === "unclear") return `<span class="badge badge-yellow">확인 필요</span>`;
+  if (e === "no") return `<span class="badge badge-grey">요건 미달</span>`;
   return "";
 }
 function ddayBadge(j) {
@@ -105,10 +103,10 @@ function renderList() {
       <div class="main">
         <div class="title">${esc(j.title)}</div>
         <div class="meta">${esc(j.company)}<i class="dot"></i>${ddayBadge(j)}<i class="dot"></i>${SRC[j.source] || j.source}
-          ${verdictBadge(j)} ${isMail(j) ? '<span class="badge badge-blue">메일 지원</span>' : ""}
+          ${verdictBadge(j)} ${isMail(j) ? '<span class="badge badge-grey">메일 지원</span>' : ""}
           ${isNew ? '<span class="badge badge-grey">NEW</span>' : ""}
           ${(j.status || {}).applied ? '<span class="badge badge-grey">지원함</span>' : ""}
-          ${(j.status || {}).drafted ? '<span class="badge badge-blue">초안 있음</span>' : ""}</div>
+          ${(j.status || {}).drafted ? '<span class="badge badge-grey">초안 있음</span>' : ""}</div>
       </div>
       <div class="score">${score === "" ? "" : esc(score)}</div>
     </div>`;
@@ -143,9 +141,9 @@ function showJob(key) {
       <button class="icon-btn" data-close aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="sheet-body stack">
-      <div class="row" style="flex-wrap:wrap">${verdictBadge(j)} ${isMail(j) ? '<span class="badge badge-blue">메일 지원</span>' : ""} <span class="badge badge-grey">${esc(j.track)}</span> ${c.role_family ? `<span class="badge badge-grey">${esc(c.role_family)}</span>` : ""}</div>
-      ${jd.fit_reasons?.length ? `<div class="callout callout-blue"><b>잘 맞는 이유</b><ul>${list(jd.fit_reasons)}</ul></div>` : ""}
-      ${jd.blockers?.length ? `<div class="callout callout-red"><b>걸리는 점</b><ul>${list(jd.blockers)}</ul></div>` : ""}
+      <div class="row" style="flex-wrap:wrap">${verdictBadge(j)} ${isMail(j) ? '<span class="badge badge-grey">메일 지원</span>' : ""} <span class="badge badge-grey">${esc(j.track)}</span> ${c.role_family ? `<span class="badge badge-grey">${esc(c.role_family)}</span>` : ""}</div>
+      ${jd.fit_reasons?.length ? `<div class="callout callout-grey"><b>잘 맞는 이유</b><ul>${list(jd.fit_reasons)}</ul></div>` : ""}
+      ${jd.blockers?.length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(jd.blockers)}</ul></div>` : ""}
       <dl class="kv">
         <dt>적합도</dt><dd>${jd.fit_score ?? "-"}${jd.fit_score != null ? " / 100" : ""}</dd>
         <dt>마감</dt><dd>${esc(jd.deadline || j.deadline || "채용시 마감")}</dd>

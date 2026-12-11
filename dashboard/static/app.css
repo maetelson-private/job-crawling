@@ -20,7 +20,7 @@
 .attach .main { flex: 1; min-width: 0; }
 .pdf-ic { width: 36px; height: 36px; border-radius: 10px; background: var(--red-50); color: var(--red-700); display: grid; place-items: center; font: var(--t-micro); flex: none; }
 .load { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-6) 0; color: var(--text-sub); }
-.spin { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--blue-100); border-top-color: var(--primary); animation: spin .8s linear infinite; }
+.spin { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--blue-100); border-top-color: var(--action); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.warn { font: var(--t-caption); color: var(--orange-700); }
+.warn { font: var(--t-caption); color: var(--warning-fg); }
 @media (max-width: 900px) { .build-grid { grid-template-columns: repeat(2, 1fr); } .search { width: 100%; } }
