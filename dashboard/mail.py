@@ -20,6 +20,8 @@ class Draft(BaseModel):
     body: str = Field(description="Email body in the posting's language. Short and polite. Covers every item the posting says must be in the body. Only facts from the profile; write [확인 필요] where a required fact is missing")
     resume_filename: str = Field(description="Attachment filename for the resume, following the posting's format if it gives one, ending in .pdf")
     portfolio_filename: str = Field(description="Attachment filename for the portfolio, ending in .pdf")
+    needs_essay: bool = Field(description="True if the posting asks for a 자기소개서, essay answers, a cover letter with set questions, or an application form beyond resume/portfolio")
+    todo: list[str] = Field(description="Short Korean items the candidate must still do by hand before sending (extra documents, facts marked [확인 필요], required fields). Empty if none")
 
 
 SYSTEM = """You write a job application email for one candidate, for the candidate to review before sending.
@@ -31,7 +33,15 @@ Candidate profile:
 {profile}"""
 
 
-def profile_text() -> str:
+def profile_text(track: str | None = None) -> str:
+    """공통 + the posting's role notes from the 이력 tab; the older single profile as a fallback."""
+    parts = []
+    for role in ("공통", track):
+        f = store.career_dir() / f"{role}.md" if role else None
+        if f and f.exists() and f.read_text(encoding="utf-8").strip():
+            parts.append(f"## {role} 이력\n" + f.read_text(encoding="utf-8"))
+    if parts:
+        return "\n\n".join(parts)
     return os.environ.get("FEED_PROFILE") or (PROFILE.read_text(encoding="utf-8") if PROFILE.exists() else "")
 
 
@@ -43,6 +53,7 @@ def prepare(job: dict, posting_text: str, attach_portfolio: bool) -> dict:
         return {"to": to, "cc": [], "subject": jd.get("subject_format") or f"[지원] {job['title']} - {name}",
                 "body": f"안녕하세요. {job['title']} 포지션에 지원합니다.\n이력서{'와 포트폴리오' if attach_portfolio else ''}를 첨부합니다.\n\n감사합니다.\n{name} 드림",
                 "resume_filename": f"{name}_이력서.pdf", "portfolio_filename": f"{name}_포트폴리오.pdf",
+                "needs_essay": False, "todo": ["제목·파일명 형식의 빈칸 채우기"],
                 "note": "ANTHROPIC_API_KEY가 없어 기본 문안으로 채웠어요. 제목·파일명 형식의 빈칸(이름, 학교 등)은 직접 채워주세요."}
     import anthropic
     client = anthropic.Anthropic()
@@ -54,7 +65,7 @@ def prepare(job: dict, posting_text: str, attach_portfolio: bool) -> dict:
         model=os.environ.get("DRAFT_MODEL", "claude-sonnet-5-5"), max_tokens=6000,
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
         output_config={"effort": "medium"},
-        system=SYSTEM.format(profile=profile_text() or "(no profile file: write [확인 필요] for every personal fact)"),
+        system=SYSTEM.format(profile=profile_text(job.get("track")) or "(no profile file: write [확인 필요] for every personal fact)"),
         messages=[{"role": "user", "content": user}],
         output_format=Draft,
     )

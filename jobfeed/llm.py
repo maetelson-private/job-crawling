@@ -92,6 +92,7 @@ class Judgment(BaseModel):
     filename_format: str = Field(description="Required attachment filename format as written, or ''")
     resume_language: Literal["en", "ko", "any"] = Field(description="Resume language the posting asks for")
     wants_portfolio: bool = Field(description="True if the posting asks for or welcomes a portfolio / work sample")
+    needs_essay: bool = Field(description="True if applying needs a 자기소개서, essay answers or an application form with written questions; False if a resume (+ portfolio) is enough")
 
 
 JUDGE_SYSTEM = """You screen one job posting for one candidate. Use only facts in the profile and the posting.

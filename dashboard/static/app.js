@@ -40,7 +40,7 @@ const FILTERS = [
   ["soon", "마감 임박"],
 ];
 // 관심 / 지원완료 are their own tabs in the top bar; there the list shows only those postings
-const VIEW_TITLE = { saved: "관심 공고", applied: "지원완료한 공고" };
+const VIEW_TITLE = { saved: "관심 공고", applied: "지원함" };
 const today = () => S.data?.date || new Date().toISOString().slice(0, 10);
 const dday = (d) => {
   if (!d) return null;
@@ -61,7 +61,7 @@ function match(j, f) {
     case "mail": return isMail(j);
     case "soon": { const d = dday(deadline(j)); return d !== null && d >= 0 && d <= 3; }
     case "saved": return !!st.saved;
-    case "applied": return !!st.applied;
+    case "applied": return !!(st.applied || st.drafted);   // 지원함: drafts ready to send + sent
     default: return true;
   }
 }
@@ -120,6 +120,12 @@ function renderStats() {
     `<button class="tab" aria-selected="${S.track === t}" data-t="${t}">${t}</button>`).join("");
 }
 
+// 지원함 row: 초안만 있으면 '준비됨', 보낸 뒤엔 토글을 켜서 '지원완료'
+function boxToggle(j) {
+  const on = !!(j.status || {}).applied;
+  return `<span class="box-state t-sub">${on ? "지원완료" : "준비됨"}</span>
+    <button class="toggle" role="switch" data-sent aria-checked="${on}" aria-label="지원완료로 표시"></button>`;
+}
 function renderList() {
   const rows = visible();
   if (!rows.length) {
@@ -135,8 +141,8 @@ function renderList() {
         <div class="title">${esc(j.title)}</div>
         <div class="meta">${esc(j.company)}<i class="dot"></i>${ddayBadge(j)}</div>
       </div>
-      ${rowBadge(j)}
-      <button class="icon-btn heart" data-heart aria-pressed="${saved}" aria-label="${saved ? "관심 해제" : "관심 공고에 담기"}">${HEART(saved)}</button>
+      ${S.view === "applied" ? boxToggle(j) : `${rowBadge(j)}
+      <button class="icon-btn heart" data-heart aria-pressed="${saved}" aria-label="${saved ? "관심 해제" : "관심 공고에 담기"}">${HEART(saved)}</button>`}
     </div></div>`;
   }).join("");
 }
@@ -566,16 +572,80 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveCareer(); });
 window.addEventListener("beforeunload", (e) => { if (CAR.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
+/* ---------------- 바로 지원 (PC only) ---------------- */
+// Postings that only want an email with resume (+ portfolio). 진행 runs the steps in order on the PC and
+// leaves a Gmail draft; the page then lists only what the person still has to do. Nothing is sent.
+const TODO = { data: null, timer: null };
+const STEP_IC = { wait: "○", doing: "◐", ok: "✓", skip: "–", stop: "!", error: "✕" };
+async function loadTodo() {
+  clearTimeout(TODO.timer);
+  try { TODO.data = await api("/api/todo"); } catch (err) { return toast(err.message); }
+  renderTodo();
+  const d = TODO.data;
+  if (!$("#view-todo").hidden && (d.running || d.warming)) TODO.timer = setTimeout(loadTodo, 1500);
+  else if (S.data && d.todo.some((r) => !(S.data.jobs.find((j) => j.key === r.key)?.status || {}).drafted)) loadJobs();
+}
+function todoRow(r, right) {
+  return `<div class="list-row todo-row" data-tkey="${esc(r.key)}"><div class="row-in">
+    ${avatar(r.company, r.logo)}
+    <div class="main"><div class="title">${esc(r.title)}</div>
+      <div class="meta">${esc(r.company)}<i class="dot"></i>${esc(r.track || "")}${r.deadline ? `<i class="dot"></i>마감 ${esc(r.deadline)}` : ""}</div>
+      ${r.run ? `<ol class="steps">${r.run.steps.map((s) => `<li class="st-${s.state}" title="${esc(s.note)}"><span aria-hidden="true">${STEP_IC[s.state]}</span>${esc(s.name)}${s.note && s.state !== "ok" ? ` · ${esc(s.note)}` : ""}</li>`).join("")}</ol>` : ""}
+      ${r.todo?.length && right === "sent" ? `<ul class="todo-list">${r.todo.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    </div>${right === "run" ? `<span class="t-weak prep">${r.prepared ? "문안 준비됨" : TODO.data.warming ? "문안 쓰는 중" : "진행 때 작성"}</span>
+      <button class="btn btn-weak btn-sm" data-run ${TODO.data.queue.includes(r.key) ? "disabled" : ""}>${TODO.data.queue.includes(r.key) ? "진행 중" : "진행"}</button>`
+    : right === "sent" ? `<a class="btn btn-weak btn-sm" href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">Gmail 열기</a>
+      <button class="btn btn-grey btn-sm" data-sentbtn>보냈어요</button>`
+    : `<a class="btn btn-weak btn-sm" href="${esc(r.url)}" target="_blank" rel="noopener">공고 열기</a>`}
+  </div></div>`;
+}
+function renderTodo() {
+  const d = TODO.data;
+  $("#todo-title").textContent = d.auto.length ? `바로 지원할 수 있는 공고 ${d.auto.length}건` : "바로 지원할 공고가 없어요";
+  const warn = [!d.llm_ready && ".env에 ANTHROPIC_API_KEY가 없어 기본 문안만 써요", !d.mail_ready && ".env에 MAIL_ADDRESS·MAIL_APP_PASSWORD가 있어야 임시보관함에 넣을 수 있어요", d.warm_error && `문안 작성 실패: ${d.warm_error}`].filter(Boolean);
+  $("#todo-auto").innerHTML = `<div class="row sec-head"><div><h2 class="t-heading">진행하면 알아서 해요</h2>
+      <p class="t-sub">${d.steps.join(" → ")}. 보내지는 않아요</p></div><span class="spacer"></span>
+      ${d.auto.length ? `<button class="btn btn-primary btn-sm" data-runall ${d.running ? "disabled" : ""}>${d.running ? `진행 중 (${d.queue.length}건 남음)` : `${d.auto.length}건 모두 진행`}</button>` : ""}</div>
+    ${warn.map((w) => `<p class="warn">${esc(w)}</p>`).join("")}
+    ${d.auto.length ? d.auto.map((r) => todoRow(r, "run")).join("") : `<div class="empty"><b>지금은 없어요</b>메일·서류만 내는 공고가 들어오면 여기에 모여요</div>`}`;
+  $("#todo-mine").innerHTML = `<div class="row sec-head"><div><h2 class="t-heading">내가 마지막으로 할 일 ${d.todo.length}건</h2>
+      <p class="t-sub">임시보관함 초안을 확인하고 보내면 돼요. 보낸 뒤 '보냈어요'를 누르면 지원함에서 지원완료로 바뀌어요</p></div></div>
+    ${d.todo.length ? d.todo.map((r) => todoRow(r, "sent")).join("") : `<div class="empty"><b>할 일이 없어요</b>진행한 공고가 여기에 쌓여요</div>`}`;
+  const manual = [...d.essay.map((r) => ({ ...r, why: "자소서" })), ...d.site.map((r) => ({ ...r, why: "채용 사이트" }))]
+    .sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999"));
+  $("#todo-manual").innerHTML = `<div class="row sec-head"><div><h2 class="t-heading">직접 써야 하는 공고 ${manual.length}건</h2>
+      <p class="t-sub">자소서나 지원 사이트 양식이 필요해서 자동으로 못 해요. 마감 순서예요</p></div></div>
+    ${manual.length ? manual.map((r) => todoRow({ ...r, track: `${r.why} · ${r.track || ""}` }, "open")).join("") : `<div class="empty"><b>없어요</b></div>`}`;
+}
+$("#view-todo").addEventListener("click", async (e) => {
+  const row = e.target.closest("[data-tkey]");
+  let keys = null;
+  if (e.target.closest("[data-runall]")) keys = TODO.data.auto.map((r) => r.key);
+  else if (row && e.target.closest("[data-run]")) keys = [row.dataset.tkey];
+  if (keys) {
+    try { TODO.data = await api("/api/todo/run", { json: { keys } }); renderTodo(); toast("순서대로 진행할게요. 보내지는 않아요"); }
+    catch (err) { return toast(err.message); }
+    TODO.timer = setTimeout(loadTodo, 1000); return;
+  }
+  if (row && e.target.closest("[data-sentbtn]")) {
+    await api(`/api/todo/sent/${enc(row.dataset.tkey)}`, { method: "POST" });
+    const j = S.data?.jobs.find((x) => x.key === row.dataset.tkey); if (j) j.status = { ...(j.status || {}), applied: true };
+    toast("지원완료로 옮겼어요"); loadTodo();
+  }
+});
+
 /* ---------------- shell ---------------- */
 $$(".topbar .tab").forEach((t) => t.addEventListener("click", () => {
-  if (!S.data && !["library", "career"].includes(t.dataset.view)) return;   // still locked or loading
+  if (!S.data && !["library", "career", "todo"].includes(t.dataset.view)) return;   // still locked or loading
   $$(".topbar .tab").forEach((x) => x.setAttribute("aria-selected", x === t));
-  const v = t.dataset.view, lib = v === "library", car = v === "career";
-  $("#view-jobs").hidden = lib || car;
+  const v = t.dataset.view, lib = v === "library", car = v === "career", todo = v === "todo";
+  $("#view-jobs").hidden = lib || car || todo;
   $("#view-library").hidden = !lib;
   $("#view-career").hidden = !car;
+  $("#view-todo").hidden = !todo;
   if (lib) return loadLibrary();
   if (car) return loadCareer();
+  if (todo) return loadTodo();
   S.view = t.dataset.view;
   renderJobs();
 }));
@@ -584,6 +654,12 @@ $("#tracks").addEventListener("click", (e) => { const t = e.target.closest("[dat
 $("#q").addEventListener("input", (e) => { S.q = e.target.value; renderList(); });
 $("#list").addEventListener("click", async (e) => {
   const r = e.target.closest("[data-key]"); if (!r) return;
+  if (e.target.closest("[data-sent]")) {
+    const j = S.data.jobs.find((x) => x.key === r.dataset.key);
+    const val = !(j.status || {}).applied;
+    j.status = await api(`/api/jobs/${enc(j.key)}/status`, { json: { applied: val } });
+    renderJobs(); return toast(val ? "지원완료로 바꿨어요" : "준비됨으로 되돌렸어요");
+  }
   if (!e.target.closest("[data-heart]")) return showJob(r.dataset.key);
   const j = S.data.jobs.find((x) => x.key === r.dataset.key);
   const val = !(j.status || {}).saved;
@@ -591,7 +667,7 @@ $("#list").addEventListener("click", async (e) => {
   renderJobs();
   toast(val ? "관심 공고에 담았어요" : "관심에서 뺐어요");
 });
-$("#list").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.closest("[data-heart]")) { const r = e.target.closest("[data-key]"); if (r) showJob(r.dataset.key); } });
+$("#list").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.closest("[data-heart],[data-sent]")) { const r = e.target.closest("[data-key]"); if (r) showJob(r.dataset.key); } });
 $("#scrim").addEventListener("click", closeSheets);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheets(); });
 $("#sync").addEventListener("click", async (e) => {

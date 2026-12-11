@@ -265,4 +265,32 @@ def draft(key: str, d: DraftIn):
     return {"ok": True}
 
 
+# ---------- 할 일: 바로 지원 (email + resume/portfolio only) ----------
+
+from . import autoapply  # noqa: E402
+
+
+@app.get("/api/todo")
+def todo():
+    jobs = _jobs()["jobs"]
+    autoapply.warm(jobs)          # write email text ahead of time for anything new
+    return autoapply.board(jobs)
+
+
+class RunIn(BaseModel):
+    keys: list[str]
+
+
+@app.post("/api/todo/run")
+def todo_run(r: RunIn):
+    by = {j["key"]: j for j in _jobs()["jobs"]}
+    autoapply.start(by, r.keys)
+    return autoapply.board(list(by.values()))
+
+
+@app.post("/api/todo/sent/{key:path}")
+def todo_sent(key: str):
+    return store.set_status(key, applied=True)
+
+
 app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")
