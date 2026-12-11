@@ -5,7 +5,7 @@
   --danger-bg: var(--grey-100);  --danger-fg: var(--grey-900);    /* 마감 임박: bold black, no red */
 }
 .list-row .meta .urgent { color: var(--grey-900); font-weight: 700; }
-.badge-yellow { box-shadow: inset 0 0 0 1px var(--grey-300); background: var(--surface); }
+.badge-yellow, .badge-line { box-shadow: inset 0 0 0 1px var(--grey-300); background: var(--surface); }
 /* Prototype additions on top of the dashboard's design system (/ds/tokens.css, components.css, app.css). */
 .score.hi { color: var(--action); }
 .list-row .meta .new { color: var(--action); font-weight: 600; }
