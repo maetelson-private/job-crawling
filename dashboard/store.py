@@ -128,8 +128,11 @@ def save_career(role: str, text: str) -> dict:
     if not name:
         raise ValueError("없는 직무예요")
     f = career_dir() / name
-    if f.exists():  # keep the previous version next to it, one level deep
-        f.with_suffix(".md.bak").write_text(f.read_bytes().decode("utf-8"), encoding="utf-8", newline="")
+    bak = f.with_suffix(".md.bak")
+    # autosave writes often: refresh the backup only when it is over 30 minutes old,
+    # so it holds the file as it was before the current editing session
+    if f.exists() and (not bak.exists() or dt.datetime.now().timestamp() - bak.stat().st_mtime > 1800):
+        bak.write_text(f.read_bytes().decode("utf-8"), encoding="utf-8", newline="")
     tmp = f.with_name(f".{name}.{os.getpid()}.tmp")
     tmp.write_text(text, encoding="utf-8", newline="")
     tmp.replace(f)

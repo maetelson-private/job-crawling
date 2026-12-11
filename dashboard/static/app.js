@@ -487,22 +487,48 @@ function loadEditorLib() {
   });
 }
 async function loadCareer() {
-  if (CAR.dirty && !confirmLeave()) return;
+  await saveCareer();
   const [res] = await Promise.all([api("/api/career"), loadEditorLib().catch((e) => toast(e.message))]);
   CAR.files = res.files;
   renderCareer();
 }
-function confirmLeave() { toast("저장하지 않은 내용이 있어요. 먼저 저장해 주세요"); return false; }
-function markDirty(text) { CAR.text = text; CAR.dirty = true; $("#career-save").disabled = false; }
+// autosave: write 1s after the last keystroke; tab switches and closing flush first
+function careerMeta(text) { $("#career-meta").textContent = text; }
+function markDirty(text) {
+  CAR.text = text; CAR.dirty = true; careerMeta("입력 중…");
+  clearTimeout(CAR.timer); CAR.timer = setTimeout(saveCareer, 1000);
+}
+async function saveCareer() {
+  clearTimeout(CAR.timer);
+  if (CAR.ed && CAR.mode === "edit") {        // the editor reports changes after a short delay: read it now
+    const md = CAR.ed.markdown();
+    if (md !== CAR.last) { CAR.last = md; CAR.text = md; CAR.dirty = true; }
+  }
+  if (!CAR.dirty) return CAR.saving;
+  if (CAR.saving) { await CAR.saving; return saveCareer(); }   // one write at a time
+  const role = CAR.role, text = CAR.text;
+  CAR.dirty = false; careerMeta("저장 중…");
+  CAR.saving = api(`/api/career/${enc(role)}`, { method: "PUT", json: { text } })
+    .then((f) => {
+      CAR.files = CAR.files.map((x) => (x.role === f.role ? f : x));
+      if (role === CAR.role && !CAR.dirty) careerMeta(`${f.file} · ${f.updated.slice(11)} 자동 저장됨`);
+    })
+    .catch((err) => {
+      if (role === CAR.role) { CAR.dirty = true; careerMeta("저장하지 못했어요. 다시 시도할게요"); CAR.timer = setTimeout(saveCareer, 5000); }
+      toast(err.message);
+    })
+    .finally(() => { CAR.saving = null; });
+  return CAR.saving;
+}
 async function mountEditor() {
   const host = $("#career-editor");
   if (CAR.ed) { CAR.ed.destroy(); CAR.ed = null; }
   host.innerHTML = "";
   if (!window.CareerEditor) { setCareerMode("raw"); return; }
   const role = CAR.role;
-  const ed = await window.CareerEditor.create(host, CAR.text, (md) => { if (CAR.ed === ed && md !== CAR.base) markDirty(md); });
+  const ed = await window.CareerEditor.create(host, CAR.text, (md) => { if (CAR.ed === ed && md !== CAR.last) { CAR.last = md; markDirty(md); } });
   if (role !== CAR.role || CAR.mode !== "edit") { ed.destroy(); return; }
-  CAR.ed = ed; CAR.base = ed.markdown();   // what the editor would write for the untouched file
+  CAR.ed = ed; CAR.last = ed.markdown();   // what the editor would write for the untouched file
 }
 function setCareerMode(mode) {
   CAR.mode = mode;
@@ -514,35 +540,24 @@ function setCareerMode(mode) {
 }
 function renderCareer() {
   $("#career-tabs").innerHTML = CAR.files.map((f) =>
-    `<button class="tab" aria-selected="${f.role === CAR.role}" data-role="${esc(f.role)}">${esc(f.role)}</button>`).join("");
+    `<button class="tab" role="tab" aria-selected="${f.role === CAR.role}" data-role="${esc(f.role)}">${esc(f.role)}</button>`).join("");
   const f = CAR.files.find((x) => x.role === CAR.role) || {};
   CAR.text = f.text || "";
   $("#career-text").placeholder = `${CAR.role} 이력을 마크다운으로 적어 주세요`;
-  $("#career-meta").textContent = f.updated ? `${f.file} · ${f.updated} 저장` : `${f.file || ""} · 아직 없음`;
-  CAR.dirty = false; $("#career-save").disabled = true;
+  careerMeta(f.updated ? `${f.file} · ${f.updated} 저장됨` : `${f.file || ""} · 아직 없음`);
+  CAR.dirty = false;
   setCareerMode(CAR.mode);
 }
 $("#career-mode").addEventListener("click", (e) => { const m = e.target.closest("[data-mode]")?.dataset.mode; if (m && m !== CAR.mode) setCareerMode(m); });
 $("#career-tabs").addEventListener("click", (e) => {
   const r = e.target.closest("[data-role]")?.dataset.role; if (!r || r === CAR.role) return;
-  if (CAR.dirty) return confirmLeave();
-  CAR.role = r; renderCareer();
+  saveCareer().then(() => { CAR.role = r; renderCareer(); });
 });
 $("#career-text").addEventListener("input", () => markDirty($("#career-text").value));
-$("#career-save").addEventListener("click", async () => {
-  const btn = $("#career-save"); btn.disabled = true;
-  try {
-    const f = await api(`/api/career/${enc(CAR.role)}`, { method: "PUT", json: { text: CAR.text } });
-    CAR.files = CAR.files.map((x) => (x.role === f.role ? f : x));
-    CAR.dirty = false;
-    $("#career-meta").textContent = `${f.file} · ${f.updated} 저장`;
-    if (CAR.mode === "edit" && CAR.ed) CAR.base = CAR.ed.markdown();
-    toast("저장했어요");
-  } catch (err) { btn.disabled = false; toast(err.message); }
-});
 document.addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === "s" && !$("#view-career").hidden) { e.preventDefault(); if (CAR.dirty) $("#career-save").click(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === "s" && !$("#view-career").hidden) { e.preventDefault(); saveCareer(); }
 });
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveCareer(); });
 window.addEventListener("beforeunload", (e) => { if (CAR.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------------- shell ---------------- */
