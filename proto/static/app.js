@@ -35,16 +35,13 @@ function dday(j) {
   if (j.days_left < 0) return `<span>마감</span>`;
   return j.days_left <= 3 ? `<span class="urgent">D-${j.days_left === 0 ? "DAY" : j.days_left}</span>` : `<span>D-${j.days_left}</span>`;
 }
-function verdictBadge(j) {
-  if (j.verdict === "지원 가능") return `<span class="badge badge-green">지원 가능</span>`;
-  if (j.verdict === "확인 필요") return `<span class="badge badge-yellow">확인 필요</span>`;
-  if (j.verdict === "안 맞음") return `<span class="badge badge-grey">요건 미달</span>`;
-  return "";
-}
-// one badge per row: where the user is with it beats what the model thinks
+// 원클릭 지원: 메일로 받는 공고이고 제출물이 다 정해져 있어서 (준비 방식 자동) 내가 Gmail 임시보관함에 바로 넣을 수 있는 것
+const oneClick = (j) => j.apply_mode === "email" && j.prep_mode === "자동";
+const oneClickBadge = (j) => (oneClick(j) ? `<span class="badge badge-green">원클릭 지원</span>` : "");
+// one badge per row: where the user is with it, else 원클릭 지원 when it applies
 function rowBadge(j) {
   if (["prep", "draft", "sent", "result", "pass", "expired"].includes(j.status)) return `<span class="badge badge-grey">${esc(j.result || j.status_label)}</span>`;
-  return verdictBadge(j);
+  return oneClickBadge(j);
 }
 const needs = (j) => `<span class="needs" title="필수 제출물">${Object.entries(NEED).map(([k, [l, s]]) => `<i class="${j[k] === "필수" ? "on" : j[k] === "모름" ? "unk" : ""}" title="${l}: ${esc(j[k])}">${s}</i>`).join("")}</span>`;
 function row(j, opt = {}) {
@@ -413,7 +410,7 @@ async function flushDraft(beacon = false) {
 window.addEventListener("pagehide", () => flushDraft(true));
 async function showJob(key) {
   await flushDraft();
-  const [j, ev] = await Promise.all([api(`/api/jobs/${enc(key)}`), api(`/api/jobs/${enc(key)}/events`)]);
+  const j = await api(`/api/jobs/${enc(key)}`);
   const list = (xs) => xs.map((x) => `<li>${esc(x)}</li>`).join("");
   const no = `<span class="t-weak">공고에 없음</span>`;
   const sheet = $("#sheet");
@@ -423,7 +420,7 @@ async function showJob(key) {
       <div class="main" style="flex:1;min-width:0"><p class="t-sub" style="margin:0">${esc(j.company)}</p><h2 class="t-title">${esc(j.title)}</h2></div>
       <button class="icon-btn" data-close aria-label="닫기">${CLOSE}</button></div>
     <div class="sheet-body stack">
-      <div class="row" style="flex-wrap:wrap">${verdictBadge(j)}<span class="badge badge-grey">${esc(j.status_label)}${j.result ? " · " + esc(j.result) : ""}</span>${j.apply_mode === "email" ? '<span class="badge badge-grey">메일 지원</span>' : ""}</div>
+      ${oneClick(j) ? `<div class="row">${oneClickBadge(j)}</div>` : ""}
       <div class="track-pick"><span class="t-sub">판정 이력 · 공통 +</span><div class="chips">${S.meta.roles.map((r) => `<button type="button" class="chip sm" data-track="${r}" aria-pressed="${r === j.track}">${r}</button>`).join("")}</div></div>
       ${(j.reasons || []).length ? `<div class="callout callout-grey"><b>잘 맞는 이유</b><ul>${list(j.reasons)}</ul></div>` : ""}
       ${(j.blockers || []).length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(j.blockers)}</ul></div>` : ""}
@@ -446,8 +443,6 @@ async function showJob(key) {
         <dt>파일명</dt><dd>${j.filename_format ? esc(j.filename_format) : no}</dd>
       </dl>
       <div id="run"></div>
-      <h3>상태 기록</h3>
-      <ul class="events">${ev.map((e) => `<li>${esc(e.at)} · ${esc(e.from_label ?? "")} → <b>${esc(e.to_label)}</b>${e.note ? " · " + esc(e.note) : ""}</li>`).join("")}</ul>
     </div>
     <div class="sheet-foot" id="foot"></div>`;
   foot(j);
