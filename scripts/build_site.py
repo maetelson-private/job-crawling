@@ -13,6 +13,7 @@ is what keeps it private.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -23,6 +24,17 @@ from jobfeed import vault  # noqa: E402
 
 OUT = ROOT / "_site"
 NOINDEX = '<meta name="robots" content="noindex, nofollow, noarchive">'
+
+
+def career_for_site(store) -> list[dict]:
+    """공통 + role notes from the FEED_CAREER secret (set by the PC dashboard), shown read/write
+    in the 이력 tab. Edits made on Pages stay in that browser; the PC files are the source."""
+    try:
+        bundle = json.loads(os.environ.get("FEED_CAREER") or "{}")
+    except ValueError:
+        return []
+    return [{"role": r, "file": f, "text": bundle[r], "updated": ""}
+            for r, f in store.CAREER_FILES if isinstance(bundle.get(r), str) and bundle[r].strip()]
 
 
 def main() -> None:
@@ -39,6 +51,7 @@ def main() -> None:
     data["roles"] = store.ROLES
     data["llm_ready"] = any((j.get("llm") or {}).get("judge") for j in data["jobs"])
     data["mail_ready"] = False
+    data["career"] = career_for_site(store)
 
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -51,7 +64,7 @@ def main() -> None:
         html = page.read_text(encoding="utf-8")
         if 'name="robots"' not in html:
             page.write_text(html.replace("<head>", "<head>\n" + NOINDEX, 1), encoding="utf-8")
-    print(f"built {OUT} with {len(data['jobs'])} jobs (encrypted)")
+    print(f"built {OUT} with {len(data['jobs'])} jobs and {len(data['career'])} career notes (encrypted)")
 
 
 if __name__ == "__main__":

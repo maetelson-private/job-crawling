@@ -181,6 +181,9 @@ def sync_career() -> dict:
             if r.returncode:
                 raise RuntimeError((r.stderr or r.stdout).strip()[:200] or f"gh exit {r.returncode}")
             SYNC.update(state="ok", at=dt.datetime.now().strftime("%H:%M"), error="")
+            # a secret change triggers nothing: rebuild Pages so its 이력 tab shows the new notes
+            subprocess.run(["gh", "workflow", "run", "pages.yml", "--repo", _repo(), "--ref", "main"],
+                           capture_output=True, text=True, timeout=60)
         except FileNotFoundError:
             SYNC.update(state="error", error="gh CLI가 없어요")
         except Exception as e:

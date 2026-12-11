@@ -22,7 +22,7 @@
       <button class="tab" role="tab" data-view="applied" aria-selected="false">지원함</button>
       <button class="tab pc-only" role="tab" data-view="todo" aria-selected="false">바로 지원</button>
       <button class="tab pc-only" role="tab" data-view="library" aria-selected="false">문서함</button>
-      <button class="tab pc-only" role="tab" data-view="career" aria-selected="false">이력</button>
+      <button class="tab" role="tab" data-view="career" aria-selected="false">이력</button>
     </nav>
     <span class="spacer"></span>
     <button class="btn btn-weak btn-sm pc-only" id="sync">최신 공고 받기</button>
@@ -118,6 +118,8 @@
     <div class="row sec-foot">
       <span class="t-weak" id="career-meta"></span>
       <span class="spacer"></span>
+      <button type="button" class="btn btn-weak btn-sm static-only" id="career-reset" hidden>PC 버전으로 되돌리기</button>
+      <button type="button" class="btn btn-weak btn-sm static-only" id="career-export">.md 내려받기</button>
 
     </div>
   </section>

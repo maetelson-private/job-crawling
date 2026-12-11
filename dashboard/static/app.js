@@ -16,6 +16,9 @@ async function api(path, opts = {}) {
   if (STATIC) {
     const m = path.match(/^\/api\/jobs\/(.+)\/status$/);
     if (m) return localStatus(decodeURIComponent(m[1]), opts.json);
+    if (path === "/api/career") return localCareer();
+    const c = path.match(/^\/api\/career\/(.+)$/);
+    if (c) return saveLocalCareer(decodeURIComponent(c[1]), opts.json.text);
     throw new Error("이 기능은 PC 대시보드(python -m dashboard)에서만 돼요");
   }
   const init = { ...opts };
@@ -175,14 +178,16 @@ async function loadJobs() {
 // The password itself is never stored. "Remember" keeps a non-extractable PBKDF2 key in
 // IndexedDB: page scripts can use it to decrypt, but cannot read the password back out of it.
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const KEY_DB = "jobfeed", KEY_STORE = "keys";
-function keyDb(mode, fn) {
+const KEY_DB = "jobfeed", KEY_STORE = "keys", CAREER_STORE = "career";
+function keyDb(mode, fn, store = KEY_STORE) {
   return new Promise((res, rej) => {
-    const open = indexedDB.open(KEY_DB, 1);
-    open.onupgradeneeded = () => open.result.createObjectStore(KEY_STORE);
+    const open = indexedDB.open(KEY_DB, 2);
+    open.onupgradeneeded = () => {
+      for (const name of [KEY_STORE, CAREER_STORE]) if (!open.result.objectStoreNames.contains(name)) open.result.createObjectStore(name);
+    };
     open.onerror = () => rej(open.error);
     open.onsuccess = () => {
-      const tx = open.result.transaction(KEY_STORE, mode), r = fn(tx.objectStore(KEY_STORE));
+      const tx = open.result.transaction(store, mode), r = fn(tx.objectStore(store));
       tx.oncomplete = () => { open.result.close(); res(r && r.result); };
       tx.onerror = () => rej(tx.error);
     };
@@ -198,6 +203,28 @@ async function decryptFeed(box, base) {
     base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(box.iv) }, key, b64(box.ct));
   return JSON.parse(new TextDecoder().decode(plain));
+}
+// 이력 on Pages: the notes come inside the encrypted feed (from the FEED_CAREER secret). Edits are kept
+// in this browser's IndexedDB as { text, base, updated }; the PC files stay the source of the judge.
+const careerDb = (mode, fn) => keyDb(mode, fn, CAREER_STORE);
+const nowStamp = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19).replace("T", " ");
+async function localCareer() {
+  const site = S.data?.career || [];
+  const local = (await careerDb("readonly", (st) => st.getAll()).catch(() => [])) || [];
+  const byRole = Object.fromEntries(local.map((x) => [x.role, x]));
+  const files = site.map((f) => {
+    const l = byRole[f.role];
+    return l ? { ...f, text: l.text, updated: l.updated, local: true, stale: l.base !== f.text } : { ...f, local: false };
+  });
+  return { files, sync: { state: "local" } };
+}
+async function saveLocalCareer(role, text) {
+  const site = (S.data?.career || []).find((f) => f.role === role);
+  if (!site) throw new Error("이 이력은 아직 사이트에 없어요");
+  const rec = { role, text, base: site.text, updated: nowStamp() };
+  if (text === site.text) await careerDb("readwrite", (st) => st.delete(role));
+  else await careerDb("readwrite", (st) => st.put(rec, role));
+  return { ...site, text, updated: rec.updated, local: text !== site.text, stale: false, sync: { state: "local" } };
 }
 async function unlock(base, remember) {
   const box = await (await fetch("data.enc.json", { cache: "no-store" })).json();
@@ -504,12 +531,18 @@ async function loadCareer() {
   await saveCareer();
   const [res] = await Promise.all([api("/api/career"), loadEditorLib().catch((e) => toast(e.message))]);
   CAR.files = res.files; CAR.sync = res.sync;
+  if (STATIC && !CAR.files.length) {
+    $("#career-tabs").innerHTML = ""; $("#career-editor").innerHTML = "";
+    return careerMeta("아직 사이트에 올라온 이력이 없어요. PC 대시보드에서 이력을 저장하면 다음 배포부터 보여요");
+  }
+  if (!CAR.files.some((f) => f.role === CAR.role)) CAR.role = CAR.files[0].role;
   renderCareer();
 }
 // autosave: write 1s after the last keystroke; tab switches and closing flush first
 function syncNote() {
   const y = CAR.sync || {}, role = CAR.role;
   if (role === "전체 자료") return " · 판정에는 안 쓰여요";
+  if (y.state === "local") return " · 이 브라우저에만 저장돼요. 판정에 반영하려면 PC 대시보드에서 고쳐 주세요";
   return { pending: " · 잠시 뒤 판정에 반영", syncing: " · 판정에 반영 중", ok: ` · 판정 반영 ${y.at}`, off: " · 판정 반영 꺼짐", error: ` · 판정 반영 실패: ${y.error}` }[y.state] || "";
 }
 function careerMeta(text) { $("#career-meta").textContent = text; }
@@ -530,7 +563,7 @@ async function saveCareer() {
   CAR.saving = api(`/api/career/${enc(role)}`, { method: "PUT", json: { text } })
     .then((f) => {
       CAR.files = CAR.files.map((x) => (x.role === f.role ? f : x));
-      CAR.sync = f.sync;
+      CAR.sync = f.sync; careerButtons();
       if (role === CAR.role && !CAR.dirty) careerMeta(`${f.file} · ${f.updated.slice(11)} 자동 저장됨${syncNote()}`);
     })
     .catch((err) => {
@@ -564,7 +597,9 @@ function renderCareer() {
   const f = CAR.files.find((x) => x.role === CAR.role) || {};
   CAR.text = f.text || "";
   $("#career-text").placeholder = `${CAR.role} 이력을 마크다운으로 적어 주세요`;
-  careerMeta((f.updated ? `${f.file} · ${f.updated} 저장됨` : `${f.file || ""} · 아직 없음`) + syncNote());
+  careerMeta((f.updated ? `${f.file} · ${f.updated} 저장됨` : `${f.file || ""}${STATIC ? "" : " · 아직 없음"}`) + syncNote()
+    + (f.stale ? " · PC에서 이력이 바뀌었어요. 되돌리면 새 버전을 받아요" : ""));
+  careerButtons();
   CAR.dirty = false;
   setCareerMode(CAR.mode);
 }
@@ -574,6 +609,24 @@ $("#career-tabs").addEventListener("click", (e) => {
   saveCareer().then(() => { CAR.role = r; renderCareer(); });
 });
 $("#career-text").addEventListener("input", () => markDirty($("#career-text").value));
+function careerButtons() {
+  const f = CAR.files.find((x) => x.role === CAR.role) || {};
+  $("#career-reset").hidden = !(STATIC && f.local);
+}
+$("#career-reset").addEventListener("click", async () => {
+  clearTimeout(CAR.timer); CAR.dirty = false;
+  await careerDb("readwrite", (st) => st.delete(CAR.role));
+  const res = await localCareer(); CAR.files = res.files;
+  renderCareer(); toast("PC 버전으로 되돌렸어요");
+});
+$("#career-export").addEventListener("click", async () => {
+  await saveCareer();
+  const f = CAR.files.find((x) => x.role === CAR.role) || {};
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([CAR.text], { type: "text/markdown;charset=utf-8" }));
+  a.download = f.file || `${CAR.role}.md`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
 document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "s" && !$("#view-career").hidden) { e.preventDefault(); saveCareer(); }
 });
@@ -647,6 +700,7 @@ $$(".topbar .tab").forEach((t) => t.addEventListener("click", () => {
   if (!S.data && !["library", "career", "todo"].includes(t.dataset.view)) return;   // still locked or loading
   $$(".topbar .tab").forEach((x) => x.setAttribute("aria-selected", x === t));
   const v = t.dataset.view, lib = v === "library", car = v === "career", todo = v === "todo";
+  if (STATIC && !S.data) return;   // still locked
   $("#view-jobs").hidden = lib || car || todo;
   $("#view-library").hidden = !lib;
   $("#view-career").hidden = !car;
