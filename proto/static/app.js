@@ -5,7 +5,6 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const enc = encodeURIComponent;
 const S = { view: "rec", meta: null, filter: "all", track: "전체", q: "", careerRole: "공통", libRole: "전략기획", allStatus: "all" };
-const SRC = { jasoseol: "자소설닷컴", linkareer: "링커리어", insightbay: "인사이트베이", kvca: "벤처캐피탈협회", catch: "캐치" };
 const NEED = { need_portfolio: ["포트폴리오", "포"], need_resume_ko: ["국문 이력서", "국"], need_resume_en: ["영문 이력서", "영"], need_essay: ["지원서·자소서", "지"] };
 
 async function api(path, opt = {}) {
@@ -221,7 +220,6 @@ async function showJob(key) {
       ${(j.blockers || []).length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(j.blockers)}</ul></div>` : ""}
       ${!j.judged ? `<p class="t-weak">아직 모델이 공고 본문을 읽지 않았어요. 다음 수집 때 판정돼요.</p>` : ""}
       <dl class="kv">
-        <dt>공고 원문</dt><dd><a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${esc(SRC[j.source] || j.source)} · ${esc(j.url.replace(/^https?:\/\//, ""))} ↗</a></dd>
         <dt>적합도</dt><dd>${j.fit ?? "-"}${j.fit != null ? " / 100" : ""}</dd>
         <dt>마감</dt><dd>${esc(j.deadline || "채용시 마감")}</dd>
         <dt>근무 기간</dt><dd>${j.work_period ? esc(j.work_period) : no}</dd>
