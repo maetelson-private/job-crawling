@@ -169,63 +169,74 @@ async function viewCareer() {
 }
 
 // ---------- 문서함 (메일에 붙는 파일) ----------
+// 문서함: two tabs, 이력서 and 포트폴리오. 이력서 has fixed 국문·영문 slots; a 포트폴리오 piece picks its
+// 넣을 곳 (공통·직무) when it is added. Prototype: added files live only in this tab, nothing is uploaded.
 async function viewLibrary() {
   const lib = S.lib = await api("/api/library");
-  const P = S.pending ||= [];   // prototype: files picked in the add sheet live only in this tab
-  const fileRow = (title, badge, file) => `<div class="list-row"><div class="pdf-ic">PDF</div><div class="main"><div class="title">${esc(title)}</div><div class="meta"><span class="badge badge-grey">${badge}</span></div></div><a class="btn btn-grey btn-sm" href="/api/files/${esc(file)}" target="_blank">열기</a></div>`;
-  const pendRow = (x) => `<div class="list-row"><div class="pdf-ic">PDF</div><div class="main"><div class="title">${esc(x.name)}</div><div class="meta"><span class="badge badge-grey">${esc(x.badge)}</span><span class="badge badge-line">올리기 전</span><span>${esc(x.file)} · ${x.size}</span></div></div><button class="btn btn-grey btn-sm" data-unpend="${x.id}">빼기</button></div>`;
-  const pendRes = P.filter((x) => x.kind === "resume").map(pendRow).join("");
-  const pendPieces = P.filter((x) => x.kind === "portfolio" && (x.common || x.roles.includes(S.libRole))).map(pendRow).join("");
-  const resumes = lib.resumes.map((r) => fileRow(r.name, r.lang === "en" ? "영문" : "국문", r.file)).join("") + pendRes;
-  const pieces = lib.portfolio.filter((p) => p.common || (p.roles || []).includes(S.libRole));
-  const nPend = (r) => P.filter((x) => x.kind === "portfolio" && (x.common || x.roles.includes(r))).length;
-  const resEmpty = `<div class="empty"><b>아직 올린 이력서가 없어요</b>비어 있는 동안 이력서가 필수인 공고는 확인 필요로 남아요<button class="btn btn-weak btn-sm" data-add="resume">이력서 추가</button></div>`;
-  const pieceEmpty = `<div class="empty"><b>${S.libRole} 포트폴리오에 들어갈 조각이 없어요</b>공통 조각이나 ${S.libRole} 조각을 추가해주세요<button class="btn btn-weak btn-sm" data-add="portfolio">조각 추가</button></div>`;
-  $("#view").innerHTML = hero("지원 메일에 붙는 파일", "문서함", `<button class="btn btn-primary" data-add="portfolio">파일 추가</button>`)
-    + `<section class="card"><div class="sec-head"><h2 class="t-heading">이력서</h2><p class="t-weak">공고 제출물의 국문·영문 칸에 맞춰 하나씩 붙어요</p></div>
-      <div class="lib-list">${resumes || resEmpty}</div></section>
-    <section class="card"><div class="sec-head"><h2 class="t-heading">직무별 포트폴리오</h2><p class="t-weak">공통 조각 다음에 직무 조각이 붙어 PDF 하나가 돼요</p></div>
-      <div class="tabs" id="role-tabs">${lib.roles.map((r) => `<button class="tab" aria-selected="${r === S.libRole}" data-lr="${r}">${r}<span class="n">${lib.built[r].length + nPend(r)}</span></button>`).join("")}</div>
-      <div class="lib-list">${(pieces.map((p) => fileRow(p.title, p.common ? "공통" : S.libRole, p.file)).join("") + pendPieces) || pieceEmpty}</div>
-      <p class="t-weak" style="margin:var(--s-3) 0 0">프로토타입이라 '올리기 전' 파일은 저장하지 않아요. 새로고침하면 사라져요.</p></section>`;
-  $$("[data-lr]").forEach((b) => (b.onclick = () => { S.libRole = b.dataset.lr; viewLibrary(); }));
-  $$("[data-add]").forEach((b) => (b.onclick = () => openAdd(b.dataset.add)));
+  const P = S.pending ||= [];
+  S.libTab ||= "resume";
+  const X = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
+  const meta = (badges, rest = "") => `<div class="meta">${badges.map((b) => `<span class="badge ${b[1] || "badge-grey"}">${esc(b[0])}</span>`).join("")}${rest}</div>`;
+  const row = (title, m, action) => `<div class="list-row"><div class="pdf-ic">PDF</div><div class="main"><div class="title">${esc(title)}</div>${m}</div>${action}</div>`;
+  const open = (file) => `<a class="btn btn-grey btn-sm" href="/api/files/${esc(file)}" target="_blank">열기</a>`;
+  const drop = (id) => `<button class="btn btn-grey btn-sm" data-unpend="${id}">빼기</button>`;
+  const pendMeta = (x, badges) => meta([...badges, ["올리기 전", "badge-line"]], `<span>${esc(x.file)} · ${x.size}</span>`);
+
+  let body;
+  if (S.libTab === "resume") {
+    const slot = (lang, label) => {
+      const saved = lib.resumes.filter((r) => (r.lang === "en" ? "en" : "ko") === lang);
+      const pend = P.filter((x) => x.kind === "resume" && x.lang === lang);
+      const rows = saved.map((r) => row(r.name, meta([[label]]), open(r.file))).join("")
+        + pend.map((x) => row(x.name, pendMeta(x, [[label]]), drop(x.id))).join("");
+      const has = saved.length + pend.length;
+      return `<section class="card"><div class="sec-head row"><div><h2 class="t-heading">${label} 이력서</h2><p class="t-weak">${lang === "en" ? "영문 이력서를 받는 공고에 붙어요" : "국문 이력서를 받는 공고에 붙어요"}</p></div><span class="spacer"></span>
+          <button class="btn ${has ? "btn-grey" : "btn-weak"} btn-sm" data-add="resume" data-lang="${lang}">${has ? "바꾸기" : "올리기"}</button></div>
+        <div class="lib-list">${rows || `<div class="empty"><b>아직 없어요</b>비어 있는 동안 ${label} 이력서가 필수인 공고는 확인 필요로 남아요</div>`}</div></section>`;
+    };
+    body = slot("ko", "국문") + slot("en", "영문");
+  } else {
+    const where = (p) => (p.common ? [["공통"]] : (p.roles || []).map((r) => [r]));
+    const saved = lib.portfolio.map((p) => row(p.title, meta(where(p)), open(p.file))).join("");
+    const pend = P.filter((x) => x.kind === "portfolio").map((x) => row(x.name, pendMeta(x, where(x)), drop(x.id))).join("");
+    const counts = lib.roles.map((r) => {
+      const n = lib.portfolio.filter((p) => p.common || (p.roles || []).includes(r)).length
+        + P.filter((x) => x.kind === "portfolio" && (x.common || x.roles.includes(r))).length;
+      return `<dt>${r}</dt><dd>${n ? `조각 ${n}개` : `<span class="t-weak">없음</span>`}</dd>`;
+    }).join("");
+    body = `<section class="card"><div class="sec-head"><h2 class="t-heading">포트폴리오 조각</h2><p class="t-weak">조각마다 넣을 곳(공통·직무)을 정해요. 공통 조각 다음에 직무 조각이 붙어 직무별 PDF 하나가 돼요</p></div>
+        <div class="lib-list">${saved + pend || `<div class="empty"><b>아직 올린 조각이 없어요</b>표지·자기소개는 공통으로, 프로젝트는 직무를 골라 올려주세요</div>`}</div></section>
+      <section class="card"><div class="sec-head"><h2 class="t-heading">직무별로 합쳐지는 조각</h2></div><dl class="kv">${counts}</dl></section>`;
+  }
+  const addBtn = S.libTab === "resume" ? "" : `<button class="btn btn-primary" data-add="portfolio">${X} 조각 추가</button>`;
+  $("#view").innerHTML = hero("지원 메일에 붙는 파일", "문서함", addBtn)
+    + `<div class="tabs lib-tabs" role="tablist"><button class="tab" role="tab" data-lt="resume" aria-selected="${S.libTab === "resume"}">이력서</button><button class="tab" role="tab" data-lt="portfolio" aria-selected="${S.libTab === "portfolio"}">포트폴리오</button></div>`
+    + body + `<p class="t-weak" style="margin:var(--s-3) 0 0">프로토타입이라 '올리기 전' 파일은 저장하지 않아요. 새로고침하면 사라져요.</p>`;
+  $$("[data-lt]").forEach((b) => (b.onclick = () => { S.libTab = b.dataset.lt; viewLibrary(); }));
+  $$("[data-add]").forEach((b) => (b.onclick = () => openAdd(b.dataset.add, b.dataset.lang)));
   $$("[data-unpend]").forEach((b) => (b.onclick = () => { S.pending = P.filter((x) => x.id !== b.dataset.unpend); viewLibrary(); toast("뺐어요"); }));
 }
 
-// 파일 추가 시트: same steps as the dashboard (종류 → 넣을 곳/언어 → 이름 → 파일). Nothing is uploaded.
-const ADD = { kind: "portfolio", lang: "ko" };
+// 추가 시트: 이력서 slot → 이름·파일 only (language comes from the slot). 조각 → 넣을 곳·이름·파일.
 const DROP_TEXT = "PDF를 끌어다 놓거나 눌러서 고르세요";
-function openAdd(kind) {
-  ADD.kind = kind; ADD.lang = "ko";
+function openAdd(kind, lang = "ko") {
+  const isRes = kind === "resume", label = lang === "en" ? "영문" : "국문";
   const X = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
   const sheet = $("#sheet");
   sheet.dataset.key = "";
-  sheet.innerHTML = `<div class="sheet-head"><div style="flex:1"><h2 class="t-title">파일 추가</h2></div><button class="icon-btn" type="button" data-close aria-label="닫기">${X}</button></div>
+  sheet.innerHTML = `<div class="sheet-head"><div style="flex:1"><h2 class="t-title">${isRes ? `${label} 이력서 올리기` : "포트폴리오 조각 추가"}</h2></div><button class="icon-btn" type="button" data-close aria-label="닫기">${X}</button></div>
     <form class="sheet-body add-form" id="add-form">
-      <div class="field"><span>무엇을 올리나요</span>
-        <div class="tabs" id="add-kind"><button type="button" class="tab" data-kind="portfolio">포트폴리오 조각</button><button type="button" class="tab" data-kind="resume">이력서</button></div></div>
-      <div class="field" data-for="portfolio"><span>넣을 곳</span><div class="chips" id="add-roles"><button type="button" class="chip" data-common aria-pressed="false">공통</button>${S.lib.roles.map((r) => `<button type="button" class="chip" data-role="${r}" aria-pressed="${r === S.libRole}">${r}</button>`).join("")}</div>
-        <p class="t-weak hint">공통은 모든 직무에, 직무를 고르면 그 직무에만 들어가요. 여러 개 골라도 돼요.</p></div>
-      <div class="field" data-for="resume"><span>언어</span>
-        <div class="tabs" id="add-lang"><button type="button" class="tab" data-lang="ko">국문</button><button type="button" class="tab" data-lang="en">영문</button></div></div>
-      <label class="field"><span>이름</span><input class="input" id="add-name"></label>
+      ${isRes ? "" : `<div class="field"><span>넣을 곳</span><div class="chips" id="add-roles"><button type="button" class="chip" data-common aria-pressed="false">공통</button>${S.lib.roles.map((r) => `<button type="button" class="chip" data-role="${r}" aria-pressed="false">${r}</button>`).join("")}</div>
+        <p class="t-weak hint">공통은 모든 직무 포트폴리오에, 직무를 고르면 그 직무에만 들어가요. 여러 개 골라도 돼요.</p></div>`}
+      <label class="field"><span>이름</span><input class="input" id="add-name" placeholder="${isRes ? `예: ${label} 이력서 v2` : "예: 롯데마트 3040 파일럿 전략"}"></label>
       <div class="field"><span>파일</span>
         <label class="drop" data-drop><span id="drop-label">${DROP_TEXT}</span><input type="file" accept="application/pdf" hidden></label></div>
       <div class="callout callout-grey">프로토타입이라 파일은 올리지 않고 목록에 '올리기 전'으로만 보여 줘요.</div>
     </form>
     <div class="sheet-foot" id="foot"><button class="btn btn-grey" type="button" data-close>닫기</button><button class="btn btn-primary" type="submit" form="add-form">올리기</button></div>`;
-  const sync = () => {
-    $$("#add-kind [data-kind]").forEach((b) => b.setAttribute("aria-selected", b.dataset.kind === ADD.kind));
-    $$("#add-lang [data-lang]").forEach((b) => b.setAttribute("aria-selected", b.dataset.lang === ADD.lang));
-    $$("#add-form [data-for]").forEach((f) => { f.hidden = f.dataset.for !== ADD.kind; });
-    $("#add-name").placeholder = ADD.kind === "resume" ? "예: 영문 이력서 v2" : "예: 롯데마트 3040 파일럿 전략";
-  };
   sheet.onclick = (e) => {
     if (!$("#add-form")) return;   // the job sheet reuses #sheet; its buttons have their own handlers
     if (e.target.closest("[data-close]")) return closeSheet();
-    const k = e.target.closest("[data-kind]")?.dataset.kind; if (k) { ADD.kind = k; return sync(); }
-    const l = e.target.closest("[data-lang]")?.dataset.lang; if (l) { ADD.lang = l; return sync(); }
     const chip = e.target.closest("#add-roles .chip"); if (chip) chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") !== "true");
   };
   const drop = $("[data-drop]", sheet), fileIn = $("input[type=file]", drop);
@@ -245,18 +256,16 @@ function openAdd(kind) {
     if (!file) return toast("PDF 파일을 골라주세요");
     if (!/\.pdf$/i.test(file.name)) return toast("PDF만 올릴 수 있어요");
     const size = file.size > 1048576 ? `${(file.size / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(file.size / 1024))}KB`;
-    const item = { id: String(Date.now()), kind: ADD.kind, name, file: file.name, size, roles: [], common: false };
-    if (ADD.kind === "resume") item.badge = ADD.lang === "en" ? "영문" : "국문";
+    const item = { id: String(Date.now()), kind, lang, name, file: file.name, size, roles: [], common: false };
+    if (isRes) S.pending = (S.pending || []).filter((x) => !(x.kind === "resume" && x.lang === lang));   // one per slot
     else {
       item.roles = $$("#add-roles .chip[data-role]").filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.dataset.role);
       item.common = $("#add-roles .chip[data-common]").getAttribute("aria-pressed") === "true";
       if (!item.roles.length && !item.common) return toast("넣을 곳을 하나 이상 골라주세요");
-      item.badge = item.common ? "공통" : item.roles.join("·");
     }
     (S.pending ||= []).push(item);
     closeSheet(); viewLibrary(); toast("목록에 넣었어요. 프로토타입이라 저장은 안 해요");
   };
-  sync();
   sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
   setTimeout(() => $("#add-name").focus(), 250);
 }
