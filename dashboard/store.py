@@ -129,8 +129,8 @@ def save_career(role: str, text: str) -> dict:
         raise ValueError("없는 직무예요")
     f = career_dir() / name
     if f.exists():  # keep the previous version next to it, one level deep
-        f.with_suffix(".md.bak").write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+        f.with_suffix(".md.bak").write_text(f.read_bytes().decode("utf-8"), encoding="utf-8", newline="")
     tmp = f.with_name(f".{name}.{os.getpid()}.tmp")
-    tmp.write_text(text, encoding="utf-8")
+    tmp.write_text(text, encoding="utf-8", newline="")
     tmp.replace(f)
     return next(c for c in career() if c["role"] == role)
