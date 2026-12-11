@@ -29,7 +29,7 @@
 @media (max-width: 560px) { .list-row .needs, .list-row .badge { display: none; } }
 
 /* 지원: kanban, stages left to right, each column scrolls on its own */
-.kanban { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: var(--s-3); align-items: start; overflow-x: auto; padding-bottom: var(--s-2); }
+.kanban { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: var(--s-3); align-items: start; overflow-x: auto; padding-bottom: var(--s-2); }
 .kcol { background: var(--grey-200); border-radius: var(--r-xl); padding: var(--s-3); display: flex; flex-direction: column; max-height: calc(100vh - var(--topbar-h, 64px) - 190px); min-height: 240px; }
 .kcol-head { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-1) 0; font: var(--t-body-strong); color: var(--text-strong); }
 .kcol-head .n { margin-left: auto; font: var(--t-caption-strong); color: var(--text-sub); font-variant-numeric: tabular-nums; }
@@ -45,6 +45,10 @@
 .kcard-act .select { width: 100%; }
 .select-sm { height: var(--control-h-sm); font: var(--t-caption-strong); padding-left: 12px; padding-right: 34px; background-position: right 12px center; border-radius: var(--r-sm); }
 .select-sm:focus { background-position: right 12px center; }
-@media (max-width: 760px) { .kanban { grid-template-columns: repeat(5, 78vw); scroll-snap-type: x mandatory; } .kcol { scroll-snap-align: start; max-height: 70vh; } }
+@media (max-width: 760px) { .kanban { grid-template-columns: repeat(4, 78vw); scroll-snap-type: x mandatory; } .kcol { scroll-snap-align: start; max-height: 70vh; } }
 .kcard-meta .urgent { color: var(--grey-900); font-weight: 700; }
 .kv a.link { color: var(--action-weak-fg); font-weight: 600; word-break: break-all; }
+.ox { display: inline-flex; gap: 2px; flex: none; }
+.ox .icon-btn { color: var(--grey-400); }
+.ox .ox-o:hover { color: var(--action); background: var(--action-weak-bg); }
+.ox .ox-x:hover { color: var(--grey-900); }

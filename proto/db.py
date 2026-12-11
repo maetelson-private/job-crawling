@@ -18,7 +18,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 
 # one status per posting (PRD 기능명세 R4)
 FLOW = ["rec", "saved", "prep", "draft", "sent", "result"]
-LABEL = {"rec": "추천", "saved": "관심", "prep": "준비 중", "draft": "초안 저장됨", "sent": "제출",
+LABEL = {"rec": "추천", "saved": "지원 중", "prep": "지원 중", "draft": "초안 저장됨", "sent": "제출",
          "result": "결과", "pass": "패스", "expired": "마감", None: "추천 안 됨"}
 RESULTS = ["서류 합격", "서류 탈락", "면접", "최종 합격", "최종 탈락"]
 NEEDS = ["need_portfolio", "need_resume_ko", "need_resume_en", "need_essay"]
@@ -66,11 +66,19 @@ def connect() -> sqlite3.Connection:
     DB.parent.mkdir(parents=True, exist_ok=True)
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
-    c.executescript(SCHEMA)
-    cols = {r[1] for r in c.execute("PRAGMA table_info(jobs)")}
-    if "apply_url" not in cols:   # databases made before the 지원서 링크
-        c.execute("ALTER TABLE jobs ADD COLUMN apply_url TEXT")
     return c
+
+
+def migrate() -> None:
+    """Once at start: create tables and bring older databases up to date."""
+    c = connect()
+    with c:
+        c.executescript(SCHEMA)
+        cols = {r[1] for r in c.execute("PRAGMA table_info(jobs)")}
+        if "apply_url" not in cols:   # databases made before apply_url
+            c.execute("ALTER TABLE jobs ADD COLUMN apply_url TEXT")
+        c.execute("UPDATE jobs SET status='prep' WHERE status='saved'")   # 관심 is gone: O goes straight to 지원 중
+    c.close()
 
 
 URL_IN_TEXT = re.compile(r"(https?://[^\s,)'\"]+|(?<![@\w.-])(?:[\w-]+\.)+(?:co\.kr|com|kr|net|io|org)(?:/[^\s,)'\"]*)?)", re.I)
@@ -166,7 +174,7 @@ def first_status(row: dict, legacy: dict) -> str | None:
     if legacy.get("hidden"):
         return "pass"
     if legacy.get("saved"):
-        return "saved"
+        return "prep"
     return "rec" if row["verdict"] in ("지원 가능", "확인 필요") else None
 
 

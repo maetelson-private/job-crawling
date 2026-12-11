@@ -26,7 +26,8 @@ function avatar(name, logo, eager = false) {
   return `<div class="avatar"><span>${ch}</span>${img}</div>`;
 }
 document.addEventListener("error", (e) => { if (e.target.matches?.(".avatar img")) e.target.remove(); }, true);
-const HEART = (on) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>`;
+const O_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg>`;
+const X_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>`;
 const CLOSE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
 const SEARCH = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
 function dday(j) {
@@ -47,24 +48,24 @@ function rowBadge(j) {
 }
 const needs = (j) => `<span class="needs" title="필수 제출물">${Object.entries(NEED).map(([k, [l, s]]) => `<i class="${j[k] === "필수" ? "on" : j[k] === "모름" ? "unk" : ""}" title="${l}: ${esc(j[k])}">${s}</i>`).join("")}</span>`;
 function row(j, opt = {}) {
-  const heart = [null, "rec", "saved"].includes(j.status);
-  const on = j.status === "saved";
+  const pick = [null, "rec"].includes(j.status);
   return `<div class="list-row${j.verdict === "안 맞음" ? " dim" : ""}" data-key="${esc(j.key)}" tabindex="0"><div class="row-in">
     ${avatar(j.company, j.logo)}
     <div class="main"><div class="title">${esc(j.title)}</div>
       <div class="meta">${esc(j.company)}<i class="dot"></i>${dday(j)}${j.is_new && opt.showNew ? `<i class="dot"></i><span class="new">새로</span>` : ""}</div></div>
     ${j.fit != null ? `<span class="score${j.fit >= 70 ? " hi" : ""}">${j.fit}</span>` : ""}
     ${opt.extra ? opt.extra(j) : rowBadge(j)}
-    ${heart && !opt.extra ? `<button class="icon-btn heart" data-heart aria-pressed="${on}" aria-label="${on ? "관심 해제" : "관심 공고에 담기"}">${HEART(on)}</button>` : ""}
+    ${pick && !opt.extra ? `<span class="ox"><button class="icon-btn ox-o" data-ox="apply" aria-label="지원할래요">${O_ICON}</button><button class="icon-btn ox-x" data-ox="pass" aria-label="패스">${X_ICON}</button></span>` : ""}
   </div></div>`;
 }
 function bindList(root) {
   root.addEventListener("click", async (e) => {
     const r = e.target.closest("[data-key]"); if (!r) return;
     if (e.target.closest("select")) return;
-    if (e.target.closest("[data-heart]")) {
-      const j = await act(r.dataset.key, e.target.closest("[data-heart]").getAttribute("aria-pressed") === "true" ? "unheart" : "heart");
-      toast(j.status === "saved" ? "관심 공고에 담았어요" : "관심에서 뺐어요");
+    const ox = e.target.closest("[data-ox]");
+    if (ox) {
+      await act(r.dataset.key, ox.dataset.ox);
+      toast(ox.dataset.ox === "apply" ? "지원 중으로 옮겼어요. 지원 탭에서 이어가요" : "패스했어요. 목록 아래에서 되살릴 수 있어요");
       return render();
     }
     showJob(r.dataset.key);
@@ -115,12 +116,11 @@ async function viewRec() {
 
 // ---------- 지원 ----------
 async function viewApply() {
-  // the order she works in: 관심 → 준비 → 초안 확인 → 제출 → 결과, left to right; each column scrolls on its own
+  // the order she works in: 지원 중 → 초안 확인 → 제출 → 결과, left to right; each column scrolls on its own
   const jobs = await api("/api/jobs?view=apply");
   const resultSel = (j) => `<select class="select select-sm" data-result>${["결과 선택", ...S.meta.results].map((r, i) => `<option ${j.result === r ? "selected" : ""} value="${i ? r : ""}">${r}</option>`).join("")}</select>`;
   const COLS = [
-    ["saved", "관심", "준비할 공고를 골라요", (j) => `<button class="btn btn-primary btn-sm btn-block" data-do="prepare">${j.prep_mode === "자동" ? "준비하기" : "직접 준비하기"}</button>`],
-    ["prep", "준비", "자동은 실행, 직접은 써서 보내요", (j) => j.prep_mode === "자동"
+    ["prep", "지원 중", "자동은 실행, 직접은 써서 보내요", (j) => j.prep_mode === "자동"
       ? `<button class="btn btn-primary btn-sm btn-block" data-do="run">자동 준비 실행</button>`
       : `<button class="btn btn-grey btn-sm btn-block" data-do="sent">제출했어요</button>`],
     ["draft", "초안 확인", "임시보관함에서 확인하고 보내요", () => `<button class="btn btn-primary btn-sm btn-block" data-do="sent">제출했어요</button>`],
@@ -145,8 +145,6 @@ async function viewApply() {
     const key = c.dataset.key, d = e.target.closest("[data-do]")?.dataset.do;
     if (!d) return showJob(key);
     const j = jobs.find((x) => x.key === key);
-    if (d === "prepare" && j.prep_mode === "자동") { await showJob(key); return runPrepare(await api(`/api/jobs/${enc(key)}`)); }
-    if (d === "prepare") { await act(key, "prepare", { note: "직접 써야 함" }); toast("준비로 옮겼어요"); return render(); }
     if (d === "run") { await showJob(key); return runPrepare(j); }
     if (d === "sent") { await act(key, "sent"); toast("제출로 옮겼어요"); return render(); }
   });
@@ -220,6 +218,7 @@ async function showJob(key) {
       ${(j.blockers || []).length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(j.blockers)}</ul></div>` : ""}
       ${!j.judged ? `<p class="t-weak">아직 모델이 공고 본문을 읽지 않았어요. 다음 수집 때 판정돼요.</p>` : ""}
       <dl class="kv">
+        <dt>공고 원문</dt><dd><a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.url.replace(/^https?:\/\//, ""))} ↗</a></dd>
         <dt>적합도</dt><dd>${j.fit ?? "-"}${j.fit != null ? " / 100" : ""}</dd>
         <dt>마감</dt><dd>${esc(j.deadline || "채용시 마감")}</dd>
         <dt>근무 기간</dt><dd>${j.work_period ? esc(j.work_period) : no}</dd>
@@ -251,19 +250,12 @@ async function showJob(key) {
 function foot(j) {
   const f = $("#foot"), st = j.status;
   const refresh = async (msg) => { if (msg) toast(msg); await showJob(j.key); render(); };
-  const b = (label, cls, fn) => { const x = document.createElement(label.startsWith("http") ? "a" : "button"); x.className = "btn " + cls; x.textContent = label; x.onclick = fn; f.appendChild(x); return x; };
-  const spacer = () => f.insertAdjacentHTML("beforeend", `<span class="spacer"></span>`);
-  if (st === "rec" || st === null) b("관심", "btn-grey", async () => { await act(j.key, "heart"); refresh("관심 공고에 담았어요"); });
-  if (st === "saved") b("관심 해제", "btn-grey", async () => { await act(j.key, "unheart"); refresh("관심에서 뺐어요"); });
+  const b = (label, cls, fn) => { const x = document.createElement("button"); x.className = "btn " + cls; x.innerHTML = label; x.onclick = fn; f.appendChild(x); return x; };
   if (st === "pass") b("되살리기", "btn-grey", async () => { await act(j.key, "unpass"); refresh("되살렸어요"); });
-  else if (st !== "expired") b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 전체 공고에서 되살릴 수 있어요"); });
-  spacer();
-  const link = (label, href) => { const a = document.createElement("a"); a.className = "btn btn-weak"; a.href = href; a.target = "_blank"; a.rel = "noopener"; a.textContent = label; f.appendChild(a); };
-  link("공고 열기", j.url);
-  if ([null, "rec", "saved"].includes(st)) {
-    if (j.prep_mode === "자동") b("준비하기", "btn-primary", () => runPrepare(j));
-    else if (j.prep_mode === "직접") b("직접 준비하기", "btn-primary", async () => { await act(j.key, "prepare", { note: "직접 써야 함" }); refresh("준비 중으로 옮겼어요"); });
-  }
+  else if (st !== "expired" && !["sent", "result"].includes(st)) b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 목록 아래에서 되살릴 수 있어요"); });
+  if (st === "prep") b("지원 취소", "btn-grey", async () => { await act(j.key, "unapply"); refresh("추천으로 되돌렸어요"); });
+  f.insertAdjacentHTML("beforeend", `<span class="spacer"></span>`);
+  if ([null, "rec"].includes(st)) b("지원하기", "btn-primary", async () => { await act(j.key, "apply", { note: "지원하기" }); refresh("지원 중으로 옮겼어요"); });
   if (st === "prep") {
     if (j.prep_mode === "자동") b("자동 준비 실행", "btn-primary", () => runPrepare(j));
     else b("제출했어요", "btn-primary", async () => { await act(j.key, "sent"); refresh("제출로 옮겼어요"); });
@@ -274,7 +266,7 @@ function foot(j) {
 
 async function runPrepare(j) {
   // prototype: shows the five steps of 준비 실행 without writing a mail or touching Gmail
-  if (j.status !== "prep") j = await act(j.key, "prepare", { note: "준비하기" });
+  if (j.status !== "prep") j = await act(j.key, "apply", { note: "지원하기" });
   const langs = [j.need_resume_ko !== "불필요" && "국문", j.need_resume_en !== "불필요" && "영문"].filter(Boolean).join("·") || "없음";
   const steps = ["자격 요건 다시 확인", "메일 본문 작성 (Sonnet)", `이력서 붙이기 (${langs})`, j.need_portfolio === "불필요" ? "포트폴리오 필요 없음" : `${j.track} 포트폴리오 붙이기`, "Gmail 임시보관함에 저장 (보내지 않음)"];
   const html = `<div class="callout callout-grey"><b>준비 실행</b><ul class="steps-v" style="margin-top:8px">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul><p class="t-weak" style="margin:8px 0 0">프로토타입이라 흐름만 보여 줘요. 메일과 초안은 만들지 않아요.</p></div>`;

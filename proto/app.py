@@ -34,6 +34,7 @@ async def _err(_, exc: Exception):
 
 @app.on_event("startup")
 def _startup():
+    db.migrate()
     c = db.connect()
     empty = c.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
     # rows from before the 지원서 링크 column: fill it once from the feed (user statuses are kept)
@@ -88,7 +89,7 @@ def jobs(view: str = "all"):
     if view == "rec":
         q = "SELECT * FROM jobs WHERE status='rec' ORDER BY fit DESC, CASE WHEN deadline='' THEN '9999' ELSE deadline END"
     elif view == "apply":
-        q = "SELECT * FROM jobs WHERE status IN ('saved','prep','draft','sent','result') ORDER BY CASE WHEN deadline='' THEN '9999' ELSE deadline END"
+        q = "SELECT * FROM jobs WHERE status IN ('prep','draft','sent','result') ORDER BY CASE WHEN deadline='' THEN '9999' ELSE deadline END"
     else:
         q = "SELECT * FROM jobs ORDER BY judged DESC, fit DESC, company"
     out = [_row(r) for r in c.execute(q)]
@@ -114,11 +115,11 @@ def job(key: str):
 
 # allowed moves per action (PRD R2 F2-3/4, R4)
 MOVES = {
-    "heart":   ({"rec", None}, "saved"),
-    "unheart": ({"saved"}, "rec"),
-    "prepare": ({"rec", "saved", None}, "prep"),
+    "apply":   ({"rec", None}, "prep"),      # O in the list / 지원하기 in the sheet → 지원 중
+    "unapply": ({"prep"}, "rec"),
+    "prepare": ({"rec", None}, "prep"),
     "drafted": ({"prep"}, "draft"),
-    "sent":    ({"draft", "prep", "saved"}, "sent"),
+    "sent":    ({"draft", "prep"}, "sent"),
     "unsent":  ({"sent"}, "draft"),
     "result":  ({"sent", "result"}, "result"),
     "pass":    (set(db.LABEL) - {"pass", None}, "pass"),
