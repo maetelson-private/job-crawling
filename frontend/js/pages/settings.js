@@ -1,0 +1,19 @@
+import { hero, row } from "../components/common.js";
+import { $, S, api, esc } from "../lib/core.js";
+
+// ---------- 설정 ----------
+export async function viewSettings() {
+  const m = S.meta;
+  $("#view").innerHTML = hero("혼자 쓰는 사이트라 계정·로그인은 없어요", "설정")
+    + `<section class="card"><div class="sec-head"><h2 class="t-heading">수집</h2><p class="t-weak">PC의 피드(feed/active.enc.json)를 SQLite(private/proto.db)로 옮겨 써요</p></div>
+      <dl class="kv"><dt>피드 날짜</dt><dd>${esc(m.feed_date || "-")}</dd><dt>가져온 시각</dt><dd>${esc(m.ingested || "-")}</dd></dl>
+      <div class="row sec-foot"><button class="btn btn-grey btn-sm" id="ing">피드 다시 가져오기</button><span class="t-weak" id="ingr"></span></div></section>
+    <section class="card"><div class="sec-head"><h2 class="t-heading">직무 트랙</h2><p class="t-weak">판정에 쓰는 직무 목록이에요. 켜고 끄기는 다음 단계예요</p></div>
+      <div class="chips">${m.roles.map((r) => `<span class="chip" aria-pressed="false" style="display:inline-flex;align-items:center">${r}</span>`).join("")}</div></section>
+    <section class="card"><div class="sec-head"><h2 class="t-heading">접근 보호</h2><p class="t-weak">이 PC(127.0.0.1)에서만 열려요. 다른 기기에서는 들어올 수 없어요</p></div></section>`;
+  $("#ing").onclick = async () => {
+    const r = await api("/api/ingest", { method: "POST" });
+    $("#ingr").textContent = r.feed_locked ? "피드가 잠겨 있어요 (.env의 DASHBOARD_PASSWORD)" : `새 공고 ${r.added}개, 갱신 ${r.updated}개`;
+    S.meta = await api("/api/meta");
+  };
+}

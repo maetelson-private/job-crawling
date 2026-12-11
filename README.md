@@ -127,14 +127,16 @@ This repository is public, so:
 - The Pages site serves only the encrypted feed, with a CSP (`script-src 'self'`), no-referrer, and
   noindex/robots.txt. "Remember on this device" keeps a non-extractable key in IndexedDB, never the password.
 
-## 공고함 프로토타입 (proto/)
+## 공고함 (backend/ + frontend/)
 
-PRD와 기능명세서의 새 구조(추천 · 지원 · 내 자료, 공고당 상태 하나, 제출물 4칸)를 로컬에서 먼저 써 보는 버전.
+내 PC에서만 도는 공고함. 클라우드는 GitHub Actions의 매일 수집·판정(`jobfeed/`)뿐이고, 나머지는 전부 이 PC 안에 있음.
 
 ```
-python -m proto      # http://127.0.0.1:8766
+python -m backend    # http://127.0.0.1:8766  (예전 명령 python -m proto 도 같은 앱을 띄움)
 ```
 
-- 데이터는 `private/proto.db`(SQLite, D1과 같은 스키마). 처음 켤 때 지금 피드(`feed/active.enc.json`, `.env`의 DASHBOARD_PASSWORD)와 대시보드의 관심·지원 표시를 가져옴. 설정의 '피드 다시 가져오기'로 다시 읽음.
+- `backend/`: FastAPI. `rules.py`에 상태 전환(되돌리기 포함)·준비 방식·제출물 값이 한 곳에 있음. 공고마다 지금 할 수 있는 동작(`actions`)을 같이 내려줌.
+- `frontend/`: 빌드 없는 화면. `js/main.js`(메뉴 이동) · `js/pages/`(추천·지원·이력·문서함·설정) · `js/components/`(공고 줄·시트) · `js/lib/`(api·PDF). 디자인 파일은 아직 `dashboard/static`을 `/ds`로 씀.
+- 데이터는 `private/proto.db`(SQLite). 처음 켤 때 지금 피드(`feed/active.enc.json`, `.env`의 DASHBOARD_PASSWORD)와 대시보드의 관심·지원 표시를 가져옴. 설정의 '피드 다시 가져오기'로 다시 읽음.
 - 이력·이력서·포트폴리오 파일은 기존 대시보드와 같은 `private/career/`, `private/dashboard/`를 씀.
-- 준비하기는 다섯 단계 흐름만 보여 주고 메일·Gmail 초안은 만들지 않음.
+- 원클릭 지원 팝업은 아직 화면만 있고 Gmail 초안은 만들지 않음.

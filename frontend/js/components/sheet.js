@@ -1,0 +1,104 @@
+import { CLOSE, avatar, confirmOneClick, oneClick, oneClickBadge, row } from "./common.js";
+import { $, $$, NEED, S, act, api, enc, esc, toast } from "../lib/core.js";
+import { render } from "../main.js";
+
+// ---------- 공고 시트 ----------
+// 공고 시트의 직무·제출물 칩: 누르면 화면에서만 바뀌고, 시트를 닫거나 다른 동작을 할 때 한 번에 저장해요.
+S.draft = null;
+export async function flushDraft(beacon = false) {
+  const d = S.draft; S.draft = null;
+  if (!d || (!d.track && !Object.keys(d.need).length)) return false;
+  const send = (url, body) => beacon
+    ? fetch(url, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    : api(url, { json: body });
+  if (d.track) await send(`/api/jobs/${enc(d.key)}/track`, { track: d.track });
+  for (const [field, value] of Object.entries(d.need)) await send(`/api/jobs/${enc(d.key)}/need`, { field, value });
+  return true;
+}
+window.addEventListener("pagehide", () => flushDraft(true));
+export async function showJob(key) {
+  await flushDraft();
+  const j = await api(`/api/jobs/${enc(key)}`);
+  const list = (xs) => xs.map((x) => `<li>${esc(x)}</li>`).join("");
+  const no = `<span class="t-weak">공고에 없음</span>`;
+  const sheet = $("#sheet");
+  sheet.dataset.key = key;
+  sheet.innerHTML = `
+    <div class="sheet-head">${avatar(j.company, j.logo, true)}
+      <div class="main" style="flex:1;min-width:0"><p class="t-sub" style="margin:0">${esc(j.company)}</p><h2 class="t-title">${esc(j.title)}</h2></div>
+      <button class="icon-btn" data-close aria-label="닫기">${CLOSE}</button></div>
+    <div class="sheet-body stack">
+      ${oneClick(j) && [null, "rec", "prep"].includes(j.status) ? `<div class="row">${oneClickBadge(j)}</div>` : ""}
+      <div class="track-pick"><span class="t-sub">판정 이력 · 공통 +</span><div class="chips">${S.meta.roles.map((r) => `<button type="button" class="chip sm" data-track="${r}" aria-pressed="${r === j.track}">${r}</button>`).join("")}</div></div>
+      ${(j.reasons || []).length ? `<div class="callout callout-grey"><b>잘 맞는 이유</b><ul>${list(j.reasons)}</ul></div>` : ""}
+      ${(j.blockers || []).length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(j.blockers)}</ul></div>` : ""}
+      ${!j.judged ? `<p class="t-weak">아직 모델이 공고 본문을 읽지 않았어요. 다음 수집 때 판정돼요.</p>` : ""}
+      <dl class="kv">
+        <dt>공고 원문</dt><dd><a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.url.replace(/^https?:\/\//, ""))} ↗</a></dd>
+        <dt>적합도</dt><dd>${j.fit ?? "-"}${j.fit != null ? " / 100" : ""}</dd>
+        <dt>마감</dt><dd>${esc(j.deadline || "채용시 마감")}</dd>
+        <dt>근무 기간</dt><dd>${j.work_period ? esc(j.work_period) : no}</dd>
+      </dl>
+      <h3>제출물</h3>
+      <dl class="kv need-kv">${Object.entries(NEED).map(([k, [l]]) => `<dt>${l}</dt>
+        <dd><div class="chips">${S.meta.need_values.map((v) => `<button type="button" class="chip sm" data-need="${k}" data-v="${v}" aria-pressed="${j[k] === v}">${v}</button>`).join("")}</div></dd>`).join("")}</dl>
+      <p class="t-weak" style="margin:0">준비 방식 <b style="color:var(--text-strong)">${esc(j.prep_mode)}</b> · 지원서 필수나 사이트 지원이면 직접, 모름이 있으면 확인 필요, 나머지는 자동</p>
+      <h3>제출 형식</h3>
+      <dl class="kv">
+        <dt>지원 방법</dt><dd>${j.how_to_apply ? esc(j.how_to_apply) : no}</dd>
+        <dt>받는 곳</dt><dd>${(j.apply_to || []).length ? esc(j.apply_to.join(", ")) : no}</dd>
+        <dt>제목 형식</dt><dd>${j.subject_format ? esc(j.subject_format) : no}</dd>
+        <dt>파일명</dt><dd>${j.filename_format ? esc(j.filename_format) : no}</dd>
+      </dl>
+      <div id="run"></div>
+    </div>
+    <div class="sheet-foot" id="foot"></div>`;
+  foot(j);
+  sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
+  sheet.onclick = (e) => { const b = e.target.closest("[data-oneclick]"); if (b) confirmOneClick(b.dataset.oneclick); };   // replaces the 문서함 sheets' handler
+  $("[data-close]", sheet).onclick = closeSheet;
+  S.draft = { key, track: null, need: {} };
+  const pick = (c, group) => $$(group, sheet).forEach((x) => x.setAttribute("aria-pressed", x === c));
+  $$("[data-track]", sheet).forEach((c) => (c.onclick = () => {
+    pick(c, "[data-track]");
+    S.draft.track = c.dataset.track === j.track ? null : c.dataset.track;
+  }));
+  $$("[data-need]", sheet).forEach((c) => (c.onclick = () => {
+    pick(c, `[data-need="${c.dataset.need}"]`);
+    if (c.dataset.v === j[c.dataset.need]) delete S.draft.need[c.dataset.need]; else S.draft.need[c.dataset.need] = c.dataset.v;
+  }));
+}
+
+export function foot(j) {
+  const f = $("#foot"), st = j.status;
+  const refresh = async (msg) => { if (msg) toast(msg); await showJob(j.key); render(); };
+  const b = (label, cls, fn) => { const x = document.createElement("button"); x.className = "btn " + cls; x.innerHTML = label; x.onclick = fn; f.appendChild(x); return x; };
+  if (st === "pass") b("되살리기", "btn-grey", async () => { await act(j.key, "unpass"); refresh("되살렸어요"); });
+  else if (st !== "expired") b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 목록 아래에서 되살릴 수 있어요"); });
+  const BACK = { prep: ["지원 취소", "추천으로 되돌렸어요"], draft: ["초안 취소", "지원 중으로 되돌렸어요"], sent: ["제출 취소", "초안 저장됨으로 되돌렸어요"], result: ["결과 취소", "제출로 되돌렸어요"] };
+  if (BACK[st]) b(BACK[st][0], "btn-grey", async () => { await act(j.key, "back"); refresh(BACK[st][1]); });
+  if ([null, "rec"].includes(st)) b("지원하기", "btn-primary", async () => { await act(j.key, "apply", { note: "지원하기" }); refresh("지원 중으로 옮겼어요"); });
+  if (st === "prep") {
+    if (j.prep_mode === "자동") b("자동 준비 실행", "btn-primary", () => runPrepare(j));
+    else b("제출했어요", "btn-primary", async () => { await act(j.key, "sent"); refresh("제출로 옮겼어요"); });
+  }
+  if (st === "draft") b("제출했어요", "btn-primary", async () => { await act(j.key, "sent"); refresh("제출로 옮겼어요"); });
+}
+
+export async function runPrepare(j) {
+  // prototype: shows the five steps of 준비 실행 without writing a mail or touching Gmail
+  if (j.status !== "prep") j = await act(j.key, "apply", { note: "지원하기" });
+  const langs = [j.need_resume_ko !== "불필요" && "국문", j.need_resume_en !== "불필요" && "영문"].filter(Boolean).join("·") || "없음";
+  const steps = ["자격 요건 다시 확인", "메일 본문 작성 (Sonnet)", `이력서 붙이기 (${langs})`, j.need_portfolio === "불필요" ? "포트폴리오 필요 없음" : `${j.track} 포트폴리오 붙이기`, "Gmail 임시보관함에 저장 (보내지 않음)"];
+  const html = `<div class="callout callout-grey"><b>준비 실행</b><ul class="steps-v" style="margin-top:8px">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul><p class="t-weak" style="margin:8px 0 0">프로토타입이라 흐름만 보여 줘요. 메일과 초안은 만들지 않아요.</p></div>`;
+  $("#run").innerHTML = html;
+  for (const li of $$("#run li")) { await new Promise((r) => setTimeout(r, 300)); li.classList.add("done"); }
+  const done = $("#run").innerHTML;
+  await act(j.key, "drafted", { note: "자동 준비 (프로토타입)" });
+  toast("초안 저장됨으로 옮겼어요");
+  await showJob(j.key); $("#run").innerHTML = done; render();
+}
+export function closeSheet() {
+  const s = $("#sheet"); s.classList.remove("open", "sheet-wide"); s.setAttribute("aria-hidden", "true"); $("#scrim").classList.remove("open");
+  flushDraft().then((saved) => { if (saved) { toast("저장했어요"); render(); } });
+}

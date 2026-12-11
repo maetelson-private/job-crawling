@@ -1,5 +1,5 @@
-"""SQLite store for the prototype. The schema is plain SQLite so it ports to Cloudflare D1 as is.
-The database lives at private/proto.db (gitignored)."""
+"""SQLite store for 공고함. The database lives at private/proto.db (gitignored; the name is kept
+from the prototype so no data has to move)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -11,19 +11,12 @@ from pathlib import Path
 
 from dashboard import store
 
+from .rules import BEFORE_SENT, LABEL, NEEDS, NEED_VALUES, RESULTS, prep_mode  # noqa: F401  (re-exported)
+
 ROOT = store.ROOT
-DB = Path(os.environ.get("PROTO_DB") or ROOT / "private" / "proto.db")
+DB = Path(os.environ.get("APP_DB") or os.environ.get("PROTO_DB") or ROOT / "private" / "proto.db")
 FEED = ROOT / "feed"
 KST = dt.timezone(dt.timedelta(hours=9))
-
-# one status per posting (PRD 기능명세 R4)
-FLOW = ["rec", "saved", "prep", "draft", "sent", "result"]
-LABEL = {"rec": "추천", "saved": "지원 중", "prep": "지원 중", "draft": "초안 저장됨", "sent": "제출",
-         "result": "결과", "pass": "패스", "expired": "마감", None: "추천 안 됨"}
-RESULTS = ["서류 합격", "서류 탈락", "면접", "최종 합격", "최종 탈락"]
-NEEDS = ["need_portfolio", "need_resume_ko", "need_resume_en", "need_essay"]
-NEED_VALUES = ["필수", "선택", "불필요", "모름"]
-BEFORE_SENT = {"rec", "saved", "prep", "draft", None}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -121,19 +114,6 @@ def read_feed() -> dict:
         except ValueError:
             a["feed_locked"] = True
     return a
-
-
-def prep_mode(needs: dict, apply_mode: str) -> str:
-    """직접 when an essay is required or the posting takes applications on its own site,
-    확인 필요 when any of the four is unknown, else 자동 (PRD R1 F1-4)."""
-    if needs.get("need_essay") == "필수" or apply_mode == "site":
-        return "직접"
-    # an email posting that doesn't mention an essay wants the mail body as the cover note,
-    # so 지원서 모름 doesn't block 자동 there
-    unknown = [k for k in NEEDS if needs.get(k) == "모름" and not (k == "need_essay" and apply_mode == "email")]
-    if unknown:
-        return "확인 필요"
-    return "자동"
 
 
 def derive(j: dict) -> dict:

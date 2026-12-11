@@ -1,5 +1,5 @@
-"""Prototype API. Everything reads and writes private/proto.db; files and career notes are shared
-with the current dashboard (private/dashboard/, private/career/)."""
+"""공고함 backend (local only, 127.0.0.1). Postings and statuses live in private/proto.db; files and career
+notes are still shared with the old dashboard (private/dashboard/, private/career/) until step 3."""
 from __future__ import annotations
 
 import json
@@ -11,11 +11,11 @@ from pydantic import BaseModel
 
 from dashboard import store
 
-from . import db
+from . import db, rules
 
 store.load_env()
-app = FastAPI(title="공고함 프로토타입")
-STATIC = store.ROOT / "proto" / "static"
+app = FastAPI(title="공고함")
+STATIC = store.ROOT / "frontend"
 DS = store.ROOT / "dashboard" / "static"   # the dashboard's design system (tokens, components, fonts)
 
 
@@ -48,7 +48,9 @@ def _row(r) -> dict:
     d = dict(r)
     for k in ("reasons", "blockers", "apply_to", "need_user"):
         d[k] = json.loads(d.get(k) or "[]")
-    d["status_label"] = db.LABEL.get(d["status"], d["status"])
+    d["status_label"] = rules.LABEL.get(d["status"], d["status"])
+    d["actions"] = rules.actions(d["status"])   # the only moves the screen may offer
+    d["one_click"] = rules.one_click(d)
     if d["deadline"]:
         d["days_left"] = (db.dt.date.fromisoformat(d["deadline"]) - db.dt.date.fromisoformat(db.today())).days
     else:
@@ -78,8 +80,8 @@ def meta():
     c = db.connect()
     counts = {r["s"] or "none": r["n"] for r in c.execute("SELECT status s, COUNT(*) n FROM jobs GROUP BY status")}
     c.close()
-    return {**_meta(), "counts": counts, "roles": store.ROLES, "results": db.RESULTS,
-            "need_values": db.NEED_VALUES, "labels": {k or "none": v for k, v in db.LABEL.items()}}
+    return {**_meta(), "counts": counts, "roles": store.ROLES, "results": rules.RESULTS,
+            "need_values": rules.NEED_VALUES, "labels": {k or "none": v for k, v in rules.LABEL.items()}}
 
 
 @app.get("/api/jobs")
@@ -103,29 +105,14 @@ def events(key: str):
     out = [dict(r) for r in c.execute("SELECT * FROM events WHERE key=? ORDER BY id DESC", (key,))]
     c.close()
     for e in out:
-        e["from_label"] = db.LABEL.get(e["from_status"], e["from_status"])
-        e["to_label"] = db.LABEL.get(e["to_status"], e["to_status"])
+        e["from_label"] = rules.LABEL.get(e["from_status"], e["from_status"])
+        e["to_label"] = rules.LABEL.get(e["to_status"], e["to_status"])
     return out
 
 
 @app.get("/api/jobs/{key:path}")
 def job(key: str):
     return _get(key)
-
-
-# allowed moves per action (PRD R2 F2-3/4, R4)
-MOVES = {
-    "apply":   ({"rec", None}, "prep"),      # O in the list / 지원하기 in the sheet → 지원 중
-    "unapply": ({"prep"}, "rec"),
-    "prepare": ({"rec", None}, "prep"),
-    "drafted": ({"prep"}, "draft"),
-    "sent":    ({"draft", "prep"}, "sent"),
-    "unsent":  ({"sent"}, "draft"),
-    "result":  ({"sent", "result"}, "result"),
-    # one step back from each column: 지원 중 → 추천, 초안 → 지원 중, 제출 → 초안, 결과 → 제출
-    "back":    ({"prep", "draft", "sent", "result"}, None),
-    "pass":    (set(db.LABEL) - {"pass", None}, "pass"),
-}
 
 
 class ActIn(BaseModel):
@@ -146,16 +133,11 @@ def act(key: str, a: ActIn):
             to = cur["prev_status"] or "rec"
             c.execute("UPDATE jobs SET status=?, prev_status=NULL WHERE key=?", (to, key))
         else:
-            if a.action not in MOVES:
-                raise ValueError("모르는 동작이에요")
-            allowed, to = MOVES[a.action]
-            if st not in allowed:
-                raise ValueError(f"'{db.LABEL.get(st, st)}' 상태에서는 할 수 없어요")
+            to = rules.target(a.action, st)
             if a.action == "back":
-                to = {"prep": "rec", "draft": "prep", "sent": "draft", "result": "sent"}[st]
                 c.execute("UPDATE jobs SET prev_status=?, status=?, result=CASE WHEN ?='result' THEN NULL ELSE result END WHERE key=?", (st, to, st, key))
             elif a.action == "result":
-                if a.result not in db.RESULTS:
+                if a.result not in rules.RESULTS:
                     raise ValueError("결과를 골라 주세요")
                 c.execute("UPDATE jobs SET status='result', result=? WHERE key=?", (a.result, key))
             else:
@@ -174,12 +156,12 @@ class NeedIn(BaseModel):
 @app.post("/api/jobs/{key:path}/need")
 def set_need(key: str, n: NeedIn):
     """User edit of one 제출물 칸: kept over later judgments, 준비 방식 recalculated (F3-4)."""
-    if n.field not in db.NEEDS or n.value not in db.NEED_VALUES:
+    if n.field not in rules.NEEDS or n.value not in rules.NEED_VALUES:
         raise ValueError("잘못된 값이에요")
     cur = _get(key)
     cur[n.field] = n.value
     users = sorted(set(cur["need_user"]) | {n.field})
-    mode = db.prep_mode(cur, cur["apply_mode"])
+    mode = rules.prep_mode(cur, cur["apply_mode"])
     c = db.connect()
     with c:
         c.execute(f"UPDATE jobs SET {n.field}=?, need_user=?, prep_mode=? WHERE key=?",

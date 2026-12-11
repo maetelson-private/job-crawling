@@ -1,1 +1,1 @@
-"""Local prototype of the redesigned 공고함 (PRD: 추천 · 지원 · 내 자료). Run: python -m proto"""
+"""Moved to backend/ (server) and frontend/ (screen). `python -m proto` still starts the same app."""
