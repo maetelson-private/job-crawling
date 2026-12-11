@@ -61,3 +61,12 @@
 .lib-tabs .tab { min-width: 120px; }
 .lib-bar { gap: var(--s-2); }
 @media (max-width: 560px) { .lib-tabs .tab { min-width: 0; } .lib-bar [data-add] { flex: none; } }
+
+/* 문서함 rows: title + one quiet meta line, no chips */
+.doc-row .meta { color: var(--text-sub); }
+/* 합친 포트폴리오 viewer */
+.sheet.sheet-wide { width: min(880px, 100vw); }
+.merged-body { flex: 1; display: flex; padding-bottom: 0; }
+.merged-frame { flex: 1; display: flex; min-height: 0; }
+.merged-frame iframe { flex: 1; width: 100%; border: 1px solid var(--grey-200); border-radius: var(--r-md); background: var(--grey-50); }
+#foot a.btn[aria-disabled="true"] { opacity: .4; pointer-events: none; }
