@@ -535,7 +535,7 @@ function setCareerMode(mode) {
   document.querySelectorAll("#career-mode [data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === mode)));
   const raw = mode === "raw";
   $("#career-editor").hidden = raw; $("#career-text").hidden = !raw;
-  if (raw) { if (CAR.ed) { CAR.ed.destroy(); CAR.ed = null; } $("#career-text").value = CAR.text; $("#career-text").focus(); }
+  if (raw) { if (CAR.ed) { saveCareer(); CAR.ed.destroy(); CAR.ed = null; } $("#career-text").value = CAR.text; $("#career-text").focus(); }
   else mountEditor();
 }
 function renderCareer() {
