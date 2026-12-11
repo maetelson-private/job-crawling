@@ -176,10 +176,11 @@ const fmtSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.
 // one quiet line under the title: "전략기획 · 9.1MB · 올리기 전"
 const docRow = (title, bits, action) => `<div class="list-row doc-row"><div class="main"><div class="title">${esc(title)}</div>${bits.filter(Boolean).length ? `<div class="meta">${bits.filter(Boolean).map(esc).join(" · ")}</div>` : ""}</div>${action}</div>`;
 const piecesOf = (role) => {
-  const saved = S.lib.portfolio.map((p) => ({ title: p.title, common: !!p.common, roles: p.roles || [], file: p.file }));
-  const pend = (S.pending || []).filter((x) => x.kind === "portfolio").map((x) => ({ title: x.name, common: x.common, roles: x.roles, blob: x.blob, pending: true }));
+  const saved = S.lib.portfolio.map((p) => ({ title: p.title, common: !!p.common, pos: p.pos || "front", roles: p.roles || [], file: p.file }));
+  const pend = (S.pending || []).filter((x) => x.kind === "portfolio").map((x) => ({ title: x.name, common: x.common, pos: x.pos, roles: x.roles, blob: x.blob, pending: true }));
   const all = [...saved, ...pend];
-  return [...all.filter((p) => p.common), ...all.filter((p) => !p.common && p.roles.includes(role))];
+  // 공통 맨 앞 → 직무 조각 → 공통 맨 뒤
+  return [...all.filter((p) => p.common && p.pos !== "back"), ...all.filter((p) => !p.common && p.roles.includes(role)), ...all.filter((p) => p.common && p.pos === "back")];
 };
 
 async function viewLibrary() {
@@ -203,7 +204,7 @@ async function viewLibrary() {
     };
     body = slot("ko", "국문") + slot("en", "영문");
   } else {
-    const where = (p) => (p.common ? "공통" : (p.roles || []).join("·"));
+    const where = (p) => (p.common ? `공통 · ${p.pos === "back" ? "맨 뒤" : "맨 앞"}` : (p.roles || []).join("·"));
     const built = lib.roles.map((r) => {
       const ps = piecesOf(r);
       return docRow(`${r} 포트폴리오`, [],
@@ -271,7 +272,9 @@ function openAdd(kind, lang = "ko") {
   sheet.innerHTML = `<div class="sheet-head"><div style="flex:1"><h2 class="t-title">${isRes ? `${label} 이력서 올리기` : "포트폴리오 조각 추가"}</h2></div><button class="icon-btn" type="button" data-close aria-label="닫기">${X_SM}</button></div>
     <form class="sheet-body add-form" id="add-form">
       ${isRes ? "" : `<div class="field"><span>넣을 곳</span><div class="chips" id="add-roles"><button type="button" class="chip" data-common aria-pressed="false">공통</button>${S.lib.roles.map((r) => `<button type="button" class="chip" data-role="${r}" aria-pressed="false">${r}</button>`).join("")}</div>
-        <p class="t-weak hint">공통은 모든 직무 포트폴리오에, 직무를 고르면 그 직무에만 들어가요. 여러 개 골라도 돼요.</p></div>`}
+        <p class="t-weak hint">공통은 모든 직무 포트폴리오에, 직무를 고르면 그 직무에만 들어가요. 여러 개 골라도 돼요.</p></div>
+      <div class="field" id="add-pos-field" hidden><span>공통 조각 위치</span><div class="chips" id="add-pos"><button type="button" class="chip" data-pos="front" aria-pressed="true">맨 앞</button><button type="button" class="chip" data-pos="back" aria-pressed="false">맨 뒤</button></div>
+        <p class="t-weak hint">맨 앞은 표지·자기소개처럼 직무 조각보다 먼저, 맨 뒤는 연락처·부록처럼 마지막에 붙어요.</p></div>`}
       <label class="field"><span>이름</span><input class="input" id="add-name" placeholder="${isRes ? `예: ${label} 이력서 v2` : "예: 롯데마트 3040 파일럿 전략"}"></label>
       <div class="field"><span>파일</span>
         <label class="drop" data-drop><span id="drop-label">${DROP_TEXT}</span><input type="file" accept="application/pdf" hidden></label></div>
@@ -281,7 +284,10 @@ function openAdd(kind, lang = "ko") {
   sheet.onclick = (e) => {
     if (!$("#add-form")) return;   // the job sheet reuses #sheet; its buttons have their own handlers
     if (e.target.closest("[data-close]")) return closeSheet();
+    const pos = e.target.closest("#add-pos [data-pos]");
+    if (pos) { $$("#add-pos [data-pos]").forEach((c) => c.setAttribute("aria-pressed", c === pos)); return; }
     const chip = e.target.closest("#add-roles .chip"); if (chip) chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") !== "true");
+    if (chip?.hasAttribute("data-common")) $("#add-pos-field").hidden = chip.getAttribute("aria-pressed") !== "true";
   };
   const drop = $("[data-drop]", sheet), fileIn = $("input[type=file]", drop);
   const show = () => {
@@ -305,6 +311,7 @@ function openAdd(kind, lang = "ko") {
     else {
       item.roles = $$("#add-roles .chip[data-role]").filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.dataset.role);
       item.common = $("#add-roles .chip[data-common]").getAttribute("aria-pressed") === "true";
+      item.pos = $("#add-pos [aria-pressed=true]")?.dataset.pos || "front";
       if (!item.roles.length && !item.common) return toast("넣을 곳을 하나 이상 골라주세요");
     }
     (S.pending ||= []).push(item);
