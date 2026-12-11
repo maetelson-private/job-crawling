@@ -21,6 +21,7 @@
       <button class="tab" role="tab" data-view="saved" aria-selected="false">관심</button>
       <button class="tab" role="tab" data-view="applied" aria-selected="false">지원완료</button>
       <button class="tab pc-only" role="tab" data-view="library" aria-selected="false">문서함</button>
+      <button class="tab pc-only" role="tab" data-view="career" aria-selected="false">이력</button>
     </div>
     <span class="spacer"></span>
     <button class="btn btn-weak btn-sm pc-only" id="sync">최신 공고 받기</button>
@@ -84,6 +85,22 @@
   <section class="card">
     <div class="sec-head"><h2 class="t-heading">전체 조각</h2><p class="t-weak">조각마다 어느 직무 포트폴리오에 들어갈지 정해요</p></div>
     <div id="pieces" class="lib-list"></div>
+  </section>
+</main>
+
+<main class="page" id="view-career" hidden>
+  <div class="hero">
+    <p class="t-sub">PC에만 저장되고 저장소에는 올라가지 않아요</p>
+    <h1 class="t-display">직무별 이력</h1>
+  </div>
+  <section class="card">
+    <div class="tabs" id="career-tabs" role="tablist"></div>
+    <textarea class="textarea career-text" id="career-text" spellcheck="false" aria-label="이력 내용"></textarea>
+    <div class="row sec-foot">
+      <span class="t-weak" id="career-meta"></span>
+      <span class="spacer"></span>
+      <button class="btn btn-primary btn-sm" id="career-save" type="button" disabled>저장</button>
+    </div>
   </section>
 </main>
 

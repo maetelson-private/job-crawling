@@ -1,6 +1,7 @@
 """Local data for the dashboard. Everything personal stays under private/dashboard/ (gitignored)."""
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
@@ -100,3 +101,36 @@ def set_status(key: str, **kw) -> dict:
     st[key] = cur
     _save(STATUS, st)
     return cur
+
+
+# ---------- career notes: one markdown file per role, private/career/ (gitignored) ----------
+
+CAREER_FILES = [("전체", "_all_projects.md")] + [(r, f"{r}.md") for r in ROLES]
+
+
+def career_dir() -> Path:
+    d = ROOT / "private" / "career"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def career() -> list[dict]:
+    out = []
+    for role, name in CAREER_FILES:
+        f = career_dir() / name
+        out.append({"role": role, "file": name, "text": f.read_text(encoding="utf-8") if f.exists() else "",
+                    "updated": dt.datetime.fromtimestamp(f.stat().st_mtime).strftime("%Y-%m-%d %H:%M") if f.exists() else ""})
+    return out
+
+
+def save_career(role: str, text: str) -> dict:
+    name = dict(CAREER_FILES).get(role)
+    if not name:
+        raise ValueError("없는 직무예요")
+    f = career_dir() / name
+    if f.exists():  # keep the previous version next to it, one level deep
+        f.with_suffix(".md.bak").write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    tmp = f.with_name(f".{name}.{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(f)
+    return next(c for c in career() if c["role"] == role)

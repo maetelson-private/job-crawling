@@ -474,14 +474,51 @@ $("#add-form").addEventListener("submit", async (e) => {
   catch (err) { toast(err.message); }
 });
 
+/* ---------------- career notes (PC only) ---------------- */
+const CAR = { files: [], role: "전체", dirty: false };
+async function loadCareer() {
+  if (CAR.dirty && !confirmLeave()) return;
+  CAR.files = (await api("/api/career")).files;
+  renderCareer();
+}
+function confirmLeave() { toast("저장하지 않은 내용이 있어요. 먼저 저장해 주세요"); return false; }
+function renderCareer() {
+  $("#career-tabs").innerHTML = CAR.files.map((f) =>
+    `<button class="tab" aria-selected="${f.role === CAR.role}" data-role="${esc(f.role)}">${esc(f.role)}</button>`).join("");
+  const f = CAR.files.find((x) => x.role === CAR.role) || {};
+  $("#career-text").value = f.text || "";
+  $("#career-text").placeholder = `${CAR.role} 이력을 적어주세요 (마크다운)`;
+  $("#career-meta").textContent = f.updated ? `${f.file} · ${f.updated} 저장` : `${f.file || ""} · 아직 없음`;
+  CAR.dirty = false; $("#career-save").disabled = true;
+}
+$("#career-tabs").addEventListener("click", (e) => {
+  const r = e.target.closest("[data-role]")?.dataset.role; if (!r || r === CAR.role) return;
+  if (CAR.dirty) return confirmLeave();
+  CAR.role = r; renderCareer();
+});
+$("#career-text").addEventListener("input", () => { CAR.dirty = true; $("#career-save").disabled = false; });
+$("#career-save").addEventListener("click", async () => {
+  const btn = $("#career-save"); btn.disabled = true;
+  try {
+    const f = await api(`/api/career/${enc(CAR.role)}`, { method: "PUT", json: { text: $("#career-text").value } });
+    CAR.files = CAR.files.map((x) => (x.role === f.role ? f : x));
+    renderCareer(); toast("저장했어요");
+  } catch (err) { btn.disabled = false; toast(err.message); }
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "s" && !$("#view-career").hidden) { e.preventDefault(); if (CAR.dirty) $("#career-save").click(); }
+});
+
 /* ---------------- shell ---------------- */
 $$(".topbar .tab").forEach((t) => t.addEventListener("click", () => {
-  if (!S.data && t.dataset.view !== "library") return;   // still locked or loading
+  if (!S.data && !["library", "career"].includes(t.dataset.view)) return;   // still locked or loading
   $$(".topbar .tab").forEach((x) => x.setAttribute("aria-selected", x === t));
-  const lib = t.dataset.view === "library";
-  $("#view-jobs").hidden = lib;
+  const v = t.dataset.view, lib = v === "library", car = v === "career";
+  $("#view-jobs").hidden = lib || car;
   $("#view-library").hidden = !lib;
+  $("#view-career").hidden = !car;
   if (lib) return loadLibrary();
+  if (car) return loadCareer();
   S.view = t.dataset.view;
   renderJobs();
 }));

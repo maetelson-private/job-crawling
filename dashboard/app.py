@@ -176,6 +176,20 @@ def delete_item(kind: str, pid: str):
     return {"ok": True}
 
 
+class CareerIn(BaseModel):
+    text: str
+
+
+@app.get("/api/career")
+def get_career():
+    return {"files": store.career()}
+
+
+@app.put("/api/career/{role}")
+def put_career(role: str, c: CareerIn):
+    return store.save_career(role, c.text)
+
+
 @app.get("/api/files/{fid}")
 def get_file(fid: str):
     return FileResponse(store.file_path(fid), media_type="application/pdf")

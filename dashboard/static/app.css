@@ -51,3 +51,6 @@
 .heart[aria-pressed="true"]:hover { color: var(--action); }
 .row-in > .badge { flex: none; }
 .list-row.dim .row-in { opacity: .5; }
+
+/* 이력 editor */
+.career-text { min-height: 60vh; margin-top: var(--s-4); font: 14px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
