@@ -34,11 +34,13 @@ function toast(msg) {
 }
 
 /* ---------------- state ---------------- */
-const S = { data: null, lib: null, filter: "all", track: "전체", q: "" };
+const S = { data: null, lib: null, view: "jobs", filter: "all", track: "전체", q: "" };
 const FILTERS = [
   ["all", "전체"], ["new", "새 공고"], ["yes", "지원 가능"], ["mail", "메일 지원"],
-  ["soon", "마감 임박"], ["saved", "관심"], ["applied", "지원함"],
+  ["soon", "마감 임박"],
 ];
+// 관심 / 지원완료 are their own tabs in the top bar; there the list shows only those postings
+const VIEW_TITLE = { saved: "관심 공고", applied: "지원완료한 공고" };
 const today = () => S.data?.date || new Date().toISOString().slice(0, 10);
 const dday = (d) => {
   if (!d) return null;
@@ -65,7 +67,8 @@ function match(j, f) {
 }
 function visible() {
   const q = S.q.trim().toLowerCase();
-  return S.data.jobs.filter((j) => match(j, S.filter)
+  const base = S.view === "jobs" ? S.filter : S.view;
+  return S.data.jobs.filter((j) => match(j, base)
     && (S.track === "전체" || j.track === S.track)
     && (!q || (j.company + " " + j.title).toLowerCase().includes(q)));
 }
@@ -88,13 +91,22 @@ function verdictBadge(j) {
   if (e === "no") return `<span class="badge badge-grey">요건 미달</span>`;
   return "";
 }
+// A row carries at most one badge: where the user is with it beats what the model thinks.
+function rowBadge(j) {
+  const st = j.status || {};
+  if (st.applied) return `<span class="badge badge-grey">지원완료</span>`;
+  if (st.drafted) return `<span class="badge badge-grey">초안 있음</span>`;
+  const e = judge(j).eligible;
+  return e === "yes" || e === "unclear" ? verdictBadge(j) : "";
+}
+const HEART = (on) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>`;
 function ddayBadge(j) {
   const d = dday(deadline(j));
   if (d === null) return `<span>상시·채용시</span>`;
   if (d < 0) return `<span>마감</span>`;
-  return d <= 3 ? `<span class="badge badge-red">D-${d === 0 ? "DAY" : d}</span>` : `<span>D-${d}</span>`;
+  return d <= 3 ? `<span class="urgent">D-${d === 0 ? "DAY" : d}</span>` : `<span>D-${d}</span>`;
 }
-const SRC = { jasoseol: "자소설", catch: "캐치", linkareer: "링커리어", insightbay: "인사이트베이" };
+const SRC = { jasoseol: "자소설", catch: "캐치", linkareer: "링커리어", insightbay: "인사이트베이", kvca: "벤처캐피탈협회" };
 
 function renderStats() {
   const all = S.data.jobs.filter((j) => !(j.status || {}).hidden);
@@ -115,20 +127,16 @@ function renderList() {
     return;
   }
   $("#list").innerHTML = rows.map((j) => {
-    const jd = judge(j), c = cls(j);
-    const score = jd.fit_score ?? (c.relevance ? c.relevance * 20 : "");
-    const isNew = j.first_seen === today();
-    return `<div class="list-row" data-key="${esc(j.key)}" tabindex="0"><div class="row-in">
+    const saved = !!(j.status || {}).saved;
+    const dim = judge(j).eligible === "no" ? " dim" : "";   // 요건 미달: faded instead of a badge
+    return `<div class="list-row${dim}" data-key="${esc(j.key)}" tabindex="0"><div class="row-in">
       ${avatar(j.company, j.logo)}
       <div class="main">
         <div class="title">${esc(j.title)}</div>
-        <div class="meta">${esc(j.company)}<i class="dot"></i>${ddayBadge(j)}<i class="dot"></i>${SRC[j.source] || j.source}
-          ${verdictBadge(j)} ${isMail(j) ? '<span class="badge badge-grey">메일 지원</span>' : ""}
-          ${isNew ? '<span class="badge badge-grey">NEW</span>' : ""}
-          ${(j.status || {}).applied ? '<span class="badge badge-grey">지원함</span>' : ""}
-          ${(j.status || {}).drafted ? '<span class="badge badge-grey">초안 있음</span>' : ""}</div>
+        <div class="meta">${esc(j.company)}<i class="dot"></i>${ddayBadge(j)}</div>
       </div>
-      <div class="score">${score === "" ? "" : esc(score)}</div>
+      ${rowBadge(j)}
+      <button class="icon-btn heart" data-heart aria-pressed="${saved}" aria-label="${saved ? "관심 해제" : "관심 공고에 담기"}">${HEART(saved)}</button>
     </div></div>`;
   }).join("");
 }
@@ -137,7 +145,10 @@ function renderJobs() {
   const d = S.data;
   $("#feed-date").textContent = `${d.date || "아직 수집 전"} 기준 · ${d.llm_ready ? "모델 판단 켜짐" : STATIC ? "모델 판단 전" : "모델 판단 꺼짐(.env에 ANTHROPIC_API_KEY)"}`;
   const nNew = d.jobs.filter((j) => j.first_seen === today()).length;
-  $("#hero-title").textContent = nNew ? `오늘 새 공고 ${nNew}건이 있어요` : "새로 올라온 공고는 없어요";
+  const inView = S.view === "jobs" ? 0 : d.jobs.filter((j) => match(j, S.view)).length;
+  $("#hero-title").textContent = S.view !== "jobs" ? `${VIEW_TITLE[S.view]} ${inView}건`
+    : nNew ? `오늘 새 공고 ${nNew}건이 있어요` : "새로 올라온 공고는 없어요";
+  $("#stats").hidden = $("#chips").hidden = S.view !== "jobs";
   renderStats(); renderList();
 }
 
@@ -227,7 +238,7 @@ function showJob(key) {
     </div>
     <div class="sheet-foot">
       <button class="btn btn-grey" data-act="saved">${st.saved ? "관심 해제" : "관심"}</button>
-      <button class="btn btn-grey" data-act="applied">${st.applied ? "지원 취소" : "지원함"}</button>
+      <button class="btn btn-grey" data-act="applied">${st.applied ? "지원완료 취소" : "지원완료"}</button>
       <button class="btn btn-grey" data-act="hidden">${st.hidden ? "다시 보기" : "숨기기"}</button>
       <span class="spacer"></span>
       <a class="btn ${STATIC ? "btn-primary" : "btn-weak"}" href="${esc(j.url)}" target="_blank" rel="noopener">공고 열기</a>
@@ -247,7 +258,7 @@ $("#sheet").addEventListener("click", async (e) => {
   const val = !(j.status || {})[act];
   j.status = await api(`/api/jobs/${enc(key)}/status`, { json: { [act]: val } });
   renderJobs(); showJob(key);
-  toast({ saved: val ? "관심 공고에 담았어요" : "관심에서 뺐어요", applied: val ? "지원함으로 표시했어요" : "지원 표시를 지웠어요", hidden: val ? "목록에서 숨겼어요" : "다시 보이게 했어요" }[act]);
+  toast({ saved: val ? "관심 공고에 담았어요" : "관심에서 뺐어요", applied: val ? "지원완료로 옮겼어요" : "지원완료에서 뺐어요", hidden: val ? "목록에서 숨겼어요" : "다시 보이게 했어요" }[act]);
 });
 $("#sheet").addEventListener("change", async (e) => {
   if (!e.target.matches("[data-track]")) return;
@@ -465,16 +476,28 @@ $("#add-form").addEventListener("submit", async (e) => {
 
 /* ---------------- shell ---------------- */
 $$(".topbar .tab").forEach((t) => t.addEventListener("click", () => {
+  if (!S.data && t.dataset.view !== "library") return;   // still locked or loading
   $$(".topbar .tab").forEach((x) => x.setAttribute("aria-selected", x === t));
-  $("#view-jobs").hidden = t.dataset.view !== "jobs";
-  $("#view-library").hidden = t.dataset.view !== "library";
-  if (t.dataset.view === "library") loadLibrary();
+  const lib = t.dataset.view === "library";
+  $("#view-jobs").hidden = lib;
+  $("#view-library").hidden = !lib;
+  if (lib) return loadLibrary();
+  S.view = t.dataset.view;
+  renderJobs();
 }));
 $("#chips").addEventListener("click", (e) => { const f = e.target.closest("[data-f]")?.dataset.f; if (f) { S.filter = f; renderStats(); renderList(); } });
 $("#tracks").addEventListener("click", (e) => { const t = e.target.closest("[data-t]")?.dataset.t; if (t) { S.track = t; renderStats(); renderList(); } });
 $("#q").addEventListener("input", (e) => { S.q = e.target.value; renderList(); });
-$("#list").addEventListener("click", (e) => { const r = e.target.closest("[data-key]"); if (r) showJob(r.dataset.key); });
-$("#list").addEventListener("keydown", (e) => { if (e.key === "Enter") { const r = e.target.closest("[data-key]"); if (r) showJob(r.dataset.key); } });
+$("#list").addEventListener("click", async (e) => {
+  const r = e.target.closest("[data-key]"); if (!r) return;
+  if (!e.target.closest("[data-heart]")) return showJob(r.dataset.key);
+  const j = S.data.jobs.find((x) => x.key === r.dataset.key);
+  const val = !(j.status || {}).saved;
+  j.status = await api(`/api/jobs/${enc(j.key)}/status`, { json: { saved: val } });
+  renderJobs();
+  toast(val ? "관심 공고에 담았어요" : "관심에서 뺐어요");
+});
+$("#list").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.closest("[data-heart]")) { const r = e.target.closest("[data-key]"); if (r) showJob(r.dataset.key); } });
 $("#scrim").addEventListener("click", closeSheets);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheets(); });
 $("#sync").addEventListener("click", async (e) => {
@@ -492,5 +515,4 @@ $("#lock-form").addEventListener("submit", async (e) => {
   btn.disabled = false;
 });
 $("#lock-remember").addEventListener("click", (e) => { const t = e.currentTarget; t.setAttribute("aria-checked", t.getAttribute("aria-checked") !== "true"); });
-$("#lock-now").addEventListener("click", async () => { await forgetKey(); location.reload(); });
 boot();

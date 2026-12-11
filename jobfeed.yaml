@@ -6,9 +6,10 @@ sources:
   catch_sizes: ["1", "4"]
   linkareer: true     # 링커리어 인턴/신입 목록, kept only if the company is on the big list
   insightbay: true    # 컨설팅·금융 RA (아이컨 하이포)
+  kvca: true          # 한국벤처캐피탈협회 채용 게시판: VC 인턴·신입·RA only
 
-# Tiers kept. big = 대기업, public = 공공기관, foreign = 외국계, consulting = insightbay posts
-keep_tiers: [big, public, foreign, consulting]
+# Tiers kept. big = 대기업, public = 공공기관, foreign = 외국계, consulting = insightbay posts, vc = KVCA board
+keep_tiers: [big, public, foreign, consulting, vc]
 
 # Extra company names (substring match) always treated as big, e.g. for linkareer, which has no size.
 big_names:

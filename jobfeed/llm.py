@@ -29,6 +29,10 @@ class Classified(BaseModel):
     key: str
     is_job: bool = Field(description="False for 교육, 공모전, 설명회, ads")
     role_family: RoleFamily
+    track: Literal["전략기획", "VC", "PM", "개발"] = Field(
+        description="Which portfolio fits this posting best: 전략기획 (strategy, planning, consulting, business, "
+                    "finance, sales, HR), VC (investment, VC, IB, research), PM (product/service planning, "
+                    "marketing, growth, data/AI planning, design), 개발 (software engineering, R&D)")
     entry_level_ok: bool = Field(description="True if a new graduate or student intern could apply")
     relevance: int = Field(description="1-5: how well the role matches the candidate's target roles")
     note: str = Field(description="One short Korean phrase: what the role is")

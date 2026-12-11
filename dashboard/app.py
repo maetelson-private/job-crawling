@@ -48,8 +48,7 @@ def _jobs() -> dict:
     st = store.statuses()
     for j in data["jobs"]:
         j["status"] = st.get(j["key"], {})
-        fam = ((j.get("llm") or {}).get("classify") or {}).get("role_family", "")
-        j["track"] = st.get(j["key"], {}).get("track") or store.ROLE_OF_FAMILY.get(fam, "전략기획")
+        j["track"] = st.get(j["key"], {}).get("track") or store.track_of((j.get("llm") or {}).get("classify"))
     return data
 
 

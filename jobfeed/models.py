@@ -9,14 +9,14 @@ KST = dt.timezone(dt.timedelta(hours=9))
 
 @dataclass
 class Job:
-    source: str                 # jasoseol | catch | linkareer | insightbay
+    source: str                 # jasoseol | catch | linkareer | insightbay | kvca
     source_id: str
     company: str
     title: str
     url: str
     deadline: str = ""          # YYYY-MM-DD, '' if 채용시/상시
     opened: str = ""            # YYYY-MM-DD when known
-    company_tier: str = ""      # big | public | foreign | consulting | mid | startup | ''
+    company_tier: str = ""      # big | public | foreign | consulting | vc | mid | startup | ''
     career: list[str] = field(default_factory=list)   # 신입 / 인턴 / 경력 / 경력무관 / 계약직 ...
     category: str = ""          # job category text from the source, if any
     location: str = ""
