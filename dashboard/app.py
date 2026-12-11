@@ -182,12 +182,20 @@ class CareerIn(BaseModel):
 
 @app.get("/api/career")
 def get_career():
-    return {"files": store.career()}
+    return {"files": store.career(), "sync": store.SYNC}
 
 
 @app.put("/api/career/{role}")
 def put_career(role: str, c: CareerIn):
-    return store.save_career(role, c.text)
+    f = store.save_career(role, c.text)
+    if role in store.JUDGE_FILES:
+        store.schedule_sync()
+    return {**f, "sync": store.SYNC}
+
+
+@app.post("/api/career/sync")
+def post_career_sync():
+    return store.sync_career()
 
 
 @app.get("/api/files/{fid}")

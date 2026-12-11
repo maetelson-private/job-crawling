@@ -477,7 +477,7 @@ $("#add-form").addEventListener("submit", async (e) => {
 /* ---------------- career notes (PC only) ---------------- */
 // Notion-style editor (Milkdown, vendored in static/vendor, built from dashboard/editor).
 // '원문' shows the same markdown as plain text. Files stay markdown on disk.
-const CAR = { files: [], role: "전체", dirty: false, mode: "edit", text: "", ed: null, loading: null };
+const CAR = { files: [], role: "공통", dirty: false, mode: "edit", text: "", ed: null, loading: null };
 function loadEditorLib() {
   if (window.CareerEditor) return Promise.resolve();
   return CAR.loading ||= new Promise((ok, fail) => {
@@ -489,10 +489,15 @@ function loadEditorLib() {
 async function loadCareer() {
   await saveCareer();
   const [res] = await Promise.all([api("/api/career"), loadEditorLib().catch((e) => toast(e.message))]);
-  CAR.files = res.files;
+  CAR.files = res.files; CAR.sync = res.sync;
   renderCareer();
 }
 // autosave: write 1s after the last keystroke; tab switches and closing flush first
+function syncNote() {
+  const y = CAR.sync || {}, role = CAR.role;
+  if (role === "전체 자료") return " · 판정에는 안 쓰여요";
+  return { pending: " · 잠시 뒤 판정에 반영", syncing: " · 판정에 반영 중", ok: ` · 판정 반영 ${y.at}`, off: " · 판정 반영 꺼짐", error: ` · 판정 반영 실패: ${y.error}` }[y.state] || "";
+}
 function careerMeta(text) { $("#career-meta").textContent = text; }
 function markDirty(text) {
   CAR.text = text; CAR.dirty = true; careerMeta("입력 중…");
@@ -500,7 +505,7 @@ function markDirty(text) {
 }
 async function saveCareer() {
   clearTimeout(CAR.timer);
-  if (CAR.ed && CAR.mode === "edit") {        // the editor reports changes after a short delay: read it now
+  if (CAR.ed) {        // the editor reports changes after a short delay: read it now
     const md = CAR.ed.markdown();
     if (md !== CAR.last) { CAR.last = md; CAR.text = md; CAR.dirty = true; }
   }
@@ -511,7 +516,8 @@ async function saveCareer() {
   CAR.saving = api(`/api/career/${enc(role)}`, { method: "PUT", json: { text } })
     .then((f) => {
       CAR.files = CAR.files.map((x) => (x.role === f.role ? f : x));
-      if (role === CAR.role && !CAR.dirty) careerMeta(`${f.file} · ${f.updated.slice(11)} 자동 저장됨`);
+      CAR.sync = f.sync;
+      if (role === CAR.role && !CAR.dirty) careerMeta(`${f.file} · ${f.updated.slice(11)} 자동 저장됨${syncNote()}`);
     })
     .catch((err) => {
       if (role === CAR.role) { CAR.dirty = true; careerMeta("저장하지 못했어요. 다시 시도할게요"); CAR.timer = setTimeout(saveCareer, 5000); }
@@ -544,7 +550,7 @@ function renderCareer() {
   const f = CAR.files.find((x) => x.role === CAR.role) || {};
   CAR.text = f.text || "";
   $("#career-text").placeholder = `${CAR.role} 이력을 마크다운으로 적어 주세요`;
-  careerMeta(f.updated ? `${f.file} · ${f.updated} 저장됨` : `${f.file || ""} · 아직 없음`);
+  careerMeta((f.updated ? `${f.file} · ${f.updated} 저장됨` : `${f.file || ""} · 아직 없음`) + syncNote());
   CAR.dirty = false;
   setCareerMode(CAR.mode);
 }

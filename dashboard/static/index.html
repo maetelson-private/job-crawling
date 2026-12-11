@@ -16,13 +16,13 @@
 <header class="topbar">
   <div class="topbar-in">
     <span class="brand">공고함</span>
-    <div class="tabs tabs-sm" role="tablist">
+    <nav class="gnb" role="tablist" aria-label="메뉴">
       <button class="tab" role="tab" data-view="jobs" aria-selected="true">공고</button>
       <button class="tab" role="tab" data-view="saved" aria-selected="false">관심</button>
       <button class="tab" role="tab" data-view="applied" aria-selected="false">지원완료</button>
       <button class="tab pc-only" role="tab" data-view="library" aria-selected="false">문서함</button>
       <button class="tab pc-only" role="tab" data-view="career" aria-selected="false">이력</button>
-    </div>
+    </nav>
     <span class="spacer"></span>
     <button class="btn btn-weak btn-sm pc-only" id="sync">최신 공고 받기</button>
   </div>
@@ -90,7 +90,7 @@
 
 <main class="page" id="view-career" hidden>
   <div class="hero">
-    <p class="t-sub">PC에만 저장되고 저장소에는 올라가지 않아요</p>
+    <p class="t-sub">공통 이력과 공고 직무의 이력을 합쳐 매일 지원 가능 여부를 판단해요</p>
     <h1 class="t-display">직무별 이력</h1>
   </div>
   <section class="card">

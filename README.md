@@ -76,8 +76,13 @@ python -m jobfeed.main --dry-run --no-llm              # collect + filter only
 python -m jobfeed.main --dry-run --sources catch       # one source
 ```
 
+Stage 4 reads 공통 + the file for the track Haiku chose (전략기획·VC·PM·개발·디자인), so every
+judgment is made against the right role's notes. Each judgment records which files it used (`profile_used`).
+
 Secrets (all optional; each stage is skipped without its own): `ANTHROPIC_API_KEY` (stages 3-4),
-`FEED_PROFILE` (stage 4: your profile as plain text; or put it in `private/feed_profile.md`),
+`FEED_CAREER` (stage 4: JSON of 공통 + per-role career notes; the dashboard's 이력 tab pushes it with
+`gh secret set` about 20s after you stop typing, so you never set it by hand), `FEED_PROFILE` (older
+single-profile fallback; or `private/feed_profile.md`),
 `MAIL_ADDRESS` + `MAIL_APP_PASSWORD` (digest email). Workflow: `.github/workflows/daily-feed.yml`.
 
 ## Dashboard (dashboard/)

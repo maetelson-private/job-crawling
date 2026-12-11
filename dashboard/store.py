@@ -105,7 +105,10 @@ def set_status(key: str, **kw) -> dict:
 
 # ---------- career notes: one markdown file per role, private/career/ (gitignored) ----------
 
-CAREER_FILES = [("전체", "_all_projects.md")] + [(r, f"{r}.md") for r in ROLES]
+# 공통 = short profile every judgment gets; one file per role on top of it; 전체 자료 = raw source notes.
+# The daily judge reads 공통 + the file of the role Haiku put the posting in (jobfeed/main.py).
+CAREER_FILES = [("공통", "공통.md")] + [(r, f"{r}.md") for r in ROLES] + [("전체 자료", "_all_projects.md")]
+JUDGE_FILES = [r for r, _ in CAREER_FILES if r != "전체 자료"]
 
 
 def career_dir() -> Path:
@@ -137,3 +140,63 @@ def save_career(role: str, text: str) -> dict:
     tmp.write_text(text, encoding="utf-8", newline="")
     tmp.replace(f)
     return next(c for c in career() if c["role"] == role)
+
+
+# ---------- push 공통 + role files to the FEED_CAREER secret so the daily run judges with them ----------
+# Uses the gh CLI that is signed in on this PC. Secrets never land in the public repo.
+import json as _json
+import subprocess
+import threading
+
+SYNC = {"state": "idle", "at": "", "error": ""}
+_sync_timer: threading.Timer | None = None
+_sync_lock = threading.Lock()
+
+
+def career_bundle() -> dict:
+    return {c["role"]: c["text"] for c in career() if c["role"] in JUDGE_FILES and c["text"].strip()}
+
+
+def _repo() -> str:
+    try:
+        url = subprocess.run(["git", "-C", str(ROOT), "remote", "get-url", "origin"], capture_output=True, text=True, timeout=10).stdout.strip()
+        tail = url.split("github.com")[-1].lstrip(":/").removesuffix(".git")
+        if tail.count("/") == 1:
+            return tail
+    except Exception:
+        pass
+    return "maetelson-private/job-crawling"
+
+
+def sync_career() -> dict:
+    with _sync_lock:
+        body = _json.dumps(career_bundle(), ensure_ascii=False)
+        if len(body.encode("utf-8")) > 47_000:
+            SYNC.update(state="error", error="공통+직무 파일이 너무 길어요 (48KB 제한)")
+            return SYNC
+        SYNC.update(state="syncing", error="")
+        try:
+            r = subprocess.run(["gh", "secret", "set", "FEED_CAREER", "--repo", _repo()],
+                               input=body, capture_output=True, text=True, encoding="utf-8", timeout=60)
+            if r.returncode:
+                raise RuntimeError((r.stderr or r.stdout).strip()[:200] or f"gh exit {r.returncode}")
+            SYNC.update(state="ok", at=dt.datetime.now().strftime("%H:%M"), error="")
+        except FileNotFoundError:
+            SYNC.update(state="error", error="gh CLI가 없어요")
+        except Exception as e:
+            SYNC.update(state="error", error=str(e)[:200])
+        return SYNC
+
+
+def schedule_sync(delay: float = 20.0) -> None:
+    """Autosave fires every second while typing: push once things have been quiet for `delay` seconds."""
+    global _sync_timer
+    if os.environ.get("CAREER_SYNC") == "0":   # tests and machines that should not touch the secret
+        SYNC.update(state="off", error="")
+        return
+    if _sync_timer:
+        _sync_timer.cancel()
+    SYNC.update(state="pending")
+    _sync_timer = threading.Timer(delay, sync_career)
+    _sync_timer.daemon = True
+    _sync_timer.start()

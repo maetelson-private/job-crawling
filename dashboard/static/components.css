@@ -220,3 +220,10 @@ input, textarea { caret-color: var(--action); }
 .tabs:not(.tabs-sm) .tab { height: calc(var(--control-h) - 6px); }   /* segmented control = 48, same row as the search field */
 .chip { height: var(--control-h-sm); }
 .chip.sm { height: 28px; }
+
+/* top GNB: text-only menu, the current page in bold ink (not a segmented control) */
+.gnb { display: flex; align-items: center; gap: var(--s-5); margin-left: var(--s-4); }
+.gnb .tab { height: 40px; padding: 0; border-radius: 0; background: none; box-shadow: none; font: var(--t-body); font-weight: 500; color: var(--grey-500); }
+.gnb .tab[aria-selected="true"] { background: none; box-shadow: none; color: var(--text-strong); font-weight: 700; }
+.gnb .tab:not([aria-selected="true"]):hover { color: var(--grey-800); }
+@media (max-width: 560px) { .gnb { gap: var(--s-4); margin-left: var(--s-2); } }
