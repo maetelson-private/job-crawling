@@ -78,6 +78,11 @@ def migrate() -> None:
         if "apply_url" not in cols:   # databases made before apply_url
             c.execute("ALTER TABLE jobs ADD COLUMN apply_url TEXT")
         c.execute("UPDATE jobs SET status='prep' WHERE status='saved'")   # 관심 is gone: O goes straight to 지원 중
+        # the 준비 방식 rule can change between versions: recompute it for every row
+        rows = c.execute("SELECT key, apply_mode, " + ", ".join(NEEDS) + " FROM jobs").fetchall()
+        for r in rows:
+            needs = dict(zip(NEEDS, r[2:]))
+            c.execute("UPDATE jobs SET prep_mode=? WHERE key=?", (prep_mode(needs, r[1] or ""), r[0]))
     c.close()
 
 
@@ -123,7 +128,10 @@ def prep_mode(needs: dict, apply_mode: str) -> str:
     확인 필요 when any of the four is unknown, else 자동 (PRD R1 F1-4)."""
     if needs.get("need_essay") == "필수" or apply_mode == "site":
         return "직접"
-    if any(needs.get(k) == "모름" for k in NEEDS):
+    # an email posting that doesn't mention an essay wants the mail body as the cover note,
+    # so 지원서 모름 doesn't block 자동 there
+    unknown = [k for k in NEEDS if needs.get(k) == "모름" and not (k == "need_essay" and apply_mode == "email")]
+    if unknown:
         return "확인 필요"
     return "자동"
 

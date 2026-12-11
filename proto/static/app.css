@@ -93,3 +93,13 @@
 .need-kv dt .mine { margin-left: 6px; }
 .need-kv .chips { flex-wrap: wrap; gap: 6px; }
 .sheet-body dl.kv { margin: 0; }
+
+/* 원클릭 지원 */
+button.badge.oneclick { border: 0; cursor: pointer; font: inherit; font-size: inherit; }
+button.badge.oneclick:hover { background: var(--blue-100); }
+.modal-wrap { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: var(--s-4); background: rgba(0, 12, 30, .4); opacity: 0; transition: opacity 160ms ease; }
+.modal-wrap.open { opacity: 1; }
+.modal { width: min(440px, 100%); background: var(--surface); border-radius: var(--r-xl); padding: var(--s-6); box-shadow: var(--shadow-3); }
+.modal .kv { margin: 0; }
+.modal-foot { display: flex; gap: var(--s-2); margin-top: var(--s-6); }
+.modal-foot .btn { flex: 1 1 0; }

@@ -37,7 +37,46 @@ function dday(j) {
 }
 // 원클릭 지원: 메일로 받는 공고이고 제출물이 다 정해져 있어서 (준비 방식 자동) 내가 Gmail 임시보관함에 바로 넣을 수 있는 것
 const oneClick = (j) => j.apply_mode === "email" && j.prep_mode === "자동";
-const oneClickBadge = (j) => (oneClick(j) ? `<span class="badge badge-green">원클릭 지원</span>` : "");
+const oneClickBadge = (j) => (oneClick(j) ? `<button type="button" class="badge badge-green oneclick" data-oneclick="${esc(j.key)}">원클릭 지원</button>` : "");
+
+// 원클릭 지원 확인 팝업: 무엇이 어디로 들어가는지 보여 주고, 확인하면 초안 저장됨으로 옮겨요 (프로토타입: Gmail은 안 건드려요)
+async function confirmOneClick(key) {
+  const j = await api(`/api/jobs/${enc(key)}`);
+  const files = [
+    j.need_resume_ko !== "불필요" && "국문 이력서",
+    j.need_resume_en !== "불필요" && "영문 이력서",
+    j.need_portfolio !== "불필요" && `${j.track} 포트폴리오`,
+  ].filter(Boolean);
+  const box = document.createElement("div");
+  box.className = "modal-wrap";
+  box.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="oc-t">
+      <h2 class="t-title" id="oc-t">원클릭 지원</h2>
+      <p class="t-body" style="margin:var(--s-2) 0 var(--s-4)">지금 문서함의 이력서와 지원서를 기반으로 메일 초안을 만들어 Gmail 임시보관함에 넣을까요? 보내지는 않아요.</p>
+      <dl class="kv">
+        <dt>공고</dt><dd>${esc(j.company)} · ${esc(j.title)}</dd>
+        <dt>받는 곳</dt><dd>${(j.apply_to || []).length ? esc(j.apply_to.join(", ")) : '<span class="t-weak">공고에 없음</span>'}</dd>
+        <dt>제목</dt><dd>${j.subject_format ? esc(j.subject_format) : '<span class="t-weak">공고 형식이 없어 기본 형식으로</span>'}</dd>
+        <dt>붙는 파일</dt><dd>${files.length ? esc(files.join(", ")) : '<span class="t-weak">없음</span>'}</dd>
+      </dl>
+      <div class="modal-foot"><button class="btn btn-grey" data-oc="no">취소</button><button class="btn btn-primary" data-oc="yes">임시보관함에 넣기</button></div>
+    </div>`;
+  document.body.append(box);
+  requestAnimationFrame(() => box.classList.add("open"));
+  const close = () => { box.classList.remove("open"); setTimeout(() => box.remove(), 200); document.removeEventListener("keydown", esc_); };
+  const esc_ = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  document.addEventListener("keydown", esc_, true);
+  box.onclick = async (e) => {
+    if (e.target === box || e.target.closest('[data-oc="no"]')) return close();
+    if (!e.target.closest('[data-oc="yes"]')) return;
+    if ([null, "rec"].includes(j.status)) await act(key, "apply", { note: "원클릭 지원" });
+    await act(key, "drafted", { note: "원클릭 지원 (프로토타입)" });
+    close();
+    toast("임시보관함에 넣었어요. 프로토타입이라 실제 메일은 만들지 않아요");
+    if ($("#sheet").classList.contains("open") && $("#sheet").dataset.key === key) await showJob(key);
+    render();
+  };
+  setTimeout(() => $('[data-oc="yes"]', box).focus(), 50);
+}
 // one badge per row: where the user is with it, else 원클릭 지원 when it applies
 function rowBadge(j) {
   if (["prep", "draft", "sent", "result", "pass", "expired"].includes(j.status)) return `<span class="badge badge-grey">${esc(j.result || j.status_label)}</span>`;
@@ -59,6 +98,7 @@ function bindList(root) {
   root.addEventListener("click", async (e) => {
     const r = e.target.closest("[data-key]"); if (!r) return;
     if (e.target.closest("select")) return;
+    if (e.target.closest("[data-oneclick]")) return confirmOneClick(r.dataset.key);
     const ox = e.target.closest("[data-ox]");
     if (ox) {
       await act(r.dataset.key, ox.dataset.ox);
@@ -420,7 +460,7 @@ async function showJob(key) {
       <div class="main" style="flex:1;min-width:0"><p class="t-sub" style="margin:0">${esc(j.company)}</p><h2 class="t-title">${esc(j.title)}</h2></div>
       <button class="icon-btn" data-close aria-label="닫기">${CLOSE}</button></div>
     <div class="sheet-body stack">
-      ${oneClick(j) ? `<div class="row">${oneClickBadge(j)}</div>` : ""}
+      ${oneClick(j) && [null, "rec", "prep"].includes(j.status) ? `<div class="row">${oneClickBadge(j)}</div>` : ""}
       <div class="track-pick"><span class="t-sub">판정 이력 · 공통 +</span><div class="chips">${S.meta.roles.map((r) => `<button type="button" class="chip sm" data-track="${r}" aria-pressed="${r === j.track}">${r}</button>`).join("")}</div></div>
       ${(j.reasons || []).length ? `<div class="callout callout-grey"><b>잘 맞는 이유</b><ul>${list(j.reasons)}</ul></div>` : ""}
       ${(j.blockers || []).length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(j.blockers)}</ul></div>` : ""}
@@ -447,7 +487,7 @@ async function showJob(key) {
     <div class="sheet-foot" id="foot"></div>`;
   foot(j);
   sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
-  sheet.onclick = null;   // the 문서함 sheets set their own click handler on #sheet
+  sheet.onclick = (e) => { const b = e.target.closest("[data-oneclick]"); if (b) confirmOneClick(b.dataset.oneclick); };   // replaces the 문서함 sheets' handler
   $("[data-close]", sheet).onclick = closeSheet;
   S.draft = { key, track: null, need: {} };
   const pick = (c, group) => $$(group, sheet).forEach((x) => x.setAttribute("aria-pressed", x === c));
