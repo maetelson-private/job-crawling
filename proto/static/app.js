@@ -41,12 +41,17 @@ const oneClickBadge = (j) => (oneClick(j) ? `<button type="button" class="badge 
 
 // 원클릭 지원 확인 팝업: 무엇이 어디로 들어가는지 보여 주고, 확인하면 초안 저장됨으로 옮겨요 (프로토타입: Gmail은 안 건드려요)
 async function confirmOneClick(key) {
-  const j = await api(`/api/jobs/${enc(key)}`);
+  const [j, lib] = await Promise.all([api(`/api/jobs/${enc(key)}`), api("/api/library")]);
+  const hasRes = (lang) => lib.resumes.some((r) => (r.lang === "en" ? "en" : "ko") === lang);
+  const hasPf = lib.portfolio.some((x) => x.common || (x.roles || []).includes(j.track));
+  // [이름, 필수인지, 문서함에 있는지]
   const files = [
-    j.need_resume_ko !== "불필요" && "국문 이력서",
-    j.need_resume_en !== "불필요" && "영문 이력서",
-    j.need_portfolio !== "불필요" && `${j.track} 포트폴리오`,
+    j.need_resume_ko !== "불필요" && ["국문 이력서", j.need_resume_ko === "필수", hasRes("ko")],
+    j.need_resume_en !== "불필요" && ["영문 이력서", j.need_resume_en === "필수", hasRes("en")],
+    j.need_portfolio !== "불필요" && [`${j.track} 포트폴리오`, j.need_portfolio === "필수", hasPf],
   ].filter(Boolean);
+  const missing = files.filter(([, req, has]) => req && !has).map(([n]) => n);
+  const fileLine = files.map(([n, req, has]) => (has ? esc(n) : `<span class="t-weak">${esc(n)} (문서함에 없음${req ? "" : ", 빼고 보냄"})</span>`)).join(", ");
   const box = document.createElement("div");
   box.className = "modal-wrap";
   box.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="oc-t">
@@ -55,10 +60,11 @@ async function confirmOneClick(key) {
       <dl class="kv">
         <dt>공고</dt><dd>${esc(j.company)} · ${esc(j.title)}</dd>
         <dt>받는 곳</dt><dd>${(j.apply_to || []).length ? esc(j.apply_to.join(", ")) : '<span class="t-weak">공고에 없음</span>'}</dd>
-        <dt>제목</dt><dd>${j.subject_format ? esc(j.subject_format) : '<span class="t-weak">공고 형식이 없어 기본 형식으로</span>'}</dd>
-        <dt>붙는 파일</dt><dd>${files.length ? esc(files.join(", ")) : '<span class="t-weak">없음</span>'}</dd>
+        <dt>제목 형식</dt><dd>${j.subject_format ? esc(j.subject_format) : '<span class="t-weak">공고 형식이 없어 기본 형식으로</span>'}</dd>
+        <dt>붙는 파일</dt><dd>${files.length ? fileLine : '<span class="t-weak">없음</span>'}</dd>
       </dl>
-      <div class="modal-foot"><button class="btn btn-grey" data-oc="no">취소</button><button class="btn btn-primary" data-oc="yes">임시보관함에 넣기</button></div>
+      ${missing.length ? `<div class="callout callout-grey" style="margin-top:var(--s-4)">필수 파일이 문서함에 없어요: ${esc(missing.join(", "))}. 문서함에 올리면 넣을 수 있어요.</div>` : ""}
+      <div class="modal-foot"><button class="btn btn-grey" data-oc="no">취소</button><button class="btn btn-primary" data-oc="yes" ${missing.length ? "disabled" : ""}>임시보관함에 넣기</button></div>
     </div>`;
   document.body.append(box);
   requestAnimationFrame(() => box.classList.add("open"));
@@ -67,7 +73,7 @@ async function confirmOneClick(key) {
   document.addEventListener("keydown", esc_, true);
   box.onclick = async (e) => {
     if (e.target === box || e.target.closest('[data-oc="no"]')) return close();
-    if (!e.target.closest('[data-oc="yes"]')) return;
+    if (!e.target.closest('[data-oc="yes"]') || missing.length) return;
     if ([null, "rec"].includes(j.status)) await act(key, "apply", { note: "원클릭 지원" });
     await act(key, "drafted", { note: "원클릭 지원 (프로토타입)" });
     close();
