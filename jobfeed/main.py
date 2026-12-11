@@ -162,6 +162,15 @@ def main() -> None:
         {"date": date, "status": status, "dropped": dropped, "stats": stats,
          "new": [j.to_dict() for j in sorted(new, key=rank)],
          "active": len(kept)}, ensure_ascii=False, indent=1), encoding="utf-8")
+    # every posting still open, with model results carried from earlier runs, for the dashboard
+    active = []
+    for j in sorted(kept, key=rank):
+        d = j.to_dict()
+        if not j.llm and j.key in seen:
+            d["llm"] = seen[j.key].get("llm", {})
+        d["first_seen"] = seen.get(j.key, {}).get("first_seen", date)
+        active.append(d)
+    (FEED / "active.json").write_text(json.dumps({"date": date, "jobs": active}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"collected {len(jobs)} | kept {len(kept)} | new {len(new)} | {status} | {dropped} | {stats}")
 
     if a.dry_run:

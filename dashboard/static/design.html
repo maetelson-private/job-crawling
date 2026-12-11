@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>디자인 시스템 · 공고함</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="app.css">
+<style>
+  .ds h2 { margin: 40px 0 12px; }
+  .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .sw div { border-radius: 12px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow-1); }
+  .sw i { display: block; height: 56px; }
+  .sw span { display: block; padding: 8px 10px; font: var(--t-micro); color: var(--text-sub); }
+  .spec { display: grid; grid-template-columns: 160px 1fr; gap: 14px 24px; align-items: baseline; }
+  .spec code { font: var(--t-caption); color: var(--text-weak); }
+  .demo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .box { background: var(--blue-100); height: 16px; }
+  .rad { width: 64px; height: 64px; background: var(--blue-50); box-shadow: inset 0 0 0 2px var(--blue-200); display: grid; place-items: center; font: var(--t-micro); color: var(--blue-700); }
+  .principles li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main class="page ds">
+  <p class="t-sub">공고함 디자인 시스템 v1</p>
+  <h1 class="t-display">한 가지 파랑, 넉넉한 여백, 굵은 제목</h1>
+  <div class="card" style="margin-top:20px">
+    <ul class="principles">
+      <li><b>한 화면에 강조는 하나.</b> 파란 채움 버튼은 화면마다 한 개만 써요.</li>
+      <li><b>회색 위에 흰 카드.</b> 배경은 grey-100, 내용은 radius 20의 흰 카드에 담아요. 테두리 대신 여백으로 나눠요.</li>
+      <li><b>말은 짧고 다정하게.</b> “~해요”체로 결과부터 말해요. 버튼은 동사로 끝나요 (저장, 만들기, 열기).</li>
+      <li><b>상태는 약한 색 배지로.</b> 초록 지원 가능, 주황 확인 필요, 빨강 미달·마감 임박, 파랑 메일 지원.</li>
+      <li><b>누르면 작아져요.</b> 버튼은 눌릴 때 97%로 줄어들고, 시트는 220ms로 미끄러져요.</li>
+    </ul>
+    <p class="t-weak" style="margin:12px 0 0">토스 앱의 느낌(파랑 #3182F6 계열, 쿨 그레이, 큰 라운드, 굵은 제목)을 참고해 새로 만든 토큰이에요. 토스의 서체·아이콘·로고 같은 자산은 쓰지 않고, 글꼴은 Pretendard(OFL)를 써요.</p>
+  </div>
+
+  <h2 class="t-title">색</h2>
+  <div class="sw" id="sw"></div>
+
+  <h2 class="t-title">글자</h2>
+  <div class="card spec">
+    <code>display 28/700</code><span class="t-display">오늘 새 공고 12건이 있어요</span>
+    <code>title 22/700</code><span class="t-title">메일 초안</span>
+    <code>heading 17/700</code><span class="t-heading">포트폴리오 조각</span>
+    <code>body 15/400</code><span class="t-body">공고를 읽고 초안을 쓰는 중이에요</span>
+    <code>body-strong 15/600</code><span style="font:var(--t-body-strong)">2027 신입사원 공개채용</span>
+    <code>caption 13/400</code><span class="t-sub">삼성전자 · D-3 · 자소설</span>
+    <code>micro 11/600</code><span style="font:var(--t-micro)">NEW</span>
+  </div>
+
+  <h2 class="t-title">간격과 라운드</h2>
+  <div class="card stack">
+    <div class="demo"><span class="t-weak">4px 그리드</span>
+      <div class="box" style="width:4px"></div><div class="box" style="width:8px"></div><div class="box" style="width:12px"></div><div class="box" style="width:16px"></div><div class="box" style="width:20px"></div><div class="box" style="width:24px"></div><div class="box" style="width:32px"></div><div class="box" style="width:40px"></div></div>
+    <div class="demo"><div class="rad" style="border-radius:8px">8</div><div class="rad" style="border-radius:12px">12</div><div class="rad" style="border-radius:16px">16</div><div class="rad" style="border-radius:20px">20</div><div class="rad" style="border-radius:999px">pill</div></div>
+  </div>
+
+  <h2 class="t-title">버튼</h2>
+  <div class="card stack">
+    <div class="demo"><button class="btn btn-primary">임시보관함에 저장</button><button class="btn btn-weak">공고 열기</button><button class="btn btn-grey">관심</button><button class="btn btn-danger">삭제</button><button class="btn btn-primary" disabled>비활성</button></div>
+    <div class="demo"><button class="btn btn-primary btn-sm">작게</button><button class="btn btn-weak btn-sm">PDF 만들기</button><button class="btn btn-grey btn-sm">보기</button></div>
+  </div>
+
+  <h2 class="t-title">배지 · 칩 · 탭 · 토글</h2>
+  <div class="card stack">
+    <div class="demo"><span class="badge badge-green">지원 가능</span><span class="badge badge-orange">확인 필요</span><span class="badge badge-red">D-2</span><span class="badge badge-blue">메일 지원</span><span class="badge badge-grey">NEW</span></div>
+    <div class="chips"><button class="chip" aria-pressed="true">전체<span class="n">87</span></button><button class="chip" aria-pressed="false">지원 가능<span class="n">12</span></button><button class="chip" aria-pressed="false">메일 지원<span class="n">5</span></button></div>
+    <div class="demo"><div class="tabs"><button class="tab" aria-selected="true">전체</button><button class="tab" aria-selected="false">전략기획</button><button class="tab" aria-selected="false">VC</button><button class="tab" aria-selected="false">PM</button><button class="tab" aria-selected="false">개발</button></div>
+      <button class="toggle" role="switch" aria-checked="true"></button><button class="toggle" role="switch" aria-checked="false"></button></div>
+  </div>
+
+  <h2 class="t-title">입력</h2>
+  <div class="card stack">
+    <label class="field"><span>제목</span><input class="input" value="[RA] 손하늘_이화여대_컴퓨터공학"></label>
+    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="input" placeholder="회사나 공고 이름"></label>
+    <label class="drop">PDF를 끌어다 놓거나 눌러서 고르세요</label>
+  </div>
+
+  <h2 class="t-title">리스트 · 숫자 · 안내</h2>
+  <div class="stats"><div class="stat"><span class="t-sub">진행 중 공고</span><b>87</b></div><div class="stat"><span class="t-sub">지원 가능</span><b>12</b></div><div class="stat"><span class="t-sub">메일로 지원</span><b>5</b></div><div class="stat"><span class="t-sub">3일 안에 마감</span><b>3</b></div></div>
+  <div class="card card-flush" style="margin-top:12px">
+    <div class="list-row"><div class="avatar" style="background:var(--blue-50);color:var(--blue-600)">K</div><div class="main"><div class="title">RA(인턴) 모집 공고 (AI Agent 구축)</div><div class="meta">Kearney Korea<i class="dot"></i><span class="badge badge-red">D-3</span><i class="dot"></i>인사이트베이 <span class="badge badge-green">지원 가능</span> <span class="badge badge-blue">메일 지원</span></div></div><div class="score">92</div></div>
+    <div class="list-row"><div class="avatar" style="background:var(--green-50);color:var(--green-700)">하</div><div class="main"><div class="title">2027년 신입사원 공개채용</div><div class="meta">하나손해보험<i class="dot"></i><span>D-12</span><i class="dot"></i>자소설 <span class="badge badge-orange">확인 필요</span></div></div><div class="score">64</div></div>
+  </div>
+  <div class="stack" style="margin-top:12px">
+    <div class="callout callout-blue"><b>잘 맞는 이유</b><ul><li>필수 요건인 Claude Code CLI 개발 경험이 있어요</li></ul></div>
+    <div class="callout callout-red"><b>걸리는 점</b><ul><li>확인 필요: LLM API 직접 사용 경험</li></ul></div>
+  </div>
+</main>
+<script>
+  const ramps = { grey: [50,100,200,300,400,500,600,700,800,900], blue: [50,100,200,400,500,600,700], green: [50,500,700], red: [50,500,700], orange: [50,500,700] };
+  const css = getComputedStyle(document.documentElement);
+  document.getElementById("sw").innerHTML = Object.entries(ramps).flatMap(([n, steps]) => steps.map((s) => {
+    const v = css.getPropertyValue(`--${n}-${s}`).trim();
+    return `<div><i style="background:${v}"></i><span>${n}-${s}<br>${v}</span></div>`;
+  })).join("");
+</script>
+</body>
+</html>

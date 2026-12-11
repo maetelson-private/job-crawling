@@ -22,7 +22,7 @@ def client() -> anthropic.Anthropic:
 # ---------- stage 3: classify (Haiku) ----------
 
 RoleFamily = Literal["전략/기획", "사업개발", "컨설팅", "마케팅", "데이터/AI", "개발", "PM/서비스기획",
-                     "재무/회계", "인사/총무", "영업", "디자인", "연구/기술", "생산/품질", "기타"]
+                     "투자/VC", "재무/회계", "인사/총무", "영업", "디자인", "연구/기술", "생산/품질", "기타"]
 
 
 class Classified(BaseModel):
@@ -81,6 +81,12 @@ class Judgment(BaseModel):
     deadline: str = Field(description="Deadline as the posting states it (YYYY-MM-DD HH:MM, 채용시 마감, etc.), or ''")
     work_period: str = Field(description="Work period / start date as stated, or ''")
     how_to_apply: str = Field(description="One Korean line: where/how to apply and any required format (subject, filename, language)")
+    apply_by_email: bool = Field(description="True if the posting says to apply by sending an email")
+    apply_to: list[str] = Field(description="Application email addresses exactly as written in the posting; empty if none")
+    subject_format: str = Field(description="Required email subject format as written, or ''")
+    filename_format: str = Field(description="Required attachment filename format as written, or ''")
+    resume_language: Literal["en", "ko", "any"] = Field(description="Resume language the posting asks for")
+    wants_portfolio: bool = Field(description="True if the posting asks for or welcomes a portfolio / work sample")
 
 
 JUDGE_SYSTEM = """You screen one job posting for one candidate. Use only facts in the profile and the posting.
