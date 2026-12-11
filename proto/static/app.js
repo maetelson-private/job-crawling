@@ -398,7 +398,21 @@ async function viewSettings() {
 }
 
 // ---------- 공고 시트 ----------
+// 공고 시트의 직무·제출물 칩: 누르면 화면에서만 바뀌고, 시트를 닫거나 다른 동작을 할 때 한 번에 저장해요.
+S.draft = null;
+async function flushDraft(beacon = false) {
+  const d = S.draft; S.draft = null;
+  if (!d || (!d.track && !Object.keys(d.need).length)) return false;
+  const send = (url, body) => beacon
+    ? fetch(url, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    : api(url, { json: body });
+  if (d.track) await send(`/api/jobs/${enc(d.key)}/track`, { track: d.track });
+  for (const [field, value] of Object.entries(d.need)) await send(`/api/jobs/${enc(d.key)}/need`, { field, value });
+  return true;
+}
+window.addEventListener("pagehide", () => flushDraft(true));
 async function showJob(key) {
+  await flushDraft();
   const [j, ev] = await Promise.all([api(`/api/jobs/${enc(key)}`), api(`/api/jobs/${enc(key)}/events`)]);
   const list = (xs) => xs.map((x) => `<li>${esc(x)}</li>`).join("");
   const no = `<span class="t-weak">공고에 없음</span>`;
@@ -421,7 +435,7 @@ async function showJob(key) {
         <dt>근무 기간</dt><dd>${j.work_period ? esc(j.work_period) : no}</dd>
       </dl>
       <h3>제출물</h3>
-      <dl class="kv need-kv">${Object.entries(NEED).map(([k, [l]]) => `<dt>${l}${(j.need_user || []).includes(k) ? `<em class="mine">내가 정함</em>` : ""}</dt>
+      <dl class="kv need-kv">${Object.entries(NEED).map(([k, [l]]) => `<dt>${l}</dt>
         <dd><div class="chips">${S.meta.need_values.map((v) => `<button type="button" class="chip sm" data-need="${k}" data-v="${v}" aria-pressed="${j[k] === v}">${v}</button>`).join("")}</div></dd>`).join("")}</dl>
       <p class="t-weak" style="margin:0">준비 방식 <b style="color:var(--text-strong)">${esc(j.prep_mode)}</b> · 지원서 필수나 사이트 지원이면 직접, 모름이 있으면 확인 필요, 나머지는 자동</p>
       <h3>제출 형식</h3>
@@ -440,13 +454,15 @@ async function showJob(key) {
   sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
   sheet.onclick = null;   // the 문서함 sheets set their own click handler on #sheet
   $("[data-close]", sheet).onclick = closeSheet;
-  $$("[data-track]", sheet).forEach((c) => (c.onclick = async () => {
-    if (c.dataset.track === j.track) return;
-    await api(`/api/jobs/${enc(key)}/track`, { json: { track: c.dataset.track } }); toast(`판정 이력을 공통 + ${c.dataset.track}로 바꿨어요`); showJob(key); render();
+  S.draft = { key, track: null, need: {} };
+  const pick = (c, group) => $$(group, sheet).forEach((x) => x.setAttribute("aria-pressed", x === c));
+  $$("[data-track]", sheet).forEach((c) => (c.onclick = () => {
+    pick(c, "[data-track]");
+    S.draft.track = c.dataset.track === j.track ? null : c.dataset.track;
   }));
-  $$("[data-need]", sheet).forEach((c) => (c.onclick = async () => {
-    if (c.getAttribute("aria-pressed") === "true") return;
-    await api(`/api/jobs/${enc(key)}/need`, { json: { field: c.dataset.need, value: c.dataset.v } }); toast("제출물을 바꿨어요. 다음 판정도 이 값을 지켜요"); showJob(key); render();
+  $$("[data-need]", sheet).forEach((c) => (c.onclick = () => {
+    pick(c, `[data-need="${c.dataset.need}"]`);
+    if (c.dataset.v === j[c.dataset.need]) delete S.draft.need[c.dataset.need]; else S.draft.need[c.dataset.need] = c.dataset.v;
   }));
 }
 
@@ -479,7 +495,10 @@ async function runPrepare(j) {
   toast("초안 저장됨으로 옮겼어요");
   await showJob(j.key); $("#run").innerHTML = done; render();
 }
-function closeSheet() { const s = $("#sheet"); s.classList.remove("open", "sheet-wide"); s.setAttribute("aria-hidden", "true"); $("#scrim").classList.remove("open"); }
+function closeSheet() {
+  const s = $("#sheet"); s.classList.remove("open", "sheet-wide"); s.setAttribute("aria-hidden", "true"); $("#scrim").classList.remove("open");
+  flushDraft().then((saved) => { if (saved) { toast("저장했어요"); render(); } });
+}
 
 // ---------- routing ----------
 function stickFilters() {
