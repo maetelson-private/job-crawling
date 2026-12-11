@@ -1,5 +1,5 @@
 import { showJob } from "./sheet.js";
-import { $, $$, NEED, S, act, api, enc, esc, toast } from "../lib/core.js";
+import { $, $$, NEED, S, act, api, enc, esc, toast, can } from "../lib/core.js";
 import { render } from "../main.js";
 
 // ---------- shared pieces (same markup as the dashboard) ----------
@@ -19,7 +19,7 @@ export function dday(j) {
   return j.days_left <= 3 ? `<span class="urgent">D-${j.days_left === 0 ? "DAY" : j.days_left}</span>` : `<span>D-${j.days_left}</span>`;
 }
 // 원클릭 지원: 메일로 받는 공고이고 제출물이 다 정해져 있어서 (준비 방식 자동) 내가 Gmail 임시보관함에 바로 넣을 수 있는 것
-export const oneClick = (j) => j.apply_mode === "email" && j.prep_mode === "자동";
+export const oneClick = (j) => !!j.one_click;   // decided by the server (rules.one_click)
 export const oneClickBadge = (j) => (oneClick(j) ? `<button type="button" class="badge badge-green oneclick" data-oneclick="${esc(j.key)}">원클릭 지원</button>` : "");
 
 // 원클릭 지원 확인 팝업: 무엇이 어디로 들어가는지 보여 주고, 확인하면 초안 저장됨으로 옮겨요 (프로토타입: Gmail은 안 건드려요)
@@ -57,7 +57,7 @@ export async function confirmOneClick(key) {
   box.onclick = async (e) => {
     if (e.target === box || e.target.closest('[data-oc="no"]')) return close();
     if (!e.target.closest('[data-oc="yes"]') || missing.length) return;
-    if ([null, "rec"].includes(j.status)) await act(key, "apply", { note: "원클릭 지원" });
+    if (can(j, "apply")) await act(key, "apply", { note: "원클릭 지원" });
     await act(key, "drafted", { note: "원클릭 지원 (프로토타입)" });
     close();
     toast("임시보관함에 넣었어요. 프로토타입이라 실제 메일은 만들지 않아요");
@@ -68,12 +68,12 @@ export async function confirmOneClick(key) {
 }
 // one badge per row: where the user is with it, else 원클릭 지원 when it applies
 export function rowBadge(j) {
-  if (["prep", "draft", "sent", "result", "pass", "expired"].includes(j.status)) return `<span class="badge badge-grey">${esc(j.result || j.status_label)}</span>`;
+  if (!can(j, "apply")) return `<span class="badge badge-grey">${esc(j.result || j.status_label)}</span>`;
   return oneClickBadge(j);
 }
 export const needs = (j) => `<span class="needs" title="필수 제출물">${Object.entries(NEED).map(([k, [l, s]]) => `<i class="${j[k] === "필수" ? "on" : j[k] === "모름" ? "unk" : ""}" title="${l}: ${esc(j[k])}">${s}</i>`).join("")}</span>`;
 export function row(j, opt = {}) {
-  const pick = [null, "rec"].includes(j.status);
+  const pick = can(j, "apply");
   return `<div class="list-row${j.verdict === "안 맞음" ? " dim" : ""}" data-key="${esc(j.key)}" tabindex="0"><div class="row-in">
     ${avatar(j.company, j.logo)}
     <div class="main"><div class="title">${esc(j.title)}</div>

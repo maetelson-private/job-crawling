@@ -22,7 +22,8 @@ MOVES = {
     "result":  ({"sent", "result"}, "result"),
     # one step back from each column: 지원 중 → 추천, 초안 → 지원 중, 제출 → 초안, 결과 → 제출
     "back":    ({"prep", "draft", "sent", "result"}, None),
-    "pass":    (set(LABEL) - {"pass", None}, "pass"),
+    # 패스 from anywhere before 마감 (a 마감 posting is already out of the way)
+    "pass":    ({None, "rec", "saved", "prep", "draft", "sent", "result"}, "pass"),
 }
 BACK = {"prep": "rec", "draft": "prep", "sent": "draft", "result": "sent"}
 

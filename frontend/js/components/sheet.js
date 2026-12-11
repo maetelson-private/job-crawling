@@ -1,5 +1,5 @@
 import { CLOSE, avatar, confirmOneClick, oneClick, oneClickBadge, row } from "./common.js";
-import { $, $$, NEED, S, act, api, enc, esc, toast } from "../lib/core.js";
+import { $, $$, NEED, S, act, api, enc, esc, toast, can } from "../lib/core.js";
 import { render } from "../main.js";
 
 // ---------- 공고 시트 ----------
@@ -28,7 +28,7 @@ export async function showJob(key) {
       <div class="main" style="flex:1;min-width:0"><p class="t-sub" style="margin:0">${esc(j.company)}</p><h2 class="t-title">${esc(j.title)}</h2></div>
       <button class="icon-btn" data-close aria-label="닫기">${CLOSE}</button></div>
     <div class="sheet-body stack">
-      ${oneClick(j) && [null, "rec", "prep"].includes(j.status) ? `<div class="row">${oneClickBadge(j)}</div>` : ""}
+      ${oneClick(j) && (can(j, "apply") || can(j, "drafted")) ? `<div class="row">${oneClickBadge(j)}</div>` : ""}
       <div class="track-pick"><span class="t-sub">판정 이력 · 공통 +</span><div class="chips">${S.meta.roles.map((r) => `<button type="button" class="chip sm" data-track="${r}" aria-pressed="${r === j.track}">${r}</button>`).join("")}</div></div>
       ${(j.reasons || []).length ? `<div class="callout callout-grey"><b>잘 맞는 이유</b><ul>${list(j.reasons)}</ul></div>` : ""}
       ${(j.blockers || []).length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(j.blockers)}</ul></div>` : ""}
@@ -73,21 +73,18 @@ export function foot(j) {
   const f = $("#foot"), st = j.status;
   const refresh = async (msg) => { if (msg) toast(msg); await showJob(j.key); render(); };
   const b = (label, cls, fn) => { const x = document.createElement("button"); x.className = "btn " + cls; x.innerHTML = label; x.onclick = fn; f.appendChild(x); return x; };
-  if (st === "pass") b("되살리기", "btn-grey", async () => { await act(j.key, "unpass"); refresh("되살렸어요"); });
-  else if (st !== "expired") b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 목록 아래에서 되살릴 수 있어요"); });
+  if (can(j, "unpass")) b("되살리기", "btn-grey", async () => { await act(j.key, "unpass"); refresh("되살렸어요"); });
+  if (can(j, "pass")) b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 목록 아래에서 되살릴 수 있어요"); });
   const BACK = { prep: ["지원 취소", "추천으로 되돌렸어요"], draft: ["초안 취소", "지원 중으로 되돌렸어요"], sent: ["제출 취소", "초안 저장됨으로 되돌렸어요"], result: ["결과 취소", "제출로 되돌렸어요"] };
-  if (BACK[st]) b(BACK[st][0], "btn-grey", async () => { await act(j.key, "back"); refresh(BACK[st][1]); });
-  if ([null, "rec"].includes(st)) b("지원하기", "btn-primary", async () => { await act(j.key, "apply", { note: "지원하기" }); refresh("지원 중으로 옮겼어요"); });
-  if (st === "prep") {
-    if (j.prep_mode === "자동") b("자동 준비 실행", "btn-primary", () => runPrepare(j));
-    else b("제출했어요", "btn-primary", async () => { await act(j.key, "sent"); refresh("제출로 옮겼어요"); });
-  }
-  if (st === "draft") b("제출했어요", "btn-primary", async () => { await act(j.key, "sent"); refresh("제출로 옮겼어요"); });
+  if (can(j, "back")) b(BACK[st][0], "btn-grey", async () => { await act(j.key, "back"); refresh(BACK[st][1]); });
+  if (can(j, "apply")) b("지원하기", "btn-primary", async () => { await act(j.key, "apply", { note: "지원하기" }); refresh("지원 중으로 옮겼어요"); });
+  if (can(j, "drafted") && j.prep_mode === "자동") b("자동 준비 실행", "btn-primary", () => runPrepare(j));
+  else if (can(j, "sent")) b("제출했어요", "btn-primary", async () => { await act(j.key, "sent"); refresh("제출로 옮겼어요"); });
 }
 
 export async function runPrepare(j) {
   // prototype: shows the five steps of 준비 실행 without writing a mail or touching Gmail
-  if (j.status !== "prep") j = await act(j.key, "apply", { note: "지원하기" });
+  if (can(j, "apply")) j = await act(j.key, "apply", { note: "지원하기" });
   const langs = [j.need_resume_ko !== "불필요" && "국문", j.need_resume_en !== "불필요" && "영문"].filter(Boolean).join("·") || "없음";
   const steps = ["자격 요건 다시 확인", "메일 본문 작성 (Sonnet)", `이력서 붙이기 (${langs})`, j.need_portfolio === "불필요" ? "포트폴리오 필요 없음" : `${j.track} 포트폴리오 붙이기`, "Gmail 임시보관함에 저장 (보내지 않음)"];
   const html = `<div class="callout callout-grey"><b>준비 실행</b><ul class="steps-v" style="margin-top:8px">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul><p class="t-weak" style="margin:8px 0 0">프로토타입이라 흐름만 보여 줘요. 메일과 초안은 만들지 않아요.</p></div>`;

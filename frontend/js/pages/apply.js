@@ -1,6 +1,6 @@
 import { dday, hero } from "../components/common.js";
 import { runPrepare, showJob } from "../components/sheet.js";
-import { $, $$, S, act, api, esc, toast } from "../lib/core.js";
+import { $, $$, S, act, api, esc, toast, can } from "../lib/core.js";
 import { render } from "../main.js";
 
 // ---------- 지원 ----------
@@ -21,7 +21,7 @@ export async function viewApply() {
       <div class="t-weak">${esc(j.company)}</div>
       <div class="kcard-title">${esc(j.title)}</div>
       <div class="kcard-meta">${dday(j)}${j.fit != null ? `<i class="dot"></i><span>${j.fit}점</span>` : ""}${j.status === "prep" ? `<i class="dot"></i><span>${esc(j.prep_mode)}</span>` : ""}${j.result && j.status === "result" ? `<i class="dot"></i><b>${esc(j.result)}</b>` : ""}</div>
-      <div class="kcard-act"><button class="btn btn-grey btn-sm" data-do="back">${BACK[j.status]}</button>${action(j)}</div></div>`;
+      <div class="kcard-act">${can(j, "back") ? `<button class="btn btn-grey btn-sm" data-do="back">${BACK[j.status]}</button>` : ""}${action(j)}</div></div>`;
   $("#view").innerHTML = hero(`지원 중인 공고 ${jobs.length}건`, "지원")
     + `<div class="kanban">${COLS.map(([st, name, hint, action], i) => {
       const arr = jobs.filter((j) => j.status === st);
