@@ -97,7 +97,8 @@ big_names:
 experienced_only: [경력]
 
 # Title / category words that rule a posting out before any model sees it
-exclude_words: [간호, 간호사, 생산직, 물류센터, 운전, 조리, 캐셔, 경비, 미화, 교육생 모집, 국비지원]
+exclude_words: [간호, 간호사, 생산직, 물류센터, 운전, 조리, 캐셔, 경비, 미화, 교육생 모집, 국비지원,
+                장애인 전형, 장애인 채용, 장애인채용, 장애인 전용, 장애인 특별, 장애인 공개]   # 지원 대상 아님
 
 llm:
   # Stage 3: classify every new posting that passed the rules (cheap, many items)
