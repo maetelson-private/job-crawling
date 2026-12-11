@@ -8,10 +8,49 @@ sources:
   insightbay: true    # 컨설팅·금융 RA (아이컨 하이포)
   kvca: true          # 한국벤처캐피탈협회 채용 게시판: VC 인턴·신입·RA only
 
-# Tiers kept. big = 대기업, public = 공공기관, foreign = 외국계, consulting = insightbay posts, vc = KVCA board
-keep_tiers: [big, public, foreign, consulting, vc]
+# Tiers kept. big = 대기업, unicorn = 유니콘, mid = 중견, foreign = 외국계 (what the user wants),
+# plus consulting = insightbay RA posts and vc = KVCA board, which she asked for by name earlier.
+# Not kept: public (공공기관), small (스타트업·중소).
+keep_tiers: [big, unicorn, mid, foreign, consulting, vc]
+
+# A posting whose source gives no company size (linkareer, some jasoseol rows) passes the rule filter
+# and Haiku labels the company (big / unicorn / mid / foreign / public / small / unknown) in stage 3.
+# Only the kept labels reach the feed. unknown is dropped.
+llm_company_type: true
+
+# Unicorns (substring match). Korean unicorns, past and present, per public reports; edit freely.
+unicorn_names:
+  - 비바리퍼블리카
+  - 당근
+  - 무신사
+  - 야놀자
+  - 컬리
+  - 두나무
+  - 리디
+  - 직방
+  - 버킷플레이스
+  - 오늘의집
+  - 여기어때
+  - 에이블리
+  - 몰로코
+  - 아이지에이웍스
+  - 트릿지
+  - 오아시스
+  - 빗썸
+  - 지피클럽
+  - 쏘카
+  - 크래프톤
+  - 하이퍼커넥트
+  - 뤼이드
+  - 마켓컬리
+  - 리벨리온
+  - 퓨리오사
+  - 업스테이지
+  - 뱅크샐러드
+  - 채널코퍼레이션
 
 # Extra company names (substring match) always treated as big, e.g. for linkareer, which has no size.
+# Includes Big 3 (MBB) and Big 4 so 전략기획 always gets them, whatever the source says about size.
 big_names:
   - 삼성
   - SK
@@ -39,6 +78,7 @@ big_names:
   - 맥킨지
   - McKinsey
   - BCG
+  - 보스턴컨설팅
   - Bain
   - 베인
   - 삼일

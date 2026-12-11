@@ -212,6 +212,11 @@ def main() -> None:
     seen = load_seen()
     new = [j for j in kept if j.key not in seen]
     stats = {} if a.no_llm else run_llm(new, seen)
+    # company type: postings with no size from their source keep only Haiku's kept labels
+    n0 = len(kept)
+    kept = [j for j in kept if filters.company_ok(j, CFG, j.llm if j.key not in seen or j.llm else seen[j.key].get("llm", {}))]
+    dropped["company_type"] = n0 - len(kept)
+    new_all, new = new, [j for j in new if j in kept]
     soon = (now + dt.timedelta(days=3)).strftime("%Y-%m-%d")
     closing = [j for j in kept if j.key in seen and j.deadline and date <= j.deadline <= soon
                and (seen[j.key].get("llm", {}).get("judge") or {}).get("eligible") in ("yes", "unclear")]
@@ -240,7 +245,7 @@ def main() -> None:
 
     if a.dry_run:
         return
-    for j in new:
+    for j in new_all:   # dropped ones too, so Haiku labels each company once
         seen[j.key] = {"first_seen": date, "company": j.company, "title": j.title, "deadline": j.deadline, "llm": j.llm}
     cutoff = (now - dt.timedelta(days=120)).strftime("%Y-%m-%d")
     seen = {k: v for k, v in seen.items() if v.get("first_seen", date) >= cutoff}

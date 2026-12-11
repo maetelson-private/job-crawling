@@ -37,6 +37,12 @@ class Classified(BaseModel):
     entry_level_ok: bool = Field(description="True if a new graduate or student intern could apply")
     relevance: int = Field(description="1-5: how well the role matches the candidate's target roles")
     note: str = Field(description="One short Korean phrase: what the role is")
+    company_type: Literal["big", "unicorn", "mid", "foreign", "public", "small", "unknown"] = Field(
+        description="The hiring company: big = 대기업 or its affiliate (재벌 계열사, 상호출자제한 그룹, 대형 IT 플랫폼), "
+                    "unicorn = Korean startup valued at US$1B+ now or in the past (토스, 당근, 무신사, 야놀자 ...), "
+                    "mid = 중견기업, foreign = 외국계 (Korean office or subsidiary of a foreign company), "
+                    "public = 공공기관·공기업, small = 중소기업 or small startup, unknown = you can't tell. "
+                    "If tier= is given on the line, keep it; label only lines with tier=?")
 
 
 class ClassifiedList(BaseModel):

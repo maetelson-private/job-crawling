@@ -14,6 +14,8 @@ def is_big(name: str, names: list[str]) -> bool:
 def apply(jobs: list[Job], cfg: dict) -> tuple[list[Job], dict]:
     today = dt.datetime.now(KST).strftime("%Y-%m-%d")
     names = list(cfg.get("big_names") or [])
+    unicorns = list(cfg.get("unicorn_names") or [])
+    ask_llm = bool(cfg.get("llm_company_type"))
     # every company a sized source calls big this run counts as big for linkareer too
     learned = {j.company for j in jobs if j.company_tier == "big" and j.company}
     keep_tiers = set(cfg.get("keep_tiers") or [])
@@ -26,7 +28,10 @@ def apply(jobs: list[Job], cfg: dict) -> tuple[list[Job], dict]:
             j.company_tier = "big"
         elif j.company_tier in ("", "mid") and is_big(j.company, names):
             j.company_tier = "big"
-        if j.company_tier not in keep_tiers:
+        if j.company_tier in ("", "startup", "mid") and is_big(j.company, unicorns):
+            j.company_tier = "unicorn"
+        # no size from the source: Haiku labels the company later (main.company_ok)
+        if j.company_tier not in keep_tiers and not (ask_llm and j.company_tier == ""):
             dropped["tier"] += 1
             continue
         if j.career and set(j.career) <= exp_only:
@@ -46,3 +51,14 @@ def apply(jobs: list[Job], cfg: dict) -> tuple[list[Job], dict]:
         seen_titles.add(sig)
         kept.append(j)
     return kept, dropped
+
+
+def company_ok(j: Job, cfg: dict, llm: dict | None = None) -> bool:
+    """After stage 3. A posting with no tier from its source takes Haiku's company_type."""
+    keep = set(cfg.get("keep_tiers") or [])
+    if j.company_tier:
+        return j.company_tier in keep
+    ct = ((llm if llm is not None else j.llm).get("classify") or {}).get("company_type")
+    if ct:
+        j.company_tier = ct
+    return j.company_tier in keep
