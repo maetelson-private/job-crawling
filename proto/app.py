@@ -16,7 +16,7 @@ from . import db
 store.load_env()
 app = FastAPI(title="공고함 프로토타입")
 STATIC = store.ROOT / "proto" / "static"
-FONTS = store.ROOT / "dashboard" / "static" / "fonts"
+DS = store.ROOT / "dashboard" / "static"   # the dashboard's design system (tokens, components, fonts)
 
 
 @app.exception_handler(Exception)
@@ -228,5 +228,5 @@ def file(fid: str):
     return FileResponse(store.file_path(fid), media_type="application/pdf")
 
 
-app.mount("/fonts", StaticFiles(directory=FONTS), name="fonts")
+app.mount("/ds", StaticFiles(directory=DS), name="ds")
 app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")

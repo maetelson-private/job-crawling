@@ -1,304 +1,298 @@
 "use strict";
-// 공고함 프로토타입: 추천 · 지원 · 내 자료 (+ 전체 공고, 설정). Vanilla JS, one file.
+// 공고함 프로토타입: the dashboard's look (tokens/components), the new IA (추천 · 지원 · 이력 · 문서함 · 전체 공고).
 const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const S = { view: "rec", meta: null, open: null, mineFile: "공통", allQ: "", allStatus: "", allTrack: "" };
-const NEED_LABEL = { need_portfolio: "포트폴리오", need_resume_ko: "국문 이력서", need_resume_en: "영문 이력서", need_essay: "지원서·자소서" };
-const NEED_SHORT = { need_portfolio: "포", need_resume_ko: "국", need_resume_en: "영", need_essay: "지" };
+const enc = encodeURIComponent;
+const S = { view: "rec", meta: null, filter: "all", track: "전체", q: "", careerRole: "공통", libRole: "전략기획", allStatus: "all" };
+const NEED = { need_portfolio: ["포트폴리오", "포"], need_resume_ko: ["국문 이력서", "국"], need_resume_en: ["영문 이력서", "영"], need_essay: ["지원서·자소서", "지"] };
 
 async function api(path, opt = {}) {
-  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opt, body: opt.body ? JSON.stringify(opt.body) : undefined });
+  const r = await fetch(path, { method: opt.method || (opt.json ? "POST" : "GET"), headers: { "Content-Type": "application/json" }, body: opt.json ? JSON.stringify(opt.json) : undefined });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || r.statusText);
   return d;
 }
-
-let toastTimer;
-function toast(msg, undo) {
-  const t = $("#toast");
-  t.innerHTML = `<span>${esc(msg)}</span>` + (undo ? `<button>되돌리기</button>` : "");
-  t.hidden = false;
-  if (undo) $("button", t).onclick = async () => { t.hidden = true; await undo(); };
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), 4000);
-}
-
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
 async function act(key, action, extra = {}) {
-  try { return await api(`/api/jobs/${encodeURIComponent(key)}/act`, { method: "POST", body: { action, ...extra } }); }
-  catch (e) { toast(e.message); throw e; }
+  try { return await api(`/api/jobs/${enc(key)}/act`, { json: { action, ...extra } }); } catch (e) { toast(e.message); throw e; }
 }
 
-// ---------- pieces ----------
-function logo(j) {
-  return j.logo ? `<div class="logo" style="background-image:url('${esc(j.logo)}')"></div>` : `<div class="logo">${esc((j.company || "?").slice(0, 1))}</div>`;
+// ---------- shared pieces (same markup as the dashboard) ----------
+function avatar(name, logo) {
+  const ch = esc((name || "?").replace(/^\(주\)|^㈜/, "").trim().charAt(0));
+  const img = logo && /^https:\/\//.test(logo) ? `<img src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
+  return `<div class="avatar"><span>${ch}</span>${img}</div>`;
 }
+document.addEventListener("error", (e) => { if (e.target.matches?.(".avatar img")) e.target.remove(); }, true);
+const HEART = (on) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>`;
+const CLOSE = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+const SEARCH = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
 function dday(j) {
-  if (j.days_left == null) return `<span class="chip">상시</span>`;
-  if (j.days_left < 0) return `<span class="chip">마감</span>`;
-  const cls = j.days_left <= 3 ? "chip soon" : "chip";
-  return `<span class="${cls}">D-${j.days_left === 0 ? "day" : j.days_left}</span>`;
+  if (j.days_left == null) return `<span>상시·채용시</span>`;
+  if (j.days_left < 0) return `<span>마감</span>`;
+  return j.days_left <= 3 ? `<span class="urgent">D-${j.days_left === 0 ? "DAY" : j.days_left}</span>` : `<span>D-${j.days_left}</span>`;
 }
-function needs(j) {
-  return `<div class="needs" title="필수 제출물">` + Object.keys(NEED_SHORT).map((k) =>
-    `<span class="${j[k] === "필수" ? "nreq" : j[k] === "모름" ? "unk" : ""}" title="${NEED_LABEL[k]}: ${esc(j[k])}">${NEED_SHORT[k]}</span>`).join("") + `</div>`;
+function verdictBadge(j) {
+  if (j.verdict === "지원 가능") return `<span class="badge badge-green">지원 가능</span>`;
+  if (j.verdict === "확인 필요") return `<span class="badge badge-yellow">확인 필요</span>`;
+  if (j.verdict === "안 맞음") return `<span class="badge badge-grey">요건 미달</span>`;
+  return "";
 }
-function row(j, opts = {}) {
-  const why = (j.reasons || [])[0] || (j.verdict === "미판정" ? "아직 판정 전이에요" : "");
-  return `<div class="row" data-key="${esc(j.key)}">
-    ${logo(j)}
-    <div class="who"><div class="co">${esc(j.company)} · ${esc(j.track)}${j.is_new && opts.showNew ? ` <span class="chip new">새로</span>` : ""}</div>
-      <div class="ti">${esc(j.title)}</div><div class="why">${esc(why)}</div></div>
-    <div class="meta">${opts.showStatus ? `<span class="chip ${j.status === "rec" ? "blue" : ""}">${esc(j.status_label)}</span>` : ""}${needs(j)}${dday(j)}<span class="fit ${j.fit >= 70 ? "hi" : ""}">${j.fit ?? "–"}</span></div>
-    <div class="acts">${opts.actions ? `
-      <button class="icon heart ${j.status === "saved" ? "on" : ""}" data-act="heart" title="관심">♥</button>
-      <button class="icon" data-act="pass" title="패스">✕</button>` : ""}</div>
-  </div>`;
+// one badge per row: where the user is with it beats what the model thinks
+function rowBadge(j) {
+  if (["prep", "draft", "sent", "result", "pass", "expired"].includes(j.status)) return `<span class="badge badge-grey">${esc(j.result || j.status_label)}</span>`;
+  return verdictBadge(j);
 }
-function bindRows(root, reload) {
-  root.querySelectorAll(".row, .card").forEach((el) => {
-    el.addEventListener("click", async (ev) => {
-      const b = ev.target.closest("[data-act]");
-      const key = el.dataset.key;
-      if (!b) return openDetail(key);
-      ev.stopPropagation();
-      const a = b.dataset.act;
-      if (a === "heart") {
-        await act(key, "heart");
-        toast("관심에 담았어요. 지원 메뉴에서 볼 수 있어요.", async () => { await act(key, "unheart"); reload(); });
-      } else if (a === "pass") {
-        await act(key, "pass");
-        toast("패스했어요. 전체 공고에서 되살릴 수 있어요.", async () => { await act(key, "unpass"); reload(); });
-      }
-      reload();
-    });
+const needs = (j) => `<span class="needs" title="필수 제출물">${Object.entries(NEED).map(([k, [l, s]]) => `<i class="${j[k] === "필수" ? "on" : j[k] === "모름" ? "unk" : ""}" title="${l}: ${esc(j[k])}">${s}</i>`).join("")}</span>`;
+function row(j, opt = {}) {
+  const heart = ["rec", "saved"].includes(j.status);
+  const on = j.status === "saved";
+  return `<div class="list-row${j.verdict === "안 맞음" ? " dim" : ""}" data-key="${esc(j.key)}" tabindex="0"><div class="row-in">
+    ${avatar(j.company, j.logo)}
+    <div class="main"><div class="title">${esc(j.title)}</div>
+      <div class="meta">${esc(j.company)}<i class="dot"></i>${dday(j)}${j.is_new && opt.showNew ? `<i class="dot"></i><span class="new">새로</span>` : ""}</div></div>
+    ${opt.needs !== false ? needs(j) : ""}
+    ${j.fit != null ? `<span class="score${j.fit >= 70 ? " hi" : ""}">${j.fit}</span>` : ""}
+    ${opt.extra ? opt.extra(j) : rowBadge(j)}
+    ${heart && !opt.extra ? `<button class="icon-btn heart" data-heart aria-pressed="${on}" aria-label="${on ? "관심 해제" : "관심 공고에 담기"}">${HEART(on)}</button>` : ""}
+  </div></div>`;
+}
+function bindList(root) {
+  root.addEventListener("click", async (e) => {
+    const r = e.target.closest("[data-key]"); if (!r) return;
+    if (e.target.closest("select")) return;
+    if (e.target.closest("[data-heart]")) {
+      const j = await act(r.dataset.key, e.target.closest("[data-heart]").getAttribute("aria-pressed") === "true" ? "unheart" : "heart");
+      toast(j.status === "saved" ? "관심 공고에 담았어요" : "관심에서 뺐어요");
+      return render();
+    }
+    showJob(r.dataset.key);
   });
+  root.addEventListener("keydown", (e) => { if (e.key === "Enter") { const r = e.target.closest("[data-key]"); if (r) showJob(r.dataset.key); } });
 }
+const hero = (sub, title, side = "") => `<div class="hero row lib-hero"><div><p class="t-sub">${sub}</p><h1 class="t-display">${title}</h1></div><span class="spacer"></span>${side}</div>`;
+const empty = (b, t) => `<div class="empty"><b>${b}</b>${t || ""}</div>`;
+function filterBar(chips, withTracks = true) {
+  return `<div class="filters" id="filters"><div class="chips">${chips.map(([k, l, n]) => `<button class="chip" aria-pressed="${S.filter === k}" data-f="${k}">${l}<span class="n">${n}</span></button>`).join("")}</div>
+    <div class="row filter-row">${withTracks ? `<div class="tabs">${["전체", ...S.meta.roles].map((t) => `<button class="tab" aria-selected="${S.track === t}" data-t="${t}">${t}</button>`).join("")}</div>` : ""}
+      <span class="spacer"></span><label class="search">${SEARCH}<input class="input" id="q" placeholder="회사나 공고 이름" autocomplete="off" value="${esc(S.q)}"></label></div></div>`;
+}
+function bindFilters(redraw) {
+  $$("[data-f]").forEach((b) => (b.onclick = () => { S.filter = b.dataset.f; redraw(); }));
+  $$("[data-t]").forEach((b) => (b.onclick = () => { S.track = b.dataset.t; redraw(); }));
+  const q = $("#q"); q.oninput = () => { S.q = q.value; clearTimeout(S.qt); S.qt = setTimeout(() => redraw(true), 150); };
+}
+const textMatch = (j) => !S.q.trim() || (j.company + " " + j.title).toLowerCase().includes(S.q.trim().toLowerCase());
+const trackMatch = (j) => S.track === "전체" || j.track === S.track;
 
-// ---------- views ----------
+// ---------- 추천 ----------
 async function viewRec() {
   const jobs = await api("/api/jobs?view=rec");
-  const meta = S.meta;
-  const ok = jobs.filter((j) => j.verdict === "지원 가능"), chk = jobs.filter((j) => j.verdict !== "지원 가능");
-  const v = $("#view");
-  if (!jobs.length) {
-    v.innerHTML = `<h1>추천</h1><div class="empty">지금 맞는 공고가 없어요.<br><small>마지막 수집 ${esc(meta.ingested || "-")}</small><br><br><button class="btn ghost" data-go="all">전체 공고 보기</button></div>`;
-    $("[data-go]", v).onclick = () => go("all");
-    return;
-  }
-  v.innerHTML = `<h1>추천</h1><p class="lead">핏이 높은 순서예요. 매일 08:00 수집 때 갱신돼요 · 피드 ${esc(meta.feed_date || "-")}</p>
-    <h2>지원 가능 <span class="n">${ok.length}</span></h2><div class="list">${ok.map((j) => row(j, { actions: true, showNew: true })).join("") || `<div class="empty">없어요</div>`}</div>
-    <h2>확인 필요 <span class="n">${chk.length}</span></h2><div class="list">${chk.map((j) => row(j, { actions: true, showNew: true })).join("") || `<div class="empty">없어요</div>`}</div>`;
-  bindRows(v, render);
+  const F = { all: () => true, yes: (j) => j.verdict === "지원 가능", check: (j) => j.verdict === "확인 필요", new: (j) => j.is_new, soon: (j) => j.days_left != null && j.days_left <= 3 };
+  if (!F[S.filter]) S.filter = "all";
+  const draw = (keepFocus) => {
+    const base = jobs.filter((j) => trackMatch(j) && textMatch(j));
+    const shown = base.filter(F[S.filter]);
+    const n = (k) => base.filter(F[k]).length;
+    $("#view").innerHTML = hero(`${esc(S.meta.feed_date || "-")} 기준 · 핏 순서 · 매일 08:00 갱신`, jobs.length ? `맞는 공고 ${jobs.length}건이 있어요` : "지금 맞는 공고가 없어요")
+      + `<div class="stats">${[["지원 가능", jobs.filter(F.yes).length], ["확인 필요", jobs.filter(F.check).length], ["새로 들어옴", jobs.filter(F.new).length], ["3일 안에 마감", jobs.filter(F.soon).length]].map(([k, v]) => `<div class="stat"><span class="t-sub">${k}</span><b>${v}</b></div>`).join("")}</div>`
+      + filterBar([["all", "전체", base.length], ["yes", "지원 가능", n("yes")], ["check", "확인 필요", n("check")], ["new", "새로", n("new")], ["soon", "마감 임박", n("soon")]])
+      + `<section class="card card-flush" id="list">${shown.map((j) => row(j, { showNew: true })).join("") || empty("조건에 맞는 공고가 없어요", "필터를 바꾸거나 전체 공고를 봐 주세요")}</section>`;
+    bindFilters(draw); bindList($("#list")); stickFilters();
+    if (keepFocus) { const q = $("#q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  };
+  draw();
 }
 
+// ---------- 지원 ----------
 async function viewApply() {
   const jobs = await api("/api/jobs?view=apply");
   const by = (f) => jobs.filter(f);
-  const card = (j) => `<div class="card" data-key="${esc(j.key)}"><div class="co">${esc(j.company)}</div><div class="ti">${esc(j.title)}</div>
-    <div class="foot">${dday(j)}${j.status === "result" ? `<span class="chip dark">${esc(j.result)}</span>` : ""}${j.status === "draft" ? `<span class="chip blue">초안 저장됨</span>` : ""}${needs(j)}</div></div>`;
-  const list = (arr) => arr.map(card).join("") || `<div class="none">없어요</div>`;
+  const resultSel = (j) => `<select class="select result-select" data-result>${["결과 선택", ...S.meta.results].map((r, i) => `<option ${j.result === r ? "selected" : ""} value="${i ? r : ""}">${r}</option>`).join("")}</select>`;
+  const sec = (label, arr, opt) => arr.length ? `<div class="section-label">${label} ${arr.length}</div>${arr.map((j) => row(j, opt)).join("")}` : "";
   const prep = by((j) => j.status === "prep" || j.status === "draft");
-  const v = $("#view");
-  v.innerHTML = `<h1>지원</h1><p class="lead">공고마다 상태는 하나예요. 지금 손댈 건 준비 중 칸에 있어요.</p>
-    <div class="board">
-      <div class="col"><h3>관심 <span class="n">${by((j) => j.status === "saved").length}</span></h3>${list(by((j) => j.status === "saved"))}</div>
-      <div class="col"><h3>준비 중 <span class="n">${prep.length}</span></h3>
-        <h4>자동 준비 완료</h4>${list(prep.filter((j) => j.status === "draft"))}
-        <h4>직접 써야 함</h4>${list(prep.filter((j) => j.status === "prep" && j.prep_mode === "직접"))}
-        <h4>확인 필요</h4>${list(prep.filter((j) => j.status === "prep" && j.prep_mode !== "직접"))}</div>
-      <div class="col"><h3>제출 <span class="n">${by((j) => j.status === "sent").length}</span></h3>${list(by((j) => j.status === "sent"))}</div>
-      <div class="col"><h3>결과 <span class="n">${by((j) => j.status === "result").length}</span></h3>${list(by((j) => j.status === "result"))}</div>
-    </div>`;
-  bindRows(v, render);
+  const card = (title, sub, body) => `<section class="card"><div class="sec-head"><h2 class="t-heading">${title}</h2><p class="t-weak">${sub}</p></div><div class="lib-list">${body}</div></section>`;
+  $("#view").innerHTML = hero("공고마다 상태는 하나예요", "지원")
+    + card(`준비 중 <span class="t-weak">${prep.length}</span>`, "지금 손댈 공고예요",
+      (sec("자동 준비 완료 · 임시보관함 확인 후 보내기", prep.filter((j) => j.status === "draft")) + sec("직접 써야 함", prep.filter((j) => j.status === "prep" && j.prep_mode === "직접"))
+        + sec("확인 필요", prep.filter((j) => j.status === "prep" && j.prep_mode !== "직접")) + sec("준비하기 전", prep.filter((j) => j.status === "prep" && j.prep_mode === "자동"))) || empty("준비 중인 공고가 없어요", "관심 공고에서 준비하기를 눌러요"))
+    + card(`관심 <span class="t-weak">${by((j) => j.status === "saved").length}</span>`, "하트를 누른 공고예요", by((j) => j.status === "saved").map((j) => row(j)).join("") || empty("관심 공고가 없어요", "추천에서 하트를 눌러 담아요"))
+    + card(`제출 · 결과 <span class="t-weak">${by((j) => ["sent", "result"].includes(j.status)).length}</span>`, "보낸 뒤 결과를 골라 두면 기록이 남아요",
+      by((j) => ["sent", "result"].includes(j.status)).map((j) => row(j, { needs: false, extra: resultSel })).join("") || empty("제출한 공고가 없어요"));
+  $$("#view .lib-list").forEach(bindList);
+  $$("[data-result]").forEach((s) => (s.onchange = async () => { if (!s.value) return; await act(s.closest("[data-key]").dataset.key, "result", { result: s.value }); toast("결과를 기록했어요"); render(); }));
 }
 
+// ---------- 전체 공고 ----------
 async function viewAll() {
   const jobs = await api("/api/jobs?view=all");
-  const labels = S.meta.labels;
-  const q = S.allQ.trim().toLowerCase();
-  const shown = jobs.filter((j) => (!q || (j.company + " " + j.title).toLowerCase().includes(q))
-    && (!S.allStatus || (j.status || "none") === S.allStatus) && (!S.allTrack || j.track === S.allTrack));
-  const v = $("#view");
-  v.innerHTML = `<h1>전체 공고</h1><p class="lead">추천에 오르지 않은 공고까지 모두예요. 패스한 공고도 여기서 되살려요.</p>
-    <div class="filters"><input id="q" placeholder="회사나 직무 이름" value="${esc(S.allQ)}">
-      <select id="fs"><option value="">모든 상태</option>${Object.entries(labels).map(([k, l]) => `<option value="${k}" ${S.allStatus === k ? "selected" : ""}>${esc(l)} (${S.meta.counts[k] || 0})</option>`).join("")}</select>
-      <select id="ft"><option value="">모든 직무</option>${S.meta.roles.map((r) => `<option ${S.allTrack === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
-    <div class="list">${shown.map((j) => row(j, { showStatus: true })).join("") || `<div class="empty">조건에 맞는 공고가 없어요</div>`}</div>`;
-  $("#q").oninput = (e) => { S.allQ = e.target.value; clearTimeout(S.qt); S.qt = setTimeout(async () => { await viewAll(); const i = $("#q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 200); };
-  $("#fs").onchange = (e) => { S.allStatus = e.target.value; viewAll(); };
-  $("#ft").onchange = (e) => { S.allTrack = e.target.value; viewAll(); };
-  bindRows(v, render);
-}
-
-async function viewMine() {
-  const lib = await api("/api/library");
-  const v = $("#view");
-  const careerBtns = lib.career.map((c) => `<button data-file="${esc(c.role)}" class="${S.mineFile === c.role ? "on" : ""}">${esc(c.role)} <small>${c.chars ? c.chars.toLocaleString() + "자" : "비어 있음"}</small></button>`).join("");
-  const res = (lang) => lib.resumes.filter((r) => (r.lang || "ko") === lang);
-  v.innerHTML = `<h1>내 자료</h1><p class="lead">공통 원본 + 직무 = 직무별 결과. 이력은 판정에, 이력서와 포트폴리오는 준비에 쓰여요.</p>
-    <div class="mine-grid">
-      <div>
-        <div class="panel files"><h3>이력</h3>${careerBtns}</div>
-        <div class="panel" style="margin-top:12px"><h3>이력서</h3>
-          <div>국문 ${res("ko").length ? res("ko").map((r) => `<a href="/api/files/${r.file}" target="_blank">${esc(r.name)}</a>`).join(", ") : `<span class="note">아직 없어요</span>`}</div>
-          <div>영문 ${res("en").length ? res("en").map((r) => `<a href="/api/files/${r.file}" target="_blank">${esc(r.name)}</a>`).join(", ") : `<span class="note">아직 없어요</span>`}</div>
-          <p class="note">비어 있는 동안 이력서가 필수인 공고는 '확인 필요'로 남아요.</p></div>
-      </div>
-      <div>
-        <div class="panel"><h3 style="display:flex;justify-content:space-between">${esc(S.mineFile)} 이력 <span class="save-state" id="ss"></span></h3>
-          <textarea class="editor" id="ed" spellcheck="false" placeholder="마크다운으로 써요"></textarea></div>
-        <div class="panel" style="margin-top:12px"><h3>포트폴리오: 조각 → 직무별 완성본</h3>
-          ${lib.portfolio.length ? `<table class="matrix"><tr><th>조각 (순서대로)</th>${lib.roles.map((r) => `<th>${r}</th>`).join("")}</tr>
-            ${lib.portfolio.map((p) => `<tr><td><a href="/api/files/${p.file}" target="_blank">${esc(p.title)}</a></td>${lib.roles.map((r) => `<td>${p.common ? `<span class="dot c" title="공통"></span>` : (p.roles || []).includes(r) ? `<span class="dot"></span>` : ""}</td>`).join("")}</tr>`).join("")}
-            <tr><td><b>완성본 장수</b></td>${lib.roles.map((r) => `<td><b>${lib.built[r].length}</b></td>`).join("")}</tr></table>
-            <p class="note"><span class="dot c"></span> 공통 조각은 모든 완성본에, <span class="dot"></span> 직무 조각은 그 직무 완성본에만 들어가요.</p>`
-            : `<p class="note">아직 올린 조각이 없어요.</p>`}
-        </div>
-      </div>
-    </div>`;
-  v.querySelectorAll("[data-file]").forEach((b) => (b.onclick = () => { S.mineFile = b.dataset.file; viewMine(); }));
-  const c = await api(`/api/career/${encodeURIComponent(S.mineFile)}`);
-  const ed = $("#ed"), ss = $("#ss");
-  ed.value = c.text;
-  ss.textContent = c.updated ? `저장됨 ${c.updated}` : "";
-  let t;
-  ed.oninput = () => {
-    ss.textContent = "입력 중…";
-    clearTimeout(t);
-    t = setTimeout(async () => {
-      try { const r = await api(`/api/career/${encodeURIComponent(S.mineFile)}`, { method: "PUT", body: { text: ed.value } }); ss.textContent = `저장됨 ${r.updated}`; }
-      catch (e) { ss.textContent = "저장 실패: " + e.message; }
-    }, 800);
+  const groups = { all: [() => true, "전체"], rec: [(j) => j.status === "rec", "추천"], none: [(j) => !j.status, "추천 안 됨"], mine: [(j) => ["saved", "prep", "draft", "sent", "result"].includes(j.status), "지원 중"], pass: [(j) => j.status === "pass", "패스"], expired: [(j) => j.status === "expired", "마감"] };
+  if (!groups[S.filter]) S.filter = "all";
+  const draw = (keepFocus) => {
+    const base = jobs.filter((j) => trackMatch(j) && textMatch(j));
+    $("#view").innerHTML = hero("추천에 오르지 않은 공고, 패스·마감한 공고까지 모두", `전체 공고 ${jobs.length}건`)
+      + filterBar(Object.entries(groups).map(([k, [f, l]]) => [k, l, base.filter(f).length]))
+      + `<section class="card card-flush" id="list">${base.filter(groups[S.filter][0]).map((j) => row(j)).join("") || empty("조건에 맞는 공고가 없어요")}</section>`;
+    bindFilters(draw); bindList($("#list")); stickFilters();
+    if (keepFocus) { const q = $("#q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   };
+  draw();
 }
 
+// ---------- 이력 (판정에 쓰는 메모) ----------
+async function viewCareer() {
+  const lib = await api("/api/library");
+  const c = await api(`/api/career/${enc(S.careerRole)}`);
+  $("#view").innerHTML = hero("공통 이력과 공고 직무의 이력을 합쳐 매일 지원 가능 여부를 판단해요", "직무별 이력")
+    + `<section class="card"><div class="row career-bar"><div class="tabs">${lib.career.map((x) => `<button class="tab" aria-selected="${x.role === S.careerRole}" data-role="${esc(x.role)}">${esc(x.role)}</button>`).join("")}</div>
+      <span class="spacer"></span><span class="t-weak" id="ss">${c.updated ? "저장됨 " + esc(c.updated) : ""}</span></div>
+      <textarea class="textarea career-text" id="ed" spellcheck="false">${esc(c.text)}</textarea>
+      <p class="t-weak" style="margin:var(--s-3) 0 0">${esc(c.file)} · 입력을 멈추면 자동 저장돼요. 프로토타입은 원문 편집만 있어요(편집기는 :8765 이력 탭).</p></section>`;
+  $$("[data-role]").forEach((b) => (b.onclick = () => { S.careerRole = b.dataset.role; viewCareer(); }));
+  const ed = $("#ed"); let t;
+  ed.oninput = () => { $("#ss").textContent = "입력 중…"; clearTimeout(t); t = setTimeout(async () => {
+    try { const r = await api(`/api/career/${enc(S.careerRole)}`, { method: "PUT", json: { text: ed.value } }); $("#ss").textContent = "저장됨 " + r.updated; }
+    catch (e) { $("#ss").textContent = "저장 실패: " + e.message; } }, 800); };
+}
+
+// ---------- 문서함 (메일에 붙는 파일) ----------
+async function viewLibrary() {
+  const lib = await api("/api/library");
+  const fileRow = (title, badge, file) => `<div class="list-row"><div class="pdf-ic">PDF</div><div class="main"><div class="title">${esc(title)}</div><div class="meta"><span class="badge badge-grey">${badge}</span></div></div><a class="btn btn-grey btn-sm" href="/api/files/${esc(file)}" target="_blank">열기</a></div>`;
+  const resumes = lib.resumes.map((r) => fileRow(r.name, r.lang === "en" ? "영문" : "국문", r.file)).join("");
+  const pieces = lib.portfolio.filter((p) => p.common || (p.roles || []).includes(S.libRole));
+  $("#view").innerHTML = hero("지원 메일에 붙는 파일", "문서함")
+    + `<section class="card"><div class="sec-head"><h2 class="t-heading">이력서</h2><p class="t-weak">공고 제출물의 국문·영문 칸에 맞춰 하나씩 붙어요</p></div>
+      <div class="lib-list">${resumes || empty("아직 올린 이력서가 없어요", "비어 있는 동안 이력서가 필수인 공고는 확인 필요로 남아요")}</div></section>
+    <section class="card"><div class="sec-head"><h2 class="t-heading">직무별 포트폴리오</h2><p class="t-weak">공통 조각 다음에 직무 조각이 붙어 PDF 하나가 돼요</p></div>
+      <div class="tabs" id="role-tabs">${lib.roles.map((r) => `<button class="tab" aria-selected="${r === S.libRole}" data-lr="${r}">${r}<span class="n">${lib.built[r].length}</span></button>`).join("")}</div>
+      <div class="lib-list">${pieces.map((p) => fileRow(p.title, p.common ? "공통" : S.libRole, p.file)).join("") || empty("이 직무에 들어갈 조각이 없어요")}</div>
+      <p class="t-weak" style="margin:var(--s-3) 0 0">파일 추가와 순서 바꾸기는 지금 대시보드(:8765) 문서함에서 해요. 같은 파일을 써요.</p></section>`;
+  $$("[data-lr]").forEach((b) => (b.onclick = () => { S.libRole = b.dataset.lr; viewLibrary(); }));
+}
+
+// ---------- 설정 ----------
 async function viewSettings() {
   const m = S.meta;
-  $("#view").innerHTML = `<h1>설정</h1><p class="lead">혼자 쓰는 사이트라 계정·로그인은 없어요. 배포하면 Cloudflare Access가 내 이메일 하나만 들여보내요.</p>
-    <div class="panel"><h3>수집</h3>
-      <div class="req"><span class="k">피드 날짜</span><span>${esc(m.feed_date || "-")}</span><span class="k">가져온 시각</span><span>${esc(m.ingested || "-")}</span></div>
-      <p class="note">프로토타입은 PC에 있는 피드(feed/active.enc.json)를 SQLite로 옮겨 써요. 매일 수집이 새 피드를 올리면 git pull 뒤 아래 버튼을 눌러요.</p>
-      <button class="btn ghost" id="ing">피드 다시 가져오기</button> <span class="note" id="ingr"></span></div>
-    <div class="panel" style="margin-top:12px"><h3>직무 트랙</h3><div>${m.roles.map((r) => `<span class="chip">${r}</span>`).join(" ")}</div><p class="note">켜고 끄기는 다음 단계(P2)예요.</p></div>`;
+  $("#view").innerHTML = hero("혼자 쓰는 사이트라 계정·로그인은 없어요", "설정")
+    + `<section class="card"><div class="sec-head"><h2 class="t-heading">수집</h2><p class="t-weak">PC의 피드(feed/active.enc.json)를 SQLite(private/proto.db)로 옮겨 써요</p></div>
+      <dl class="kv"><dt>피드 날짜</dt><dd>${esc(m.feed_date || "-")}</dd><dt>가져온 시각</dt><dd>${esc(m.ingested || "-")}</dd></dl>
+      <div class="row sec-foot"><button class="btn btn-grey btn-sm" id="ing">피드 다시 가져오기</button><span class="t-weak" id="ingr"></span></div></section>
+    <section class="card"><div class="sec-head"><h2 class="t-heading">직무 트랙</h2><p class="t-weak">판정에 쓰는 직무 목록이에요. 켜고 끄기는 다음 단계예요</p></div>
+      <div class="chips">${m.roles.map((r) => `<span class="chip" aria-pressed="false" style="display:inline-flex;align-items:center">${r}</span>`).join("")}</div></section>
+    <section class="card"><div class="sec-head"><h2 class="t-heading">접근 보호</h2><p class="t-weak">배포하면 Cloudflare Access가 내 이메일 하나만 들여보내요. 로컬 프로토타입은 이 PC에서만 열려요</p></div></section>`;
   $("#ing").onclick = async () => {
     const r = await api("/api/ingest", { method: "POST" });
-    $("#ingr").textContent = r.feed_locked ? "피드가 잠겨 있어요 (.env의 DASHBOARD_PASSWORD 확인)" : `새 공고 ${r.added}개, 갱신 ${r.updated}개`;
+    $("#ingr").textContent = r.feed_locked ? "피드가 잠겨 있어요 (.env의 DASHBOARD_PASSWORD)" : `새 공고 ${r.added}개, 갱신 ${r.updated}개`;
     S.meta = await api("/api/meta");
   };
 }
 
-// ---------- detail ----------
-async function openDetail(key) {
-  S.open = key;
-  const [j, ev] = await Promise.all([api(`/api/jobs/${encodeURIComponent(key)}`), api(`/api/jobs/${encodeURIComponent(key)}/events`)]);
-  const reqLine = (label, val) => `<span class="k">${label}</span><span>${val}</span>`;
-  const blockers = j.blockers || [];
-  const fmt = (v) => (v ? esc(v) : `<span class="no">공고에 없음</span>`);
-  const need = (k) => `<div class="need ${j[k] === "필수" ? "req-v" : ""}"><div class="k">${NEED_LABEL[k]}</div>
-      <select data-need="${k}">${S.meta.need_values.map((v) => `<option ${j[k] === v ? "selected" : ""}>${v}</option>`).join("")}</select>
-      ${(j.need_user || []).includes(k) ? `<div class="mine">내가 정함</div>` : ""}</div>`;
-  $("#detail").innerHTML = `
-    <div class="d-head">${logo(j)}<div><div class="co">${esc(j.company)} · ${esc(j.track)}</div><h1>${esc(j.title)}</h1></div>
-      <button class="icon close" id="x" title="닫기">✕</button></div>
-    <div class="d-sum"><span class="chip ${["rec", "saved"].includes(j.status) ? "blue" : "dark"}">${esc(j.status_label)}${j.result ? " · " + esc(j.result) : ""}</span>${dday(j)}
-      ${j.deadline ? `<span class="chip">마감 ${esc(j.deadline)}</span>` : ""}<a class="chip" href="${esc(j.url)}" target="_blank" rel="noopener">원문 열기 ↗</a></div>
-
-    <div class="sec"><h3>판정과 근거</h3>
-      ${j.judged ? `<div class="verdict"><span class="big">${j.fit}</span><b>${esc(j.verdict)}</b></div>
-        <ul class="reasons">${(j.reasons || []).map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : `<p class="note">아직 판정 전이에요. 매일 수집 때 판정돼요.</p>`}</div>
-
-    <div class="sec"><h3>요건 체크</h3>
-      <div class="req">${reqLine("근무 기간", j.work_period ? esc(j.work_period) : `<span class="no">공고에 없음</span>`)}${reqLine("경력 조건", esc(j.career || "-"))}</div>
-      ${blockers.length ? `<ul class="reasons blockers">${blockers.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : j.judged ? `<p class="note">걸리는 요건이 없어요.</p>` : ""}</div>
-
-    <div class="sec"><h3>판정에 쓴 이력 <select class="inline" id="trk">${S.meta.roles.map((r) => `<option ${j.track === r ? "selected" : ""}>${r}</option>`).join("")}</select></h3>
-      <p style="margin:0">공통 + ${esc(j.track)} <button class="btn text sm" id="tocareer">내 자료에서 보기 →</button></p></div>
-
-    <div class="sec"><h3>제출물</h3>
-      <div class="need-grid">${Object.keys(NEED_LABEL).map(need).join("")}</div>
-      <div class="mode">준비 방식 <b>${esc(j.prep_mode)}</b> <span class="note">· 지원서 필수나 사이트 지원이면 직접, 모름이 있으면 확인 필요, 나머지는 자동</span></div></div>
-
-    <div class="sec"><h3>제출 형식</h3>
-      <div class="fmt">${reqLine("지원 방법", j.apply_mode === "email" ? "메일" : j.apply_mode === "site" ? "사이트" : `<span class="no">모름</span>`)}
-        ${reqLine("받는 주소", (j.apply_to || []).length ? esc(j.apply_to.join(", ")) : `<span class="no">공고에 없음</span>`)}
-        ${reqLine("메일 제목", fmt(j.subject_format))}${reqLine("파일명", fmt(j.filename_format))}${reqLine("안내", fmt(j.how_to_apply))}</div></div>
-
-    <div class="sec"><h3>다음 행동</h3><div class="next" id="next"></div><div id="run"></div></div>
-
-    <div class="sec"><h3>상태 기록</h3><ul class="events">${ev.map((e) => `<li>${esc(e.at)} · ${esc(e.from_label ?? "")} → <b>${esc(e.to_label)}</b>${e.note ? " · " + esc(e.note) : ""}</li>`).join("")}</ul></div>`;
-  renderNext(j);
-  $("#x").onclick = closeDetail;
-  $("#tocareer").onclick = () => { S.mineFile = j.track; closeDetail(); go("mine"); };
-  $("#trk").onchange = async (e) => { await api(`/api/jobs/${encodeURIComponent(key)}/track`, { method: "POST", body: { track: e.target.value } }); openDetail(key); };
-  $("#detail").querySelectorAll("[data-need]").forEach((s) => (s.onchange = async () => {
-    await api(`/api/jobs/${encodeURIComponent(key)}/need`, { method: "POST", body: { field: s.dataset.need, value: s.value } });
-    openDetail(key); render();
-  }));
-  $("#drawer").hidden = false;
-  $("#scrim").hidden = false;
+// ---------- 공고 시트 ----------
+async function showJob(key) {
+  const [j, ev] = await Promise.all([api(`/api/jobs/${enc(key)}`), api(`/api/jobs/${enc(key)}/events`)]);
+  const list = (xs) => xs.map((x) => `<li>${esc(x)}</li>`).join("");
+  const no = `<span class="t-weak">공고에 없음</span>`;
+  const sheet = $("#sheet");
+  sheet.dataset.key = key;
+  sheet.innerHTML = `
+    <div class="sheet-head">${avatar(j.company, j.logo)}
+      <div class="main" style="flex:1;min-width:0"><p class="t-sub" style="margin:0">${esc(j.company)}</p><h2 class="t-title">${esc(j.title)}</h2></div>
+      <button class="icon-btn" data-close aria-label="닫기">${CLOSE}</button></div>
+    <div class="sheet-body stack">
+      <div class="row" style="flex-wrap:wrap">${verdictBadge(j)}<span class="badge badge-grey">${esc(j.status_label)}${j.result ? " · " + esc(j.result) : ""}</span><span class="badge badge-grey">${esc(j.track)}</span>${j.apply_mode === "email" ? '<span class="badge badge-grey">메일 지원</span>' : ""}</div>
+      ${(j.reasons || []).length ? `<div class="callout callout-grey"><b>잘 맞는 이유</b><ul>${list(j.reasons)}</ul></div>` : ""}
+      ${(j.blockers || []).length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(j.blockers)}</ul></div>` : ""}
+      ${!j.judged ? `<p class="t-weak">아직 모델이 공고 본문을 읽지 않았어요. 다음 수집 때 판정돼요.</p>` : ""}
+      <dl class="kv">
+        <dt>적합도</dt><dd>${j.fit ?? "-"}${j.fit != null ? " / 100" : ""}</dd>
+        <dt>마감</dt><dd>${esc(j.deadline || "채용시 마감")}</dd>
+        <dt>근무 기간</dt><dd>${j.work_period ? esc(j.work_period) : no}</dd>
+        <dt>판정 이력</dt><dd>공통 + <select class="select" data-track style="width:auto;display:inline-block">${S.meta.roles.map((r) => `<option ${r === j.track ? "selected" : ""}>${r}</option>`).join("")}</select></dd>
+      </dl>
+      <h3>제출물</h3>
+      <div class="need-grid">${Object.entries(NEED).map(([k, [l]]) => `<label class="field"><span>${l}${(j.need_user || []).includes(k) ? `<em class="mine">내가 정함</em>` : ""}</span>
+        <select class="select" data-need="${k}">${S.meta.need_values.map((v) => `<option ${j[k] === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>`).join("")}</div>
+      <p class="t-weak" style="margin:0">준비 방식 <b style="color:var(--text-strong)">${esc(j.prep_mode)}</b> · 지원서 필수나 사이트 지원이면 직접, 모름이 있으면 확인 필요, 나머지는 자동</p>
+      <h3>제출 형식</h3>
+      <dl class="kv">
+        <dt>지원 방법</dt><dd>${j.how_to_apply ? esc(j.how_to_apply) : no}</dd>
+        <dt>받는 곳</dt><dd>${(j.apply_to || []).length ? esc(j.apply_to.join(", ")) : no}</dd>
+        <dt>제목 형식</dt><dd>${j.subject_format ? esc(j.subject_format) : no}</dd>
+        <dt>파일명</dt><dd>${j.filename_format ? esc(j.filename_format) : no}</dd>
+      </dl>
+      <div id="run"></div>
+      <h3>상태 기록</h3>
+      <ul class="events">${ev.map((e) => `<li>${esc(e.at)} · ${esc(e.from_label ?? "")} → <b>${esc(e.to_label)}</b>${e.note ? " · " + esc(e.note) : ""}</li>`).join("")}</ul>
+    </div>
+    <div class="sheet-foot" id="foot"></div>`;
+  foot(j);
+  sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
+  $("[data-close]", sheet).onclick = closeSheet;
+  $("[data-track]", sheet).onchange = async (e) => { await api(`/api/jobs/${enc(key)}/track`, { json: { track: e.target.value } }); showJob(key); };
+  $$("[data-need]", sheet).forEach((s) => (s.onchange = async () => { await api(`/api/jobs/${enc(key)}/need`, { json: { field: s.dataset.need, value: s.value } }); toast("제출물을 바꿨어요. 다음 판정도 이 값을 지켜요"); showJob(key); render(); }));
 }
 
-function renderNext(j) {
-  const n = $("#next");
-  const refresh = async () => { await openDetail(j.key); render(); };
-  const btn = (label, cls, fn) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = label; b.onclick = fn; n.appendChild(b); };
-  const st = j.status;
-  if (["rec", "saved", null, "expired"].includes(st) && st !== "expired") {
-    if (j.prep_mode === "자동") btn("준비하기", "", () => runPrepare(j));
-    else if (j.prep_mode === "직접") btn("사이트에서 지원", "", async () => { window.open(j.url, "_blank", "noopener"); if (st) { await act(j.key, "prepare", { note: "사이트에서 지원" }); } refresh(); });
-    else btn("원문 열고 제출물 확인", "", () => window.open(j.url, "_blank", "noopener"));
-    if (st === "rec") btn("♥ 관심", "ghost", async () => { await act(j.key, "heart"); refresh(); });
-    if (st === "saved") btn("관심 해제", "ghost", async () => { await act(j.key, "unheart"); refresh(); });
+function foot(j) {
+  const f = $("#foot"), st = j.status;
+  const refresh = async (msg) => { if (msg) toast(msg); await showJob(j.key); render(); };
+  const b = (label, cls, fn) => { const x = document.createElement(label.startsWith("http") ? "a" : "button"); x.className = "btn " + cls; x.textContent = label; x.onclick = fn; f.appendChild(x); return x; };
+  const spacer = () => f.insertAdjacentHTML("beforeend", `<span class="spacer"></span>`);
+  if (st === "rec") b("관심", "btn-grey", async () => { await act(j.key, "heart"); refresh("관심 공고에 담았어요"); });
+  if (st === "saved") b("관심 해제", "btn-grey", async () => { await act(j.key, "unheart"); refresh("관심에서 뺐어요"); });
+  if (st === "pass") b("되살리기", "btn-grey", async () => { await act(j.key, "unpass"); refresh("되살렸어요"); });
+  else if (st !== "expired") b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 전체 공고에서 되살릴 수 있어요"); });
+  spacer();
+  const open = document.createElement("a"); open.className = "btn btn-weak"; open.href = j.url; open.target = "_blank"; open.rel = "noopener"; open.textContent = "공고 열기"; f.appendChild(open);
+  if ([null, "rec", "saved"].includes(st)) {
+    if (j.prep_mode === "자동") b("준비하기", "btn-primary", () => runPrepare(j));
+    else if (j.prep_mode === "직접") b("직접 준비하기", "btn-primary", async () => { await act(j.key, "prepare", { note: "직접 써야 함" }); refresh("준비 중으로 옮겼어요"); });
   }
   if (st === "prep") {
-    if (j.prep_mode === "자동") btn("자동 준비 실행", "", () => runPrepare(j));
-    btn("제출했어요", j.prep_mode === "자동" ? "ghost" : "", async () => { await act(j.key, "sent"); toast("제출로 옮겼어요"); refresh(); });
+    if (j.prep_mode === "자동") b("자동 준비 실행", "btn-primary", () => runPrepare(j));
+    else b("제출했어요", "btn-primary", async () => { await act(j.key, "sent"); refresh("제출로 옮겼어요"); });
   }
-  if (st === "draft") btn("제출했어요", "", async () => { await act(j.key, "sent"); toast("제출로 옮겼어요"); refresh(); });
-  if (st === "sent" || st === "result") {
-    const s = document.createElement("select"); s.className = "inline";
-    s.innerHTML = `<option value="">결과 선택</option>` + S.meta.results.map((r) => `<option ${j.result === r ? "selected" : ""}>${r}</option>`).join("");
-    s.onchange = async () => { if (s.value) { await act(j.key, "result", { result: s.value }); refresh(); } };
-    n.appendChild(s);
-    if (st === "sent") btn("제출 취소", "text", async () => { await act(j.key, "unsent"); refresh(); });
-  }
-  if (st === "pass") btn("되살리기", "", async () => { await act(j.key, "unpass"); refresh(); });
-  if (st === "expired") n.insertAdjacentHTML("beforeend", `<span class="note">마감된 공고예요.</span>`);
-  if (st && !["pass", "expired"].includes(st)) btn("패스", "text", async () => { await act(j.key, "pass"); toast("패스했어요", async () => { await act(j.key, "unpass"); refresh(); }); refresh(); });
+  if (st === "draft") b("제출했어요", "btn-primary", async () => { await act(j.key, "sent"); refresh("제출로 옮겼어요"); });
+  if (st === "sent") b("제출 취소", "btn-grey", async () => { await act(j.key, "unsent"); refresh("초안 저장됨으로 되돌렸어요"); });
 }
 
 async function runPrepare(j) {
-  // prototype: shows the five steps of 준비 실행 (F4-2) without writing a mail or touching Gmail
+  // prototype: shows the five steps of 준비 실행 without writing a mail or touching Gmail
   if (j.status !== "prep") j = await act(j.key, "prepare", { note: "준비하기" });
-  const steps = ["자격 요건 다시 확인", "메일 본문 작성 (Sonnet)", "이력서 붙이기 (" + [j.need_resume_ko !== "불필요" && "국문", j.need_resume_en !== "불필요" && "영문"].filter(Boolean).join("·") + ")",
-    j.need_portfolio === "불필요" ? "포트폴리오 필요 없음" : `${j.track} 포트폴리오 완성본 붙이기`, "Gmail 임시보관함에 저장 (보내지 않음)"];
-  const run = $("#run");
-  run.innerHTML = `<ul class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul><p class="note">프로토타입이라 흐름만 보여 줘요. 실제 메일과 초안은 만들지 않아요.</p>`;
-  const lis = run.querySelectorAll("li");
-  for (const li of lis) { await new Promise((r) => setTimeout(r, 350)); li.classList.add("done"); }
+  const langs = [j.need_resume_ko !== "불필요" && "국문", j.need_resume_en !== "불필요" && "영문"].filter(Boolean).join("·") || "없음";
+  const steps = ["자격 요건 다시 확인", "메일 본문 작성 (Sonnet)", `이력서 붙이기 (${langs})`, j.need_portfolio === "불필요" ? "포트폴리오 필요 없음" : `${j.track} 포트폴리오 붙이기`, "Gmail 임시보관함에 저장 (보내지 않음)"];
+  const html = `<div class="callout callout-grey"><b>준비 실행</b><ul class="steps-v" style="margin-top:8px">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul><p class="t-weak" style="margin:8px 0 0">프로토타입이라 흐름만 보여 줘요. 메일과 초안은 만들지 않아요.</p></div>`;
+  $("#run").innerHTML = html;
+  for (const li of $$("#run li")) { await new Promise((r) => setTimeout(r, 300)); li.classList.add("done"); }
+  const done = $("#run").innerHTML;
   await act(j.key, "drafted", { note: "자동 준비 (프로토타입)" });
   toast("초안 저장됨으로 옮겼어요");
-  render();
-  const keep = run.innerHTML;
-  await openDetail(j.key);
-  $("#run").innerHTML = keep;
+  await showJob(j.key); $("#run").innerHTML = done; render();
 }
-
-function closeDetail() { S.open = null; $("#drawer").hidden = true; $("#scrim").hidden = true; }
+function closeSheet() { const s = $("#sheet"); s.classList.remove("open"); s.setAttribute("aria-hidden", "true"); $("#scrim").classList.remove("open"); }
 
 // ---------- routing ----------
+function stickFilters() {
+  document.documentElement.style.setProperty("--topbar-h", $("#topbar").offsetHeight + "px");
+  const f = $("#filters"); if (!f) return;
+  const top = $("#topbar").offsetHeight;
+  const on = () => f.classList.toggle("stuck", f.getBoundingClientRect().top <= top + 0.5);
+  window.onscroll = on; on();
+}
+const VIEWS = { rec: viewRec, apply: viewApply, career: viewCareer, library: viewLibrary, all: viewAll, settings: viewSettings };
 async function render() {
   S.meta = await api("/api/meta");
-  document.querySelectorAll(".top nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === S.view));
-  const fn = { rec: viewRec, apply: viewApply, mine: viewMine, all: viewAll, settings: viewSettings }[S.view];
-  if (S.view === "mine" && $("#ed") && document.activeElement === $("#ed")) return; // don't wipe the editor while typing
-  await fn();
+  $$(".gnb .tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === S.view)));
+  if (S.view === "career" && document.activeElement === $("#ed")) return;
+  window.onscroll = null;
+  await VIEWS[S.view]();
 }
-function go(view) { S.view = view; location.hash = view; window.scrollTo(0, 0); render(); }
-
-document.querySelectorAll(".top nav button").forEach((b) => (b.onclick = () => go(b.dataset.view)));
-$("#scrim").onclick = closeDetail;
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
+function go(v) { if (v !== S.view) { S.filter = "all"; S.q = ""; S.track = "전체"; } S.view = v; location.hash = v; window.scrollTo(0, 0); render(); }
+$$("[data-view]").forEach((b) => (b.onclick = () => go(b.dataset.view)));
+$("#scrim").onclick = closeSheet;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 S.view = (location.hash || "#rec").slice(1);
-if (!["rec", "apply", "mine", "all", "settings"].includes(S.view)) S.view = "rec";
-render().catch((e) => ($("#view").innerHTML = `<div class="empty">불러오지 못했어요: ${esc(e.message)}</div>`));
+if (!VIEWS[S.view]) S.view = "rec";
+render().catch((e) => ($("#view").innerHTML = empty("불러오지 못했어요", esc(e.message))));
