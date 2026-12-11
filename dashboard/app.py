@@ -33,7 +33,11 @@ def _feed() -> dict:
     empty = {"date": "", "jobs": []}
     a = json.loads(plain.read_text(encoding="utf-8")) if plain.exists() else empty
     if enc.exists():
-        b = vault.read(enc, empty)
+        try:
+            b = vault.read(enc, empty)
+        except ValueError:  # no or wrong DASHBOARD_PASSWORD in .env: keep showing the local copy
+            a["feed_locked"] = True
+            return a
         if b.get("date", "") >= a.get("date", ""):
             return b
     return a
