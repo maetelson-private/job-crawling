@@ -475,114 +475,75 @@ $("#add-form").addEventListener("submit", async (e) => {
 });
 
 /* ---------------- career notes (PC only) ---------------- */
-const CAR = { files: [], role: "전체", dirty: false, mode: "view" };
-
-/* tiny markdown renderer: escape first, then add a small, known set of tags */
-function mdInline(t) {
-  const codes = [];
-  t = esc(t).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
-  t = t
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
-    .replace(/~~([^~]+)~~/g, "<del>$1</del>")
-    .replace(/\[(확인 필요[^\]]*)\]/g, '<span class="md-flag">$1</span>');
-  return t.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+// Notion-style editor (Milkdown, vendored in static/vendor, built from dashboard/editor).
+// '원문' shows the same markdown as plain text. Files stay markdown on disk.
+const CAR = { files: [], role: "전체", dirty: false, mode: "edit", text: "", ed: null, loading: null };
+function loadEditorLib() {
+  if (window.CareerEditor) return Promise.resolve();
+  return CAR.loading ||= new Promise((ok, fail) => {
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "vendor/editor.css"; document.head.append(css);
+    const js = document.createElement("script"); js.src = "vendor/editor.js"; js.onload = ok; js.onerror = () => fail(new Error("편집기를 불러오지 못했어요"));
+    document.head.append(js);
+  });
 }
-const MD_LIST = /^\s*([-*+]|\d+[.)])\s+/;
-function md(src) {
-  const lines = String(src || "").replace(/\r\n?/g, "\n").split("\n");
-  const out = []; let i = 0;
-  const isSep = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l || "");
-  const isTable = (k) => (lines[k] || "").includes("|") && isSep(lines[k + 1]);
-  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => mdInline(c.trim()));
-  while (i < lines.length) {
-    const l = lines[i]; let m;
-    if (!l.trim()) { i++; continue; }
-    if (/^```/.test(l)) {
-      const buf = []; i++;
-      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
-      i++; out.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`); continue;
-    }
-    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) { out.push(`<h${m[1].length}>${mdInline(m[2])}</h${m[1].length}>`); i++; continue; }
-    if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
-    if (isTable(i)) {
-      const head = cells(l); i += 2; const rows = [];
-      while (i < lines.length && lines[i].includes("|") && lines[i].trim()) rows.push(cells(lines[i++]));
-      out.push(`<div class="md-table"><table><thead><tr>${head.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${
-        rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
-      continue;
-    }
-    if (/^>\s?/.test(l)) {
-      const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ""));
-      out.push(`<blockquote>${md(buf.join("\n"))}</blockquote>`); continue;
-    }
-    if (MD_LIST.test(l)) {          // nested lists by 2-space indentation
-      let html = ""; const stack = [];
-      while (i < lines.length && (MD_LIST.test(lines[i]) || (stack.length && /^\s{2,}\S/.test(lines[i])))) {
-        const li = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
-        if (!li) { html += "<br>" + mdInline(lines[i].trim()); i++; continue; }
-        const depth = Math.min(Math.floor(li[1].replace(/\t/g, "  ").length / 2), stack.length), tag = /\d/.test(li[2]) ? "ol" : "ul";
-        while (stack.length > depth + 1) html += `</li></${stack.pop()}>`;
-        if (stack.length === depth + 1) html += "</li>";
-        else { html += `<${tag}>`; stack.push(tag); }
-        const box = li[3].match(/^\[([ xX])\]\s+(.*)$/);
-        html += box ? `<li class="md-task"><span class="md-box${box[1] !== " " ? " on" : ""}" aria-hidden="true"></span>${mdInline(box[2])}` : `<li>${mdInline(li[3])}`;
-        i++;
-      }
-      while (stack.length) html += `</li></${stack.pop()}>`;
-      out.push(html); continue;
-    }
-    const buf = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|```|>)/.test(lines[i]) && !MD_LIST.test(lines[i]) && !isTable(i)) buf.push(mdInline(lines[i++].trim()));
-    out.push(`<p>${buf.join("<br>")}</p>`);
-  }
-  return out.join("\n");
+async function loadCareer() {
+  if (CAR.dirty && !confirmLeave()) return;
+  const [res] = await Promise.all([api("/api/career"), loadEditorLib().catch((e) => toast(e.message))]);
+  CAR.files = res.files;
+  renderCareer();
+}
+function confirmLeave() { toast("저장하지 않은 내용이 있어요. 먼저 저장해 주세요"); return false; }
+function markDirty(text) { CAR.text = text; CAR.dirty = true; $("#career-save").disabled = false; }
+async function mountEditor() {
+  const host = $("#career-editor");
+  if (CAR.ed) { CAR.ed.destroy(); CAR.ed = null; }
+  host.innerHTML = "";
+  if (!window.CareerEditor) { setCareerMode("raw"); return; }
+  const role = CAR.role;
+  const ed = await window.CareerEditor.create(host, CAR.text, (md) => { if (CAR.ed === ed && md !== CAR.base) markDirty(md); });
+  if (role !== CAR.role || CAR.mode !== "edit") { ed.destroy(); return; }
+  CAR.ed = ed; CAR.base = ed.markdown();   // what the editor would write for the untouched file
 }
 function setCareerMode(mode) {
   CAR.mode = mode;
   document.querySelectorAll("#career-mode [data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === mode)));
-  const edit = mode === "edit";
-  if (!edit) $("#career-view").innerHTML = md($("#career-text").value) || '<p class="t-weak">아직 내용이 없어요. 수정을 눌러 적어 주세요.</p>';
-  $("#career-view").hidden = edit; $("#career-text").hidden = !edit;
-  if (edit) $("#career-text").focus();
+  const raw = mode === "raw";
+  $("#career-editor").hidden = raw; $("#career-text").hidden = !raw;
+  if (raw) { if (CAR.ed) { CAR.ed.destroy(); CAR.ed = null; } $("#career-text").value = CAR.text; $("#career-text").focus(); }
+  else mountEditor();
 }
-async function loadCareer() {
-  if (CAR.dirty && !confirmLeave()) return;
-  CAR.files = (await api("/api/career")).files;
-  renderCareer();
-}
-function confirmLeave() { toast("저장하지 않은 내용이 있어요. 먼저 저장해 주세요"); return false; }
 function renderCareer() {
   $("#career-tabs").innerHTML = CAR.files.map((f) =>
     `<button class="tab" aria-selected="${f.role === CAR.role}" data-role="${esc(f.role)}">${esc(f.role)}</button>`).join("");
   const f = CAR.files.find((x) => x.role === CAR.role) || {};
-  $("#career-text").value = f.text || "";
-  $("#career-text").placeholder = `${CAR.role} 이력을 적어주세요 (마크다운)`;
+  CAR.text = f.text || "";
+  $("#career-text").placeholder = `${CAR.role} 이력을 마크다운으로 적어 주세요`;
   $("#career-meta").textContent = f.updated ? `${f.file} · ${f.updated} 저장` : `${f.file || ""} · 아직 없음`;
   CAR.dirty = false; $("#career-save").disabled = true;
   setCareerMode(CAR.mode);
 }
-$("#career-mode").addEventListener("click", (e) => { const m = e.target.closest("[data-mode]")?.dataset.mode; if (m) setCareerMode(m); });
-$("#career-view").addEventListener("dblclick", (e) => { if (!e.target.closest("a")) setCareerMode("edit"); });
+$("#career-mode").addEventListener("click", (e) => { const m = e.target.closest("[data-mode]")?.dataset.mode; if (m && m !== CAR.mode) setCareerMode(m); });
 $("#career-tabs").addEventListener("click", (e) => {
   const r = e.target.closest("[data-role]")?.dataset.role; if (!r || r === CAR.role) return;
   if (CAR.dirty) return confirmLeave();
   CAR.role = r; renderCareer();
 });
-$("#career-text").addEventListener("input", () => { CAR.dirty = true; $("#career-save").disabled = false; });
+$("#career-text").addEventListener("input", () => markDirty($("#career-text").value));
 $("#career-save").addEventListener("click", async () => {
   const btn = $("#career-save"); btn.disabled = true;
   try {
-    const f = await api(`/api/career/${enc(CAR.role)}`, { method: "PUT", json: { text: $("#career-text").value } });
+    const f = await api(`/api/career/${enc(CAR.role)}`, { method: "PUT", json: { text: CAR.text } });
     CAR.files = CAR.files.map((x) => (x.role === f.role ? f : x));
-    CAR.mode = "view"; renderCareer(); toast("저장했어요");
+    CAR.dirty = false;
+    $("#career-meta").textContent = `${f.file} · ${f.updated} 저장`;
+    if (CAR.mode === "edit" && CAR.ed) CAR.base = CAR.ed.markdown();
+    toast("저장했어요");
   } catch (err) { btn.disabled = false; toast(err.message); }
 });
 document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "s" && !$("#view-career").hidden) { e.preventDefault(); if (CAR.dirty) $("#career-save").click(); }
 });
+window.addEventListener("beforeunload", (e) => { if (CAR.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------------- shell ---------------- */
 $$(".topbar .tab").forEach((t) => t.addEventListener("click", () => {

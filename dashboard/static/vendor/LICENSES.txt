@@ -1,0 +1,1 @@
+editor.js / editor.css: bundle of Milkdown Crepe (MIT, https://github.com/Milkdown/milkdown) and its dependencies (ProseMirror MIT, remark/unified MIT). Built from dashboard/editor.

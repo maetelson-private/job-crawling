@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild entry.js --bundle --minify --format=iife --outfile=../static/vendor/editor.js --loader:.svg=dataurl --legal-comments=none"
+  },
+  "dependencies": {
+    "@milkdown/crepe": "7.25.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
