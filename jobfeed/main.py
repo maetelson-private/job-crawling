@@ -76,6 +76,43 @@ def collect(only: set[str] | None) -> tuple[list[Job], dict]:
     return jobs, status
 
 
+CAREER_DIR = ROOT / "private" / "career"
+CAREER_ROLES = ["공통", "전략기획", "VC", "PM", "개발", "디자인"]
+
+
+def load_career() -> dict[str, str]:
+    """공통 + per-role notes: FEED_CAREER secret (JSON, pushed by the dashboard) or private/career/*.md."""
+    raw = os.environ.get("FEED_CAREER", "").strip()
+    if raw:
+        try:
+            data = json.loads(raw)
+            return {k: v for k, v in data.items() if k in CAREER_ROLES and str(v).strip()}
+        except ValueError:
+            print("FEED_CAREER is not JSON; ignoring it")
+    out = {}
+    for r in CAREER_ROLES:
+        f = CAREER_DIR / f"{r}.md"
+        if f.exists() and f.read_text(encoding="utf-8").strip():
+            out[r] = f.read_text(encoding="utf-8")
+    return out
+
+
+def profile_for(j: Job, career: dict[str, str], legacy: str) -> tuple[str, str]:
+    """Haiku's track picks the role file; the judge sees 공통 + that file. Returns (profile text, label)."""
+    if not career:
+        return legacy, "FEED_PROFILE"
+    from dashboard.store import track_of
+    track = track_of(j.llm.get("classify"))
+    parts, used = [], []
+    if career.get("공통"):
+        parts.append("## 공통 이력\n" + career["공통"]); used.append("공통")
+    if track and career.get(track):
+        parts.append(f"## {track} 직무 이력\n" + career[track]); used.append(track)
+    if not parts:
+        return legacy, "FEED_PROFILE"
+    return "\n\n".join(parts), "+".join(used)
+
+
 def run_llm(new: list[Job], seen: dict) -> dict:
     """Fill job.llm for new postings. Returns counters."""
     lc = CFG["llm"]
@@ -89,17 +126,21 @@ def run_llm(new: list[Job], seen: dict) -> dict:
         if j.key in cls:
             j.llm["classify"] = cls[j.key]
     stats["classified"] = len(cls)
-    profile = os.environ.get("FEED_PROFILE") or (PROFILE.read_text(encoding="utf-8") if PROFILE.exists() else "")
-    if not profile.strip():
-        stats["judge_skipped"] = "no profile (FEED_PROFILE secret or private/feed_profile.md)"
+    career = load_career()
+    legacy = os.environ.get("FEED_PROFILE") or (PROFILE.read_text(encoding="utf-8") if PROFILE.exists() else "")
+    if not career and not legacy.strip():
+        stats["judge_skipped"] = "no profile (FEED_CAREER / FEED_PROFILE secret, or private/career/)"
         return stats
+    stats["profile"] = "career files" if career else "FEED_PROFILE"
     cands = [j for j in new if (c := j.llm.get("classify")) and c["is_job"] and c["entry_level_ok"]
              and c["relevance"] >= lc["judge_min_relevance"]]
     cands.sort(key=lambda j: -j.llm["classify"]["relevance"])
     for j in cands[: lc["judge_max_per_run"]]:
         try:
             text = detail.fetch_text(j.url)
+            profile, used = profile_for(j, career, legacy)
             j.llm["judge"] = llm.judge(j, text, profile, lc["judge_model"], lc["judge_effort"])
+            j.llm["judge"]["profile_used"] = used
             stats["judged"] += 1
         except Exception as e:
             j.llm["judge_error"] = f"{type(e).__name__}: {e}"[:200]

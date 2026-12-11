@@ -40,8 +40,10 @@ const FILTERS = [
   ["soon", "마감 임박"],
 ];
 // 관심 / 지원완료 are their own tabs in the top bar; there the list shows only those postings
-const VIEW_TITLE = { saved: "관심 공고", applied: "지원완료한 공고" };
-const today = () => S.data?.date || new Date().toISOString().slice(0, 10);
+const VIEW_TITLE = { saved: "관심 공고", applied: "지원함" };
+// today in Korea; D-day and "past the deadline" use the real date even if the feed is a day old
+const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const today = () => S.data?.date || kstToday();
 const dday = (d) => {
   if (!d) return null;
   const ms = new Date(d + "T00:00:00+09:00") - new Date(today() + "T00:00:00+09:00");
@@ -52,16 +54,22 @@ const cls = (j) => (j.llm && j.llm.classify) || {};
 const isMail = (j) => !!judge(j).apply_by_email && (judge(j).apply_to || []).length > 0;
 const deadline = (j) => j.deadline || "";
 
+function closed(j) {
+  const end = (judge(j).deadline || "").match(/^\d{4}-\d{2}-\d{2}/)?.[0] || deadline(j);
+  return !!end && end < kstToday();
+}
 function match(j, f) {
   const st = j.status || {};
   if (f !== "hidden" && st.hidden) return false;
+  // past the deadline: gone from 공고 and 관심; 지원함 keeps it as a record
+  if (f !== "applied" && closed(j)) return false;
   switch (f) {
     case "new": return j.first_seen === today();
     case "yes": return judge(j).eligible === "yes";
     case "mail": return isMail(j);
     case "soon": { const d = dday(deadline(j)); return d !== null && d >= 0 && d <= 3; }
     case "saved": return !!st.saved;
-    case "applied": return !!st.applied;
+    case "applied": return !!(st.applied || st.drafted);   // 지원함: drafts ready to send + sent
     default: return true;
   }
 }
@@ -109,7 +117,7 @@ function ddayBadge(j) {
 const SRC = { jasoseol: "자소설", catch: "캐치", linkareer: "링커리어", insightbay: "인사이트베이", kvca: "벤처캐피탈협회" };
 
 function renderStats() {
-  const all = S.data.jobs.filter((j) => !(j.status || {}).hidden);
+  const all = S.data.jobs.filter((j) => !(j.status || {}).hidden && !closed(j));
   const n = (f) => all.filter((j) => match(j, f)).length;
   $("#stats").innerHTML = [
     ["진행 중 공고", all.length], ["지원 가능", n("yes")], ["메일로 지원", n("mail")], ["3일 안에 마감", n("soon")],
@@ -120,6 +128,12 @@ function renderStats() {
     `<button class="tab" aria-selected="${S.track === t}" data-t="${t}">${t}</button>`).join("");
 }
 
+// 지원함 row: 초안만 있으면 '준비됨', 보낸 뒤엔 토글을 켜서 '지원완료'
+function boxToggle(j) {
+  const on = !!(j.status || {}).applied;
+  return `<span class="box-state t-sub">${on ? "지원완료" : "준비됨"}</span>
+    <button class="toggle" role="switch" data-sent aria-checked="${on}" aria-label="지원완료로 표시"></button>`;
+}
 function renderList() {
   const rows = visible();
   if (!rows.length) {
@@ -135,8 +149,8 @@ function renderList() {
         <div class="title">${esc(j.title)}</div>
         <div class="meta">${esc(j.company)}<i class="dot"></i>${ddayBadge(j)}</div>
       </div>
-      ${rowBadge(j)}
-      <button class="icon-btn heart" data-heart aria-pressed="${saved}" aria-label="${saved ? "관심 해제" : "관심 공고에 담기"}">${HEART(saved)}</button>
+      ${S.view === "applied" ? boxToggle(j) : `${rowBadge(j)}
+      <button class="icon-btn heart" data-heart aria-pressed="${saved}" aria-label="${saved ? "관심 해제" : "관심 공고에 담기"}">${HEART(saved)}</button>`}
     </div></div>`;
   }).join("");
 }
@@ -144,7 +158,7 @@ function renderList() {
 function renderJobs() {
   const d = S.data;
   $("#feed-date").textContent = `${d.date || "아직 수집 전"} 기준 · ${d.llm_ready ? "모델 판단 켜짐" : STATIC ? "모델 판단 전" : "모델 판단 꺼짐(.env에 ANTHROPIC_API_KEY)"}`;
-  const nNew = d.jobs.filter((j) => j.first_seen === today()).length;
+  const nNew = d.jobs.filter((j) => match(j, "new")).length;
   const inView = S.view === "jobs" ? 0 : d.jobs.filter((j) => match(j, S.view)).length;
   $("#hero-title").textContent = S.view !== "jobs" ? `${VIEW_TITLE[S.view]} ${inView}건`
     : nNew ? `오늘 새 공고 ${nNew}건이 있어요` : "새로 올라온 공고는 없어요";
@@ -474,14 +488,172 @@ $("#add-form").addEventListener("submit", async (e) => {
   catch (err) { toast(err.message); }
 });
 
+/* ---------------- career notes (PC only) ---------------- */
+// Notion-style editor (Milkdown, vendored in static/vendor, built from dashboard/editor).
+// '원문' shows the same markdown as plain text. Files stay markdown on disk.
+const CAR = { files: [], role: "공통", dirty: false, mode: "edit", text: "", ed: null, loading: null };
+function loadEditorLib() {
+  if (window.CareerEditor) return Promise.resolve();
+  return CAR.loading ||= new Promise((ok, fail) => {
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "vendor/editor.css"; document.head.append(css);
+    const js = document.createElement("script"); js.src = "vendor/editor.js"; js.onload = ok; js.onerror = () => fail(new Error("편집기를 불러오지 못했어요"));
+    document.head.append(js);
+  });
+}
+async function loadCareer() {
+  await saveCareer();
+  const [res] = await Promise.all([api("/api/career"), loadEditorLib().catch((e) => toast(e.message))]);
+  CAR.files = res.files; CAR.sync = res.sync;
+  renderCareer();
+}
+// autosave: write 1s after the last keystroke; tab switches and closing flush first
+function syncNote() {
+  const y = CAR.sync || {}, role = CAR.role;
+  if (role === "전체 자료") return " · 판정에는 안 쓰여요";
+  return { pending: " · 잠시 뒤 판정에 반영", syncing: " · 판정에 반영 중", ok: ` · 판정 반영 ${y.at}`, off: " · 판정 반영 꺼짐", error: ` · 판정 반영 실패: ${y.error}` }[y.state] || "";
+}
+function careerMeta(text) { $("#career-meta").textContent = text; }
+function markDirty(text) {
+  CAR.text = text; CAR.dirty = true; careerMeta("입력 중…");
+  clearTimeout(CAR.timer); CAR.timer = setTimeout(saveCareer, 1000);
+}
+async function saveCareer() {
+  clearTimeout(CAR.timer);
+  if (CAR.ed) {        // the editor reports changes after a short delay: read it now
+    const md = CAR.ed.markdown();
+    if (md !== CAR.last) { CAR.last = md; CAR.text = md; CAR.dirty = true; }
+  }
+  if (!CAR.dirty) return CAR.saving;
+  if (CAR.saving) { await CAR.saving; return saveCareer(); }   // one write at a time
+  const role = CAR.role, text = CAR.text;
+  CAR.dirty = false; careerMeta("저장 중…");
+  CAR.saving = api(`/api/career/${enc(role)}`, { method: "PUT", json: { text } })
+    .then((f) => {
+      CAR.files = CAR.files.map((x) => (x.role === f.role ? f : x));
+      CAR.sync = f.sync;
+      if (role === CAR.role && !CAR.dirty) careerMeta(`${f.file} · ${f.updated.slice(11)} 자동 저장됨${syncNote()}`);
+    })
+    .catch((err) => {
+      if (role === CAR.role) { CAR.dirty = true; careerMeta("저장하지 못했어요. 다시 시도할게요"); CAR.timer = setTimeout(saveCareer, 5000); }
+      toast(err.message);
+    })
+    .finally(() => { CAR.saving = null; });
+  return CAR.saving;
+}
+async function mountEditor() {
+  const host = $("#career-editor");
+  if (CAR.ed) { CAR.ed.destroy(); CAR.ed = null; }
+  host.innerHTML = "";
+  if (!window.CareerEditor) { setCareerMode("raw"); return; }
+  const role = CAR.role;
+  const ed = await window.CareerEditor.create(host, CAR.text, (md) => { if (CAR.ed === ed && md !== CAR.last) { CAR.last = md; markDirty(md); } });
+  if (role !== CAR.role || CAR.mode !== "edit") { ed.destroy(); return; }
+  CAR.ed = ed; CAR.last = ed.markdown();   // what the editor would write for the untouched file
+}
+function setCareerMode(mode) {
+  CAR.mode = mode;
+  document.querySelectorAll("#career-mode [data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === mode)));
+  const raw = mode === "raw";
+  $("#career-editor").hidden = raw; $("#career-text").hidden = !raw;
+  if (raw) { if (CAR.ed) { saveCareer(); CAR.ed.destroy(); CAR.ed = null; } $("#career-text").value = CAR.text; $("#career-text").focus(); }
+  else mountEditor();
+}
+function renderCareer() {
+  $("#career-tabs").innerHTML = CAR.files.map((f) =>
+    `<button class="tab" role="tab" aria-selected="${f.role === CAR.role}" data-role="${esc(f.role)}">${esc(f.role)}</button>`).join("");
+  const f = CAR.files.find((x) => x.role === CAR.role) || {};
+  CAR.text = f.text || "";
+  $("#career-text").placeholder = `${CAR.role} 이력을 마크다운으로 적어 주세요`;
+  careerMeta((f.updated ? `${f.file} · ${f.updated} 저장됨` : `${f.file || ""} · 아직 없음`) + syncNote());
+  CAR.dirty = false;
+  setCareerMode(CAR.mode);
+}
+$("#career-mode").addEventListener("click", (e) => { const m = e.target.closest("[data-mode]")?.dataset.mode; if (m && m !== CAR.mode) setCareerMode(m); });
+$("#career-tabs").addEventListener("click", (e) => {
+  const r = e.target.closest("[data-role]")?.dataset.role; if (!r || r === CAR.role) return;
+  saveCareer().then(() => { CAR.role = r; renderCareer(); });
+});
+$("#career-text").addEventListener("input", () => markDirty($("#career-text").value));
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "s" && !$("#view-career").hidden) { e.preventDefault(); saveCareer(); }
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveCareer(); });
+window.addEventListener("beforeunload", (e) => { if (CAR.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------------- 바로 지원 (PC only) ---------------- */
+// Postings that only want an email with resume (+ portfolio). 진행 runs the steps in order on the PC and
+// leaves a Gmail draft; the page then lists only what the person still has to do. Nothing is sent.
+const TODO = { data: null, timer: null };
+const STEP_IC = { wait: "○", doing: "◐", ok: "✓", skip: "–", stop: "!", error: "✕" };
+async function loadTodo() {
+  clearTimeout(TODO.timer);
+  try { TODO.data = await api("/api/todo"); } catch (err) { return toast(err.message); }
+  renderTodo();
+  const d = TODO.data;
+  if (!$("#view-todo").hidden && (d.running || d.warming)) TODO.timer = setTimeout(loadTodo, 1500);
+  else if (S.data && d.todo.some((r) => !(S.data.jobs.find((j) => j.key === r.key)?.status || {}).drafted)) loadJobs();
+}
+function todoRow(r, right) {
+  return `<div class="list-row todo-row" data-tkey="${esc(r.key)}"><div class="row-in">
+    ${avatar(r.company, r.logo)}
+    <div class="main"><div class="title">${esc(r.title)}</div>
+      <div class="meta">${esc(r.company)}<i class="dot"></i>${esc(r.track || "")}${r.deadline ? `<i class="dot"></i>마감 ${esc(r.deadline)}` : ""}</div>
+      ${r.run ? `<ol class="steps">${r.run.steps.map((s) => `<li class="st-${s.state}" title="${esc(s.note)}"><span aria-hidden="true">${STEP_IC[s.state]}</span>${esc(s.name)}${s.note && s.state !== "ok" ? ` · ${esc(s.note)}` : ""}</li>`).join("")}</ol>` : ""}
+      ${r.todo?.length && right === "sent" ? `<ul class="todo-list">${r.todo.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    </div>${right === "run" ? `<span class="t-weak prep">${r.prepared ? "문안 준비됨" : TODO.data.warming ? "문안 쓰는 중" : "진행 때 작성"}</span>
+      <button class="btn btn-weak btn-sm" data-run ${TODO.data.queue.includes(r.key) ? "disabled" : ""}>${TODO.data.queue.includes(r.key) ? "진행 중" : "진행"}</button>`
+    : right === "sent" ? `<a class="btn btn-weak btn-sm" href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">Gmail 열기</a>
+      <button class="btn btn-grey btn-sm" data-sentbtn>보냈어요</button>`
+    : `<a class="btn btn-weak btn-sm" href="${esc(r.url)}" target="_blank" rel="noopener">공고 열기</a>`}
+  </div></div>`;
+}
+function renderTodo() {
+  const d = TODO.data;
+  $("#todo-title").textContent = d.auto.length ? `바로 지원할 수 있는 공고 ${d.auto.length}건` : "바로 지원할 공고가 없어요";
+  const warn = [!d.llm_ready && ".env에 ANTHROPIC_API_KEY가 없어 기본 문안만 써요", !d.mail_ready && ".env에 MAIL_ADDRESS·MAIL_APP_PASSWORD가 있어야 임시보관함에 넣을 수 있어요", d.warm_error && `문안 작성 실패: ${d.warm_error}`].filter(Boolean);
+  $("#todo-auto").innerHTML = `<div class="row sec-head"><div><h2 class="t-heading">진행하면 알아서 해요</h2>
+      <p class="t-sub">${d.steps.join(" → ")}. 보내지는 않아요</p></div><span class="spacer"></span>
+      ${d.auto.length ? `<button class="btn btn-primary btn-sm" data-runall ${d.running ? "disabled" : ""}>${d.running ? `진행 중 (${d.queue.length}건 남음)` : `${d.auto.length}건 모두 진행`}</button>` : ""}</div>
+    ${warn.map((w) => `<p class="warn">${esc(w)}</p>`).join("")}
+    ${d.auto.length ? d.auto.map((r) => todoRow(r, "run")).join("") : `<div class="empty"><b>지금은 없어요</b>메일·서류만 내는 공고가 들어오면 여기에 모여요</div>`}`;
+  $("#todo-mine").innerHTML = `<div class="row sec-head"><div><h2 class="t-heading">내가 마지막으로 할 일 ${d.todo.length}건</h2>
+      <p class="t-sub">임시보관함 초안을 확인하고 보내면 돼요. 보낸 뒤 '보냈어요'를 누르면 지원함에서 지원완료로 바뀌어요</p></div></div>
+    ${d.todo.length ? d.todo.map((r) => todoRow(r, "sent")).join("") : `<div class="empty"><b>할 일이 없어요</b>진행한 공고가 여기에 쌓여요</div>`}`;
+  const manual = [...d.essay.map((r) => ({ ...r, why: "자소서" })), ...d.site.map((r) => ({ ...r, why: "채용 사이트" }))]
+    .sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999"));
+  $("#todo-manual").innerHTML = `<div class="row sec-head"><div><h2 class="t-heading">직접 써야 하는 공고 ${manual.length}건</h2>
+      <p class="t-sub">자소서나 지원 사이트 양식이 필요해서 자동으로 못 해요. 마감 순서예요</p></div></div>
+    ${manual.length ? manual.map((r) => todoRow({ ...r, track: `${r.why} · ${r.track || ""}` }, "open")).join("") : `<div class="empty"><b>없어요</b></div>`}`;
+}
+$("#view-todo").addEventListener("click", async (e) => {
+  const row = e.target.closest("[data-tkey]");
+  let keys = null;
+  if (e.target.closest("[data-runall]")) keys = TODO.data.auto.map((r) => r.key);
+  else if (row && e.target.closest("[data-run]")) keys = [row.dataset.tkey];
+  if (keys) {
+    try { TODO.data = await api("/api/todo/run", { json: { keys } }); renderTodo(); toast("순서대로 진행할게요. 보내지는 않아요"); }
+    catch (err) { return toast(err.message); }
+    TODO.timer = setTimeout(loadTodo, 1000); return;
+  }
+  if (row && e.target.closest("[data-sentbtn]")) {
+    await api(`/api/todo/sent/${enc(row.dataset.tkey)}`, { method: "POST" });
+    const j = S.data?.jobs.find((x) => x.key === row.dataset.tkey); if (j) j.status = { ...(j.status || {}), applied: true };
+    toast("지원완료로 옮겼어요"); loadTodo();
+  }
+});
+
 /* ---------------- shell ---------------- */
 $$(".topbar .tab").forEach((t) => t.addEventListener("click", () => {
-  if (!S.data && t.dataset.view !== "library") return;   // still locked or loading
+  if (!S.data && !["library", "career", "todo"].includes(t.dataset.view)) return;   // still locked or loading
   $$(".topbar .tab").forEach((x) => x.setAttribute("aria-selected", x === t));
-  const lib = t.dataset.view === "library";
-  $("#view-jobs").hidden = lib;
+  const v = t.dataset.view, lib = v === "library", car = v === "career", todo = v === "todo";
+  $("#view-jobs").hidden = lib || car || todo;
   $("#view-library").hidden = !lib;
+  $("#view-career").hidden = !car;
+  $("#view-todo").hidden = !todo;
   if (lib) return loadLibrary();
+  if (car) return loadCareer();
+  if (todo) return loadTodo();
   S.view = t.dataset.view;
   renderJobs();
 }));
@@ -490,6 +662,12 @@ $("#tracks").addEventListener("click", (e) => { const t = e.target.closest("[dat
 $("#q").addEventListener("input", (e) => { S.q = e.target.value; renderList(); });
 $("#list").addEventListener("click", async (e) => {
   const r = e.target.closest("[data-key]"); if (!r) return;
+  if (e.target.closest("[data-sent]")) {
+    const j = S.data.jobs.find((x) => x.key === r.dataset.key);
+    const val = !(j.status || {}).applied;
+    j.status = await api(`/api/jobs/${enc(j.key)}/status`, { json: { applied: val } });
+    renderJobs(); return toast(val ? "지원완료로 바꿨어요" : "준비됨으로 되돌렸어요");
+  }
   if (!e.target.closest("[data-heart]")) return showJob(r.dataset.key);
   const j = S.data.jobs.find((x) => x.key === r.dataset.key);
   const val = !(j.status || {}).saved;
@@ -497,7 +675,7 @@ $("#list").addEventListener("click", async (e) => {
   renderJobs();
   toast(val ? "관심 공고에 담았어요" : "관심에서 뺐어요");
 });
-$("#list").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.closest("[data-heart]")) { const r = e.target.closest("[data-key]"); if (r) showJob(r.dataset.key); } });
+$("#list").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.closest("[data-heart],[data-sent]")) { const r = e.target.closest("[data-key]"); if (r) showJob(r.dataset.key); } });
 $("#scrim").addEventListener("click", closeSheets);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheets(); });
 $("#sync").addEventListener("click", async (e) => {
@@ -516,3 +694,13 @@ $("#lock-form").addEventListener("submit", async (e) => {
 });
 $("#lock-remember").addEventListener("click", (e) => { const t = e.currentTarget; t.setAttribute("aria-checked", t.getAttribute("aria-checked") !== "true"); });
 boot();
+
+/* sticky filter bar: sit right under the top bar, show a hairline once it is stuck */
+(() => {
+  const bar = $(".topbar"), f = $(".filters");
+  if (!bar || !f) return;
+  const setH = () => document.documentElement.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
+  setH(); new ResizeObserver(setH).observe(bar);
+  const onScroll = () => f.classList.toggle("stuck", f.getBoundingClientRect().top <= bar.offsetHeight + 0.5 && window.scrollY > 0);
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+})();

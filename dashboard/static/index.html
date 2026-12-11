@@ -16,12 +16,14 @@
 <header class="topbar">
   <div class="topbar-in">
     <span class="brand">공고함</span>
-    <div class="tabs tabs-sm" role="tablist">
+    <nav class="gnb" role="tablist" aria-label="메뉴">
       <button class="tab" role="tab" data-view="jobs" aria-selected="true">공고</button>
       <button class="tab" role="tab" data-view="saved" aria-selected="false">관심</button>
-      <button class="tab" role="tab" data-view="applied" aria-selected="false">지원완료</button>
+      <button class="tab" role="tab" data-view="applied" aria-selected="false">지원함</button>
+      <button class="tab pc-only" role="tab" data-view="todo" aria-selected="false">바로 지원</button>
       <button class="tab pc-only" role="tab" data-view="library" aria-selected="false">문서함</button>
-    </div>
+      <button class="tab pc-only" role="tab" data-view="career" aria-selected="false">이력</button>
+    </nav>
     <span class="spacer"></span>
     <button class="btn btn-weak btn-sm pc-only" id="sync">최신 공고 받기</button>
   </div>
@@ -84,6 +86,40 @@
   <section class="card">
     <div class="sec-head"><h2 class="t-heading">전체 조각</h2><p class="t-weak">조각마다 어느 직무 포트폴리오에 들어갈지 정해요</p></div>
     <div id="pieces" class="lib-list"></div>
+  </section>
+</main>
+
+<main class="page" id="view-todo" hidden>
+  <div class="hero">
+    <p class="t-sub" id="todo-sub">메일로 이력서·포트폴리오만 내면 되는 공고예요. 자소서가 필요한 공고는 따로 모았어요</p>
+    <h1 class="t-display" id="todo-title">바로 지원</h1>
+  </div>
+  <section class="card" id="todo-auto"></section>
+  <section class="card" id="todo-mine"></section>
+  <section class="card" id="todo-manual"></section>
+</main>
+
+<main class="page" id="view-career" hidden>
+  <div class="hero">
+    <p class="t-sub">공통 이력과 공고 직무의 이력을 합쳐 매일 지원 가능 여부를 판단해요</p>
+    <h1 class="t-display">직무별 이력</h1>
+  </div>
+  <section class="card">
+    <div class="row career-bar">
+      <div class="tabs" id="career-tabs" role="tablist"></div>
+      <span class="spacer"></span>
+      <div class="seg" id="career-mode" role="tablist" aria-label="보기 방식">
+        <button type="button" role="tab" data-mode="edit" aria-selected="true">편집기</button>
+        <button type="button" role="tab" data-mode="raw" aria-selected="false">원문</button>
+      </div>
+    </div>
+    <div class="career-editor" id="career-editor"></div>
+    <textarea class="textarea career-text" id="career-text" spellcheck="false" aria-label="이력 내용" hidden></textarea>
+    <div class="row sec-foot">
+      <span class="t-weak" id="career-meta"></span>
+      <span class="spacer"></span>
+
+    </div>
   </section>
 </main>
 

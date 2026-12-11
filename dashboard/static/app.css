@@ -51,3 +51,53 @@
 .heart[aria-pressed="true"]:hover { color: var(--action); }
 .row-in > .badge { flex: none; }
 .list-row.dim .row-in { opacity: .5; }
+
+/* 이력 editor */
+.career-text { min-height: 60vh; margin-top: var(--s-4); font: 14px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+/* career: Notion-style editor (Milkdown) / raw markdown */
+.career-bar { gap: var(--s-3); flex-wrap: wrap; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--grey-100); }
+.seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; font: inherit; font-size: 14px; color: var(--grey-600); cursor: pointer; }
+.seg button[aria-selected="true"] { background: var(--surface); color: var(--text-strong); font-weight: 600; box-shadow: var(--shadow-1); }
+.career-editor { margin-top: var(--s-4); min-height: 60vh; }
+.career-editor .milkdown {
+  --crepe-color-background: var(--surface); --crepe-color-on-background: var(--text-strong);
+  --crepe-color-surface: var(--grey-50); --crepe-color-surface-low: var(--grey-100);
+  --crepe-color-on-surface: var(--text); --crepe-color-on-surface-variant: var(--text-sub);
+  --crepe-color-outline: var(--grey-300); --crepe-color-primary: var(--primary);
+  --crepe-color-secondary: var(--grey-200); --crepe-color-hover: var(--grey-100); --crepe-color-selected: var(--blue-50);
+  --crepe-color-inline-code: var(--text-strong); --crepe-color-inline-area: var(--grey-100);
+  --crepe-font-title: var(--font); --crepe-font-default: var(--font);
+  --crepe-font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.career-editor .milkdown .ProseMirror { padding: 8px 4px 120px 60px; }
+.career-editor .milkdown .ProseMirror h1 { font-size: 26px; } .career-editor .milkdown .ProseMirror h2 { font-size: 21px; } .career-editor .milkdown .ProseMirror h3 { font-size: 17px; }
+.career-editor .milkdown .ProseMirror :is(h1,h2,h3) { font-family: var(--font); font-weight: 700; }
+.career-editor .milkdown .ProseMirror p, .career-editor .milkdown .ProseMirror li { font-size: 15px; line-height: 1.7; }
+.career-editor .milkdown, .career-editor .milkdown .ProseMirror { outline: none; box-shadow: none; }
+.career-editor .milkdown:focus-within, .career-editor .ProseMirror:focus, .career-editor .ProseMirror:focus-visible { outline: none; box-shadow: none; }
+
+/* filter bar (chips, role tabs, search) sticks under the top bar while the list scrolls.
+   Solid page colour so rows never show through; on phones it would cover half the screen, so it scrolls away. */
+.filters { margin-top: var(--s-6); margin-bottom: 0; padding: var(--s-3) 0; }
+@media (min-width: 720px) {
+  .filters { position: sticky; top: var(--topbar-h, 64px); z-index: 9; background: var(--bg);
+    box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+  .filters.stuck { clip-path: inset(0 -100vmax -1px); border-bottom: 1px solid var(--line); }
+}
+#list { margin-top: var(--s-3); }
+
+/* 지원함 toggle, 바로 지원 page */
+.box-state { min-width: 56px; text-align: right; }
+.sec-head { align-items: flex-start; gap: var(--s-3); margin-bottom: var(--s-3); }
+#view-todo .card + .card { margin-top: var(--s-5); }
+.todo-row .row-in { align-items: flex-start; }
+.todo-row .prep { align-self: center; }
+.todo-row .btn { align-self: center; }
+.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; padding: 0; font-size: 13px; color: var(--text-weak); }
+.steps li span { display: inline-block; width: 1.1em; }
+.steps .st-ok { color: var(--success-fg); } .steps .st-doing { color: var(--primary); font-weight: 600; }
+.steps .st-stop { color: var(--warning-fg); } .steps .st-error { color: var(--danger-fg); }
+.todo-list { margin: 8px 0 0; padding-left: 18px; font-size: 14px; color: var(--text); }
+.todo-list li { margin: 2px 0; }
