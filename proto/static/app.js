@@ -107,20 +107,42 @@ async function viewRec() {
 
 // ---------- 지원 ----------
 async function viewApply() {
+  // the order she works in: 관심 → 준비 → 초안 확인 → 제출 → 결과, left to right; each column scrolls on its own
   const jobs = await api("/api/jobs?view=apply");
-  const by = (f) => jobs.filter(f);
-  const resultSel = (j) => `<select class="select result-select" data-result>${["결과 선택", ...S.meta.results].map((r, i) => `<option ${j.result === r ? "selected" : ""} value="${i ? r : ""}">${r}</option>`).join("")}</select>`;
-  const sec = (label, arr, opt) => arr.length ? `<div class="section-label">${label} ${arr.length}</div>${arr.map((j) => row(j, opt)).join("")}` : "";
-  const prep = by((j) => j.status === "prep" || j.status === "draft");
-  const card = (title, sub, body) => `<section class="card"><div class="sec-head"><h2 class="t-heading">${title}</h2><p class="t-weak">${sub}</p></div><div class="lib-list">${body}</div></section>`;
-  $("#view").innerHTML = hero("공고마다 상태는 하나예요", "지원")
-    + card(`준비 중 <span class="t-weak">${prep.length}</span>`, "지금 손댈 공고예요",
-      (sec("자동 준비 완료 · 임시보관함 확인 후 보내기", prep.filter((j) => j.status === "draft")) + sec("직접 써야 함", prep.filter((j) => j.status === "prep" && j.prep_mode === "직접"))
-        + sec("확인 필요", prep.filter((j) => j.status === "prep" && j.prep_mode !== "직접")) + sec("준비하기 전", prep.filter((j) => j.status === "prep" && j.prep_mode === "자동"))) || empty("준비 중인 공고가 없어요", "관심 공고에서 준비하기를 눌러요"))
-    + card(`관심 <span class="t-weak">${by((j) => j.status === "saved").length}</span>`, "하트를 누른 공고예요", by((j) => j.status === "saved").map((j) => row(j)).join("") || empty("관심 공고가 없어요", "추천에서 하트를 눌러 담아요"))
-    + card(`제출 · 결과 <span class="t-weak">${by((j) => ["sent", "result"].includes(j.status)).length}</span>`, "보낸 뒤 결과를 골라 두면 기록이 남아요",
-      by((j) => ["sent", "result"].includes(j.status)).map((j) => row(j, { needs: false, extra: resultSel })).join("") || empty("제출한 공고가 없어요"));
-  $$("#view .lib-list").forEach(bindList);
+  const resultSel = (j) => `<select class="select select-sm" data-result>${["결과 선택", ...S.meta.results].map((r, i) => `<option ${j.result === r ? "selected" : ""} value="${i ? r : ""}">${r}</option>`).join("")}</select>`;
+  const COLS = [
+    ["saved", "관심", "준비할 공고를 골라요", (j) => `<button class="btn btn-primary btn-sm btn-block" data-do="prepare">${j.prep_mode === "자동" ? "준비하기" : "직접 준비하기"}</button>`],
+    ["prep", "준비", "자동은 실행, 직접은 써서 보내요", (j) => j.prep_mode === "자동"
+      ? `<button class="btn btn-primary btn-sm btn-block" data-do="run">자동 준비 실행</button>`
+      : `<button class="btn btn-grey btn-sm btn-block" data-do="sent">제출했어요</button>`],
+    ["draft", "초안 확인", "임시보관함에서 확인하고 보내요", () => `<button class="btn btn-primary btn-sm btn-block" data-do="sent">제출했어요</button>`],
+    ["sent", "제출", "결과가 나오면 골라요", resultSel],
+    ["result", "결과", "결과를 바꿀 수 있어요", resultSel],
+  ];
+  const card = (j, action) => `<div class="kcard" data-key="${esc(j.key)}" tabindex="0">
+      <div class="t-weak">${esc(j.company)}</div>
+      <div class="kcard-title">${esc(j.title)}</div>
+      <div class="kcard-meta">${dday(j)}${j.fit != null ? `<i class="dot"></i><span>${j.fit}점</span>` : ""}${j.status === "prep" ? `<i class="dot"></i><span>${esc(j.prep_mode)}</span>` : ""}${j.result && j.status === "result" ? `<i class="dot"></i><b>${esc(j.result)}</b>` : ""}</div>
+      <div class="kcard-act">${action(j)}</div></div>`;
+  $("#view").innerHTML = hero(`지원 중인 공고 ${jobs.length}건`, "지원")
+    + `<div class="kanban">${COLS.map(([st, name, hint, action], i) => {
+      const arr = jobs.filter((j) => j.status === st);
+      return `<section class="kcol"><div class="kcol-head"><span class="kstep">${i + 1}</span><b>${name}</b><span class="n">${arr.length}</span></div>
+        <p class="t-weak kcol-hint">${hint}</p>
+        <div class="kcol-body">${arr.map((j) => card(j, action)).join("") || `<p class="t-weak kcol-empty">없어요</p>`}</div></section>`;
+    }).join("")}</div>`;
+  const board = $(".kanban");
+  board.addEventListener("click", async (e) => {
+    const c = e.target.closest("[data-key]"); if (!c || e.target.closest("select")) return;
+    const key = c.dataset.key, d = e.target.closest("[data-do]")?.dataset.do;
+    if (!d) return showJob(key);
+    const j = jobs.find((x) => x.key === key);
+    if (d === "prepare" && j.prep_mode === "자동") { await showJob(key); return runPrepare(await api(`/api/jobs/${enc(key)}`)); }
+    if (d === "prepare") { await act(key, "prepare", { note: "직접 써야 함" }); toast("준비로 옮겼어요"); return render(); }
+    if (d === "run") { await showJob(key); return runPrepare(j); }
+    if (d === "sent") { await act(key, "sent"); toast("제출로 옮겼어요"); return render(); }
+  });
+  board.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches(".kcard")) showJob(e.target.dataset.key); });
   $$("[data-result]").forEach((s) => (s.onchange = async () => { if (!s.value) return; await act(s.closest("[data-key]").dataset.key, "result", { result: s.value }); toast("결과를 기록했어요"); render(); }));
 }
 
