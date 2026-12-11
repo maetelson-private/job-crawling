@@ -1,0 +1,70 @@
+# Daily job feed (jobfeed/). Personal facts live in private/feed_profile.md (gitignored, encrypted in private.enc).
+
+sources:
+  jasoseol: true      # 자소설닷컴 채용달력 (business_size = big_business)
+  catch: true         # 캐치 Size=1 대기업, Size=4 공공기관
+  catch_sizes: ["1", "4"]
+  linkareer: true     # 링커리어 인턴/신입 목록, kept only if the company is on the big list
+  insightbay: true    # 컨설팅·금융 RA (아이컨 하이포)
+
+# Tiers kept. big = 대기업, public = 공공기관, foreign = 외국계, consulting = insightbay posts
+keep_tiers: [big, public, foreign, consulting]
+
+# Extra company names (substring match) always treated as big, e.g. for linkareer, which has no size.
+big_names:
+  - 삼성
+  - SK
+  - LG
+  - 현대
+  - 기아
+  - 롯데
+  - CJ
+  - 한화
+  - GS
+  - 포스코
+  - HD현대
+  - 신세계
+  - 이마트
+  - 두산
+  - 아모레퍼시픽
+  - KT
+  - 네이버
+  - 카카오
+  - 쿠팡
+  - 토스
+  - 배달의민족
+  - 우아한형제들
+  - 하이브
+  - 맥킨지
+  - McKinsey
+  - BCG
+  - Bain
+  - 베인
+  - 삼일
+  - PwC
+  - 삼정
+  - KPMG
+  - 딜로이트
+  - Deloitte
+  - 안진
+  - EY
+  - 한영
+  - Kearney
+  - 커니
+
+# Career labels that alone mean "not for a new grad"
+experienced_only: [경력]
+
+# Title / category words that rule a posting out before any model sees it
+exclude_words: [간호, 간호사, 생산직, 물류센터, 운전, 조리, 캐셔, 경비, 미화, 교육생 모집, 국비지원]
+
+llm:
+  # Stage 3: classify every new posting that passed the rules (cheap, many items)
+  extract_model: claude-haiku-5-5
+  extract_effort: low
+  extract_batch: 40
+  # Stage 4: read the full posting and judge eligibility + fit against the profile (fewer items)
+  judge_model: claude-sonnet-5-5
+  judge_effort: medium
+  judge_max_per_run: 40
+  judge_min_relevance: 3   # 1-5 from stage 3; below this, not sent to stage 4

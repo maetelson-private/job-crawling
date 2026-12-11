@@ -56,3 +56,26 @@ Environment variables: `ANTHROPIC_API_KEY`, `MAIL_ADDRESS`, `MAIL_APP_PASSWORD` 
   - the guardrail passed
   - the daily cap isn't reached
 - Every number in a tailored resume must already exist in the master. If one doesn't, the bot uses the master resume and forces a draft.
+
+## Daily job feed (`jobfeed/`)
+
+A second, broader pipeline: every day at 08:00 KST it lists new 대기업·공공기관·외국계·컨설팅 postings
+(신입, 인턴, RA) from 자소설닷컴, 캐치, 링커리어 and insightbay, judges each against your profile, and
+mails one digest. It applies to nothing; `jobbot/` still handles the consulting RA email applications.
+
+| Stage | What | Who |
+|---|---|---|
+| 1. Collect | Source list APIs / server-rendered pages, robots.txt-allowed paths only | code |
+| 2. Filter | Company tier, 경력-only, expired, excluded words, cross-source duplicates (`jobfeed.yaml`) | code |
+| 3. Classify | Role family, entry-level?, relevance 1-5 from list metadata | `claude-haiku-5-5` |
+| 4. Judge | Reads the posting page: eligible yes/no/unclear, blockers, fit 0-100, how to apply | `claude-sonnet-5-5` |
+| 5. Digest | `feed/<date>.md`, `feed/latest.json`, email | code |
+
+```bash
+python -m jobfeed.main --dry-run --no-llm              # collect + filter only
+python -m jobfeed.main --dry-run --sources catch       # one source
+```
+
+Secrets (all optional; each stage is skipped without its own): `ANTHROPIC_API_KEY` (stages 3-4),
+`FEED_PROFILE` (stage 4: your profile as plain text; or put it in `private/feed_profile.md`),
+`MAIL_ADDRESS` + `MAIL_APP_PASSWORD` (digest email). Workflow: `.github/workflows/daily-feed.yml`.

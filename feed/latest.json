@@ -1,0 +1,16 @@
+{
+ "date": "2026-12-12",
+ "status": {
+  "insightbay": "error: ProxyError: HTTPSConnectionPool(host='www.insightbay.co.kr', port=443): Max retries exceeded with url: /v2/positions/index/1 (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel "
+ },
+ "dropped": {
+  "tier": 0,
+  "experienced": 0,
+  "expired": 0,
+  "words": 0,
+  "duplicate": 0
+ },
+ "stats": {},
+ "new": [],
+ "active": 0
+}

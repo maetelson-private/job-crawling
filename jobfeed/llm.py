@@ -1,0 +1,106 @@
+"""Stage 3 (Haiku): classify postings from their list metadata.
+Stage 4 (Sonnet): read the posting text and judge eligibility and fit against the profile."""
+from __future__ import annotations
+
+from typing import Literal
+
+import anthropic
+from pydantic import BaseModel, Field
+
+from .models import Job
+
+_client: anthropic.Anthropic | None = None
+
+
+def client() -> anthropic.Anthropic:
+    global _client
+    if _client is None:
+        _client = anthropic.Anthropic()
+    return _client
+
+
+# ---------- stage 3: classify (Haiku) ----------
+
+RoleFamily = Literal["전략/기획", "사업개발", "컨설팅", "마케팅", "데이터/AI", "개발", "PM/서비스기획",
+                     "재무/회계", "인사/총무", "영업", "디자인", "연구/기술", "생산/품질", "기타"]
+
+
+class Classified(BaseModel):
+    key: str
+    is_job: bool = Field(description="False for 교육, 공모전, 설명회, ads")
+    role_family: RoleFamily
+    entry_level_ok: bool = Field(description="True if a new graduate or student intern could apply")
+    relevance: int = Field(description="1-5: how well the role matches the candidate's target roles")
+    note: str = Field(description="One short Korean phrase: what the role is")
+
+
+class ClassifiedList(BaseModel):
+    items: list[Classified]
+
+
+CLASSIFY_SYSTEM = """You sort Korean job postings for one candidate. For each line, return one item with the same key.
+
+Candidate's target roles (relevance 5 = best):
+- 5: strategy/consulting RA or intern, 전략기획, 경영기획, 사업개발, 신사업, PM/서비스기획, 데이터 분석·AI 기획
+- 4: 마케팅 전략/CRM/그로스, 상품기획, 투자·VC·IB 리서치, AX/DX 컨설팅
+- 3: other office roles in business (영업기획, 재무기획, 인사기획), 개발 (the candidate is a CS major)
+- 2: roles needing other majors or licenses but still office work
+- 1: 생산, 현장, 의료, 디자인 전문직, pure 경력직
+
+entry_level_ok is False only when the line clearly requires prior work experience."""
+
+
+def classify(jobs: list[Job], model: str, effort: str, batch: int) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for i in range(0, len(jobs), batch):
+        chunk = jobs[i:i + batch]
+        lines = "\n".join(f"key={j.key} :: {j.line()}"
+                          + (f" | tasks={j.extra.get('tasks')[:120]}" if j.extra.get("tasks") else "")
+                          for j in chunk)
+        resp = client().messages.parse(
+            model=model, max_tokens=8000,
+            output_config={"effort": effort},
+            system=CLASSIFY_SYSTEM,
+            messages=[{"role": "user", "content": lines}],
+            output_format=ClassifiedList,
+        )
+        if resp.stop_reason == "refusal" or resp.parsed_output is None:
+            continue
+        for it in resp.parsed_output.items:
+            out[it.key] = it.model_dump()
+    return out
+
+
+# ---------- stage 4: judge (Sonnet) ----------
+
+class Judgment(BaseModel):
+    eligible: Literal["yes", "no", "unclear"] = Field(description="Can the candidate apply, given education, graduation date, work period and hard requirements")
+    blockers: list[str] = Field(description="Requirements the candidate fails or cannot confirm (Korean). Empty if none")
+    fit_score: int = Field(description="0-100: fit and plausible screening pass")
+    fit_reasons: list[str] = Field(description="2-3 short Korean bullets, each tied to a concrete item in the profile")
+    deadline: str = Field(description="Deadline as the posting states it (YYYY-MM-DD HH:MM, 채용시 마감, etc.), or ''")
+    work_period: str = Field(description="Work period / start date as stated, or ''")
+    how_to_apply: str = Field(description="One Korean line: where/how to apply and any required format (subject, filename, language)")
+
+
+JUDGE_SYSTEM = """You screen one job posting for one candidate. Use only facts in the profile and the posting.
+Never assume experience, numbers or certificates the profile does not state; if the posting needs one
+and the profile is silent, list it in blockers as '확인 필요: ...'. Write Korean.
+
+Candidate profile:
+{profile}"""
+
+
+def judge(job: Job, posting_text: str, profile: str, model: str, effort: str) -> dict:
+    resp = client().beta.messages.parse(
+        model=model, max_tokens=4000,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        output_config={"effort": effort},
+        system=JUDGE_SYSTEM.format(profile=profile),
+        messages=[{"role": "user", "content": f"{job.line()}\nURL: {job.url}\n\n=== posting ===\n{posting_text}"}],
+        output_format=Judgment,
+    )
+    if resp.stop_reason == "refusal" or resp.parsed_output is None:
+        raise RuntimeError(f"no judgment (stop_reason={resp.stop_reason})")
+    return resp.parsed_output.model_dump()
