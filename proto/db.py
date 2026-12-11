@@ -106,6 +106,8 @@ def derive(j: dict) -> dict:
         "career": "/".join(j.get("career") or []), "deadline": j.get("deadline", ""),
         "track": store.track_of(cls),
     }
+    if j.get("first_seen"):   # the daily run records when it first saw the posting; '새로' follows that
+        row["first_seen"] = j["first_seen"]
     if judge:
         el = judge.get("eligible")
         row.update(
@@ -158,7 +160,7 @@ def ingest() -> dict:
                 if lg.get("track") in store.ROLES:
                     row["track"] = lg["track"]
                 row["status"] = first_status(row, lg)
-                row["first_seen"] = feed.get("date") or today()
+                row.setdefault("first_seen", feed.get("date") or today())
                 row["need_user"] = "[]"
                 added += 1
                 c.execute("INSERT INTO events(key, at, from_status, to_status, note) VALUES (?,?,?,?,?)",
