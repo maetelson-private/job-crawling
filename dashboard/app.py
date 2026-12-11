@@ -112,6 +112,22 @@ class PieceIn(BaseModel):
     order: int | None = None
 
 
+class ReorderIn(BaseModel):
+    ids: list[str]
+
+
+@app.post("/api/library/portfolio/reorder")
+def reorder_pieces(r: ReorderIn):
+    """Give the listed pieces orders 10, 20, ... in the listed sequence."""
+    lib = store.library()
+    pos = {pid: (i + 1) * 10 for i, pid in enumerate(r.ids)}
+    for it in lib["portfolio"]:
+        if it["id"] in pos:
+            it["order"] = pos[it["id"]]
+    store.save_library(lib)
+    return {"ok": True}
+
+
 @app.patch("/api/library/portfolio/{pid}")
 def edit_piece(pid: str, p: PieceIn):
     lib = store.library()

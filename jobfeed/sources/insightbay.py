@@ -13,6 +13,6 @@ def fetch(pages: int = 3) -> list[Job]:
         out.append(Job(
             source="insightbay", source_id=pid, company=p.company,
             title=p.subject.split(" (#")[0], url=p.url,
-            deadline=p.deadline, company_tier="consulting", career=["인턴/RA"],
+            deadline=p.deadline, company_tier="consulting", career=["인턴/RA"], logo=p.logo,
         ))
     return out

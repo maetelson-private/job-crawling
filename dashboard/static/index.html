@@ -43,46 +43,50 @@
 </main>
 
 <main class="page" id="view-library" hidden>
-  <div class="hero">
-    <p class="t-sub">지원 메일에 붙일 파일</p>
-    <h1 class="t-display">문서함</h1>
+  <div class="hero row lib-hero">
+    <div><p class="t-sub" id="lib-summary">지원 메일에 붙는 파일</p><h1 class="t-display">문서함</h1></div>
+    <span class="spacer"></span>
+    <button class="btn btn-primary" id="add-open" type="button">파일 추가</button>
   </div>
+
   <section class="card">
-    <div class="row"><h2 class="t-heading">이력서</h2><span class="spacer"></span><span class="t-weak">공고마다 하나를 골라 첨부해요</span></div>
+    <div class="sec-head"><h2 class="t-heading">이력서</h2><p class="t-weak">메일마다 공고 언어에 맞는 이력서 하나가 붙어요</p></div>
     <div id="resumes" class="lib-list"></div>
-    <form id="resume-form" class="upload-form">
-      <label class="drop" data-drop>PDF를 끌어다 놓거나 눌러서 고르세요<input type="file" accept="application/pdf" name="file" hidden required></label>
-      <div class="row wrap">
-        <label class="field grow"><span>이름</span><input class="input" name="name" placeholder="예: 영문 이력서 v2" required></label>
-        <label class="field"><span>언어</span><select class="select" name="lang"><option value="ko">국문</option><option value="en">영문</option></select></label>
-        <button class="btn btn-primary" type="submit">올리기</button>
-      </div>
-    </form>
   </section>
 
   <section class="card">
-    <div class="row"><h2 class="t-heading">포트폴리오 조각</h2><span class="spacer"></span><span class="t-weak">공통은 모든 직무에, 직무 태그는 그 직무에만 들어가요</span></div>
+    <div class="sec-head"><h2 class="t-heading">직무별 포트폴리오</h2><p class="t-weak">공통 조각 다음에 직무 조각이 붙어 PDF 하나가 돼요</p></div>
+    <div class="tabs" id="role-tabs" role="tablist"></div>
+    <div id="role-status"></div>
+    <div id="role-pieces" class="lib-list"></div>
+    <div class="row sec-foot">
+      <button class="btn btn-grey btn-sm" id="role-add" type="button">이 직무에 조각 추가</button>
+      <span class="spacer"></span>
+      <button class="btn btn-weak btn-sm" id="role-build" type="button">PDF 미리보기</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head"><h2 class="t-heading">전체 조각</h2><p class="t-weak">조각마다 어느 직무 포트폴리오에 들어갈지 정해요</p></div>
     <div id="pieces" class="lib-list"></div>
-    <form id="piece-form" class="upload-form">
-      <label class="drop" data-drop>프로젝트 PDF를 끌어다 놓거나 눌러서 고르세요<input type="file" accept="application/pdf" name="file" hidden required></label>
-      <div class="row wrap">
-        <label class="field grow"><span>제목</span><input class="input" name="title" placeholder="예: 롯데마트 3040 파일럿 전략" required></label>
-        <label class="field order"><span>순서</span><input class="input" name="order" type="number" value="10"></label>
-      </div>
-      <div class="row wrap">
-        <span class="t-sub">넣을 곳</span>
-        <div class="chips" id="piece-roles"></div>
-        <span class="spacer"></span>
-        <button class="btn btn-primary" type="submit">올리기</button>
-      </div>
-    </form>
-  </section>
-
-  <section class="card">
-    <div class="row"><h2 class="t-heading">직무별 포트폴리오</h2><span class="spacer"></span><span class="t-weak">공통 조각 뒤에 직무 조각을 순서대로 붙여요</span></div>
-    <div id="builds" class="build-grid"></div>
   </section>
 </main>
+
+<aside class="sheet" id="add" aria-hidden="true">
+  <div class="sheet-head"><div style="flex:1"><h2 class="t-title">파일 추가</h2></div><button class="icon-btn" type="button" data-close aria-label="닫기">✕</button></div>
+  <form class="sheet-body add-form" id="add-form">
+    <div class="field"><span>무엇을 올리나요</span>
+      <div class="tabs" id="add-kind"><button type="button" class="tab" data-kind="portfolio" aria-selected="true">포트폴리오 조각</button><button type="button" class="tab" data-kind="resume" aria-selected="false">이력서</button></div></div>
+    <div class="field" data-for="portfolio"><span>넣을 곳</span><div class="chips" id="add-roles"></div>
+      <p class="t-weak hint">공통은 모든 직무에, 직무를 고르면 그 직무에만 들어가요. 여러 개 골라도 돼요.</p></div>
+    <div class="field" data-for="resume" hidden><span>언어</span>
+      <div class="tabs" id="add-lang"><button type="button" class="tab" data-lang="ko" aria-selected="true">국문</button><button type="button" class="tab" data-lang="en" aria-selected="false">영문</button></div></div>
+    <label class="field"><span>이름</span><input class="input" name="name" id="add-name" placeholder="예: 롯데마트 3040 파일럿 전략" required></label>
+    <div class="field"><span>파일</span>
+      <label class="drop" data-drop>PDF를 끌어다 놓거나 눌러서 고르세요<input type="file" accept="application/pdf" name="file" hidden></label></div>
+  </form>
+  <div class="sheet-foot"><span class="spacer"></span><button class="btn btn-grey" type="button" data-close>닫기</button><button class="btn btn-primary" type="submit" form="add-form">올리기</button></div>
+</aside>
 
 <div class="scrim" id="scrim"></div>
 <aside class="sheet" id="sheet" aria-hidden="true"></aside>

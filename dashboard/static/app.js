@@ -58,8 +58,12 @@ function visible() {
 
 /* ---------------- jobs view ---------------- */
 
-function avatar(name) {
-  return `<div class="avatar">${esc((name || "?").replace(/^\(주\)|^㈜/, "").trim().charAt(0))}</div>`;
+function avatar(name, logo) {
+  const ch = esc((name || "?").replace(/^\(주\)|^㈜/, "").trim().charAt(0));
+  // company logo (CI) from the source when there is one; the first letter shows if it is missing or fails to load
+  const img = logo && /^https:\/\//.test(logo)
+    ? `<img src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+  return `<div class="avatar"><span>${ch}</span>${img}</div>`;
 }
 function verdictBadge(j) {
   const e = judge(j).eligible;
@@ -99,7 +103,7 @@ function renderList() {
     const score = jd.fit_score ?? (c.relevance ? c.relevance * 20 : "");
     const isNew = j.first_seen === today();
     return `<div class="list-row" data-key="${esc(j.key)}" tabindex="0">
-      ${avatar(j.company)}
+      ${avatar(j.company, j.logo)}
       <div class="main">
         <div class="title">${esc(j.title)}</div>
         <div class="meta">${esc(j.company)}<i class="dot"></i>${ddayBadge(j)}<i class="dot"></i>${SRC[j.source] || j.source}
@@ -136,7 +140,7 @@ function showJob(key) {
   const list = (xs) => (xs || []).map((x) => `<li>${esc(x)}</li>`).join("");
   $("#sheet").innerHTML = `
     <div class="sheet-head">
-      ${avatar(j.company)}
+      ${avatar(j.company, j.logo)}
       <div class="main" style="flex:1;min-width:0"><p class="t-sub" style="margin:0">${esc(j.company)}</p><h2 class="t-title">${esc(j.title)}</h2></div>
       <button class="icon-btn" data-close aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
@@ -259,94 +263,141 @@ $("#draft").addEventListener("click", async (e) => {
 });
 
 /* ---------------- library ---------------- */
+// IA: what gets attached (이력서, 직무별 포트폴리오) above the raw material (전체 조각). Adding is one sheet:
+// kind -> destination -> name -> file, so "where it goes" is decided before the file is picked.
+S.role = null;
+const byOrder = (a, b) => (a.order || 0) - (b.order || 0);
+function piecesFor(role) {
+  const P = S.lib.portfolio;
+  return { common: P.filter((p) => p.common).sort(byOrder), own: P.filter((p) => !p.common && (p.roles || []).includes(role)).sort(byOrder) };
+}
 function roleChips(selected, sm = false, common = false) {
   return `<button type="button" class="chip ${sm ? "sm" : ""}" data-common aria-pressed="${common}">공통</button>` +
     S.lib.roles.map((r) => `<button type="button" class="chip ${sm ? "sm" : ""}" data-role="${r}" aria-pressed="${selected.includes(r)}">${r}</button>`).join("");
 }
+const fileRow = (inner, actions, attrs = "") => `<div class="list-row" ${attrs}><div class="pdf-ic">PDF</div><div class="main">${inner}</div>${actions}</div>`;
+const viewBtn = (f) => `<a class="btn btn-grey btn-sm" href="/api/files/${f}" target="_blank">보기</a>`;
 function renderLibrary() {
   const L = S.lib;
-  $("#resumes").innerHTML = L.resumes.length ? L.resumes.map((r) => `
-    <div class="list-row"><div class="pdf-ic">PDF</div><div class="main"><div class="title">${esc(r.name)}</div>
-      <div class="meta"><span class="badge badge-grey">${r.lang === "en" ? "영문" : "국문"}</span></div></div>
-      <a class="btn btn-grey btn-sm" href="/api/files/${r.file}" target="_blank">보기</a>
-      <button class="btn btn-danger btn-sm" data-del="resume/${r.id}">삭제</button></div>`).join("")
-    : `<div class="empty"><b>올린 이력서가 없어요</b>국문, 영문 버전을 하나씩 올려두면 공고 언어에 맞춰 골라요</div>`;
-  const pieces = [...L.portfolio].sort((a, b) => (a.order || 0) - (b.order || 0));
-  $("#pieces").innerHTML = pieces.length ? pieces.map((p) => `
-    <div class="list-row" data-piece="${p.id}"><div class="pdf-ic">PDF</div><div class="main"><div class="title">${esc(p.title)}</div>
-      <div class="role-chips">${roleChips(p.roles || [], true, !!p.common)}</div></div>
-      <input class="input order-in" type="number" value="${p.order || 0}" style="width:72px" title="순서">
-      <a class="btn btn-grey btn-sm" href="/api/files/${p.file}" target="_blank">보기</a>
-      <button class="btn btn-danger btn-sm" data-del="portfolio/${p.id}">삭제</button></div>`).join("")
-    : `<div class="empty"><b>포트폴리오 조각이 없어요</b>표지·소개는 공통으로, 프로젝트는 직무 태그를 달아 올려주세요</div>`;
-  $("#piece-roles").innerHTML = roleChips([], false, false);
-  $("#builds").innerHTML = L.roles.map((r) => {
-    const items = L.portfolio.filter((p) => p.common || (p.roles || []).includes(r))
-      .sort((a, b) => (a.common ? 0 : 1) - (b.common ? 0 : 1) || (a.order || 0) - (b.order || 0));
-    return `<div class="build"><b class="t-heading">${r}</b>
-      <ol>${items.map((p) => `<li>${esc(p.title)}</li>`).join("") || "<span class='t-weak'>조각 없음</span>"}</ol>
-      <button class="btn btn-weak btn-sm" data-build="${r}" ${items.length ? "" : "disabled"}>PDF 만들기</button></div>`;
+  if (!S.role || !L.roles.includes(S.role)) S.role = L.roles[0];
+  $("#lib-summary").textContent = `이력서 ${L.resumes.length}개 · 포트폴리오 조각 ${L.portfolio.length}개`;
+
+  $("#resumes").innerHTML = L.resumes.length ? L.resumes.map((r) => fileRow(
+    `<div class="title">${esc(r.name)}</div><div class="meta"><span class="badge badge-grey">${r.lang === "en" ? "영문" : "국문"}</span></div>`,
+    viewBtn(r.file) + `<button class="btn btn-danger btn-sm" data-del="resume/${r.id}">삭제</button>`)).join("")
+    : `<div class="empty"><b>올린 이력서가 없어요</b>국문과 영문을 하나씩 올려두면 공고 언어에 맞춰 골라요<button class="btn btn-weak btn-sm" data-add="resume">이력서 추가</button></div>`;
+
+  $("#role-tabs").innerHTML = L.roles.map((r) => {
+    const n = piecesFor(r); return `<button class="tab" role="tab" data-r="${r}" aria-selected="${r === S.role}">${r} <span class="n">${n.common.length + n.own.length}</span></button>`;
   }).join("");
+  const { common, own } = piecesFor(S.role);
+  const total = common.length + own.length;
+  $("#role-status").innerHTML = !total ? ""
+    : !own.length ? `<div class="callout callout-yellow">${S.role} 조각이 아직 없어서 공통 조각만 들어가요</div>`
+    : `<p class="t-sub status-line">${total}개 조각이 이 순서로 합쳐져요</p>`;
+  const ordered = (list, group) => list.map((p, i) => fileRow(
+    `<div class="title">${esc(p.title)}</div><div class="meta"><span class="badge badge-grey">${group === "common" ? "공통" : S.role}</span></div>`,
+    `<button class="icon-btn" data-move="-1" ${i === 0 ? "disabled" : ""} aria-label="위로">↑</button><button class="icon-btn" data-move="1" ${i === list.length - 1 ? "disabled" : ""} aria-label="아래로">↓</button>` + viewBtn(p.file),
+    `data-piece="${p.id}" data-group="${group}"`)).join("");
+  $("#role-pieces").innerHTML = total ? ordered(common, "common") + ordered(own, "own")
+    : `<div class="empty"><b>${S.role} 포트폴리오에 들어갈 조각이 없어요</b>공통 조각이나 ${S.role} 조각을 추가해주세요</div>`;
+  $("#role-build").disabled = !total;
+
+  const all = [...L.portfolio].sort((a, b) => (b.common ? 1 : 0) - (a.common ? 1 : 0) || byOrder(a, b));
+  $("#pieces").innerHTML = all.length ? all.map((p) => fileRow(
+    `<div class="title">${esc(p.title)}</div><div class="role-chips">${roleChips(p.roles || [], true, !!p.common)}</div>`,
+    viewBtn(p.file) + `<button class="btn btn-danger btn-sm" data-del="portfolio/${p.id}">삭제</button>`, `data-piece="${p.id}"`)).join("")
+    : `<div class="empty"><b>포트폴리오 조각이 없어요</b>표지·자기소개는 공통으로, 프로젝트는 직무를 골라 올려주세요<button class="btn btn-weak btn-sm" data-add="portfolio">조각 추가</button></div>`;
 }
 async function loadLibrary() { S.lib = await api("/api/library"); renderLibrary(); }
 
+async function movePiece(row, dir) {
+  const { common, own } = piecesFor(S.role);
+  const list = row.dataset.group === "common" ? common : own;
+  const i = list.findIndex((p) => p.id === row.dataset.piece), j = i + dir;
+  if (j < 0 || j >= list.length) return;
+  const reordered = [...list]; [reordered[i], reordered[j]] = [reordered[j], reordered[i]];
+  await api("/api/library/portfolio/reorder", { json: { ids: reordered.map((p) => p.id) } });
+  await loadLibrary();
+}
+
 $("#view-library").addEventListener("click", async (e) => {
-  const del = e.target.closest("[data-del]")?.dataset.del;
+  const t = e.target;
+  const del = t.closest("[data-del]")?.dataset.del;
   if (del) {
-    if (!confirm("이 파일을 문서함에서 지울까요?")) return;
+    if (!confirm("이 파일을 문서함에서 지울까요? 되돌릴 수 없어요.")) return;
     await api(`/api/library/${del}`, { method: "DELETE" }); await loadLibrary(); return toast("지웠어요");
   }
-  const b = e.target.closest("[data-build]")?.dataset.build;
-  if (b) {
-    try { const r = await api(`/api/portfolio/${encodeURIComponent(b)}`, { method: "POST" }); window.open(r.url, "_blank"); toast(`${b} 포트폴리오 ${r.pieces.length}개 조각을 합쳤어요`); }
+  const r = t.closest("[data-r]")?.dataset.r; if (r) { S.role = r; return renderLibrary(); }
+  const mv = t.closest("[data-move]"); if (mv) return movePiece(mv.closest("[data-piece]"), Number(mv.dataset.move)).catch((err) => toast(err.message));
+  const add = t.closest("[data-add]")?.dataset.add; if (add) return openAdd(add);
+  if (t.closest("#add-open")) return openAdd("portfolio");
+  if (t.closest("#role-add")) return openAdd("portfolio", S.role);
+  if (t.closest("#role-build")) {
+    try { const res = await api(`/api/portfolio/${encodeURIComponent(S.role)}`, { method: "POST" }); window.open(res.url, "_blank"); toast(`${S.role} 포트폴리오 ${res.pieces.length}개 조각을 합쳤어요`); }
     catch (err) { toast(err.message); }
     return;
   }
-  const chip = e.target.closest(".chip[data-role], .chip[data-common]");
+  const chip = t.closest("#pieces .chip");
   if (chip) {
     chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") !== "true");
     const row = chip.closest("[data-piece]");
-    if (row) {
-      const roles = $$(".chip[data-role]", row).filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.dataset.role);
-      const common = $(".chip[data-common]", row).getAttribute("aria-pressed") === "true";
-      await api(`/api/library/portfolio/${row.dataset.piece}`, { method: "PATCH", json: { roles, common } });
-      await loadLibrary();
-    }
+    const roles = $$(".chip[data-role]", row).filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.dataset.role);
+    const common = $(".chip[data-common]", row).getAttribute("aria-pressed") === "true";
+    if (!roles.length && !common) { chip.setAttribute("aria-pressed", "true"); return toast("공통이나 직무를 하나는 골라야 해요"); }
+    await api(`/api/library/portfolio/${row.dataset.piece}`, { method: "PATCH", json: { roles, common } });
+    await loadLibrary();
   }
 });
-$("#view-library").addEventListener("change", async (e) => {
-  if (!e.target.matches(".order-in")) return;
-  const row = e.target.closest("[data-piece]");
-  await api(`/api/library/portfolio/${row.dataset.piece}`, { method: "PATCH", json: { order: Number(e.target.value) } });
-  await loadLibrary();
-});
 
-function wireDrop(form) {
-  const drop = $("[data-drop]", form), input = $("input[type=file]", drop);
-  const label = drop.firstChild.textContent;
-  const show = () => { drop.firstChild.textContent = input.files[0] ? `✓ ${input.files[0].name}` : label; };
-  input.addEventListener("change", show);
-  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
-  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); input.files = e.dataTransfer.files; show(); });
+/* add sheet */
+const ADD = { kind: "portfolio", lang: "ko" };
+function setSeg(box, attr, val) { $$(`[data-${attr}]`, box).forEach((b) => b.setAttribute("aria-selected", b.dataset[attr] === val)); }
+function openAdd(kind, role) {
+  const form = $("#add-form"); form.reset(); resetDrop();
+  ADD.kind = kind; ADD.lang = "ko";
+  $("#add-roles").innerHTML = roleChips(role ? [role] : [], false, false);
+  syncAdd(); openSheet($("#add")); setTimeout(() => $("#add-name").focus(), 250);
 }
-async function upload(form, path, extra = {}) {
-  const fd = new FormData(form);
-  for (const [k, v] of Object.entries(extra)) fd.set(k, v);
-  if (!fd.get("file")?.size) return toast("PDF 파일을 골라주세요");
-  await api(path, { method: "POST", body: fd });
-  form.reset(); $("[data-drop]", form).firstChild.textContent = $("[data-drop]", form).firstChild.textContent.replace(/^✓.*/, "PDF를 골라주세요");
-  await loadLibrary(); toast("올렸어요");
+function syncAdd() {
+  setSeg($("#add-kind"), "kind", ADD.kind); setSeg($("#add-lang"), "lang", ADD.lang);
+  $$("#add-form [data-for]").forEach((f) => { f.hidden = f.dataset.for !== ADD.kind; });
+  $("#add-name").placeholder = ADD.kind === "resume" ? "예: 영문 이력서 v2" : "예: 롯데마트 3040 파일럿 전략";
 }
-$("#resume-form").addEventListener("submit", (e) => { e.preventDefault(); upload(e.target, "/api/library/resume").catch((err) => toast(err.message)); });
-$("#piece-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const roles = $$("#piece-roles .chip[data-role]").filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.dataset.role);
-  const common = $("#piece-roles .chip[data-common]").getAttribute("aria-pressed") === "true";
-  if (!roles.length && !common) return toast("공통이나 직무를 하나 이상 골라주세요");
-  upload(e.target, "/api/library/portfolio", { roles: roles.join(","), common }).catch((err) => toast(err.message));
+$("#add").addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) return closeSheets();
+  const k = e.target.closest("[data-kind]")?.dataset.kind; if (k) { ADD.kind = k; return syncAdd(); }
+  const l = e.target.closest("[data-lang]")?.dataset.lang; if (l) { ADD.lang = l; return syncAdd(); }
+  const chip = e.target.closest("#add-roles .chip"); if (chip) chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") !== "true");
 });
-wireDrop($("#resume-form")); wireDrop($("#piece-form"));
+const drop = $("#add [data-drop]"), fileIn = $("input[type=file]", drop), DROP_LABEL = drop.firstChild.textContent;
+function resetDrop() { drop.firstChild.textContent = DROP_LABEL; drop.classList.remove("has"); }
+function showFile() {
+  const f = fileIn.files[0]; drop.firstChild.textContent = f ? `✓ ${f.name}` : DROP_LABEL; drop.classList.toggle("has", !!f);
+  if (f && !$("#add-name").value) $("#add-name").value = f.name.replace(/\.pdf$/i, "");
+}
+fileIn.addEventListener("change", showFile);
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); fileIn.files = e.dataTransfer.files; showFile(); });
+$("#add-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(), file = fileIn.files[0], name = $("#add-name").value.trim();
+  if (!name) return toast("이름을 적어주세요");
+  if (!file) return toast("PDF 파일을 골라주세요");
+  fd.set("file", file);
+  let path;
+  if (ADD.kind === "resume") { path = "/api/library/resume"; fd.set("name", name); fd.set("lang", ADD.lang); }
+  else {
+    const roles = $$("#add-roles .chip[data-role]").filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.dataset.role);
+    const common = $("#add-roles .chip[data-common]").getAttribute("aria-pressed") === "true";
+    if (!roles.length && !common) return toast("넣을 곳을 하나 이상 골라주세요");
+    const last = Math.max(0, ...S.lib.portfolio.map((p) => p.order || 0));
+    path = "/api/library/portfolio"; fd.set("title", name); fd.set("common", common); fd.set("roles", roles.join(",")); fd.set("order", last + 10);
+  }
+  try { await api(path, { method: "POST", body: fd }); closeSheets(); await loadLibrary(); toast("올렸어요"); }
+  catch (err) { toast(err.message); }
+});
 
 /* ---------------- shell ---------------- */
 $$(".topbar .tab").forEach((t) => t.addEventListener("click", () => {

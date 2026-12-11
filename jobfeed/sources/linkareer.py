@@ -34,6 +34,8 @@ def fetch(pages: int = 3) -> list[Job]:
                 close = a.get("recruitCloseAt")
                 deadline = (dt.datetime.fromtimestamp(close / 1000, KST).strftime("%Y-%m-%d")
                             if close and a.get("recruitType") != "ASAP" else "")
+                ref = (a.get("logoImage") or a.get("thumbnailImage") or {}).get("__ref", "")
+                logo = (cache.get(ref) or {}).get("url") or ""
                 out[a["id"]] = Job(
                     source="linkareer", source_id=a["id"],
                     company=a.get("organizationName") or "", title=a.get("title") or "",
@@ -41,6 +43,7 @@ def fetch(pages: int = 3) -> list[Job]:
                     deadline=deadline,
                     career=[JT.get(t, t) for t in a.get("jobTypes") or []],
                     location=", ".join(x.get("name", "") for x in a.get("regions") or []),
+                    logo=logo,
                 )
             pause()
     return list(out.values())

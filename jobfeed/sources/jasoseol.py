@@ -37,5 +37,7 @@ def fetch(days_back: int = 3, days_ahead: int = 60) -> list[Job]:
             deadline=end, opened=(e.get("start_time") or "")[:10],
             company_tier=TIER.get(size or "", ""),
             career=[DIVISION[d] for d in divs if d in DIVISION],
+            # employment.image_file_name is a full CloudFront URL; company_group's is a bare file name
+            logo=e.get("image_file_name") if str(e.get("image_file_name") or "").startswith("http") else "",
         ))
     return out

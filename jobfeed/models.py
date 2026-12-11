@@ -20,6 +20,7 @@ class Job:
     career: list[str] = field(default_factory=list)   # 신입 / 인턴 / 경력 / 경력무관 / 계약직 ...
     category: str = ""          # job category text from the source, if any
     location: str = ""
+    logo: str = ""              # company logo (CI) image URL from the source, if any
     extra: dict = field(default_factory=dict)
     # filled by later stages
     llm: dict = field(default_factory=dict)

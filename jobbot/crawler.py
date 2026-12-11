@@ -12,6 +12,7 @@ import html
 import os
 import re
 import time
+from urllib.parse import urljoin
 from dataclasses import dataclass, field
 
 import requests
@@ -46,6 +47,7 @@ class Posting:
     apply_emails: list[str] = field(default_factory=list)  # from the 지원하기 button
     deadline: str = ""         # insightbay list: YYYY-MM-DD
     company: str = ""          # insightbay list: registered company name
+    logo: str = ""             # insightbay list: company logo URL
 
     @property
     def text(self) -> str:
@@ -114,6 +116,7 @@ def fetch_insightbay_list(pages: int = 3) -> list[Posting]:
             cat = re.search(r"<span>(.*?)</span>", card, re.S)
             items = [html.unescape(re.sub(r"<[^>]+>", "", x)).strip() for x in re.findall(r"<li>(.*?)</li>", card, re.S)]
             company = re.search(r'alt="([^"]*)"', card)
+            logo = re.search(r'<img[^>]*src="([^"]+)"', card)
             status = re.search(r"<p>(.*?)</p>", card, re.S)
             status = re.sub(r"\s+", " ", status.group(1)).strip() if status else ""
             deadline = next((x for x in items if re.fullmatch(r"\d{4}-\d{2}-\d{2}", x)), "")
@@ -127,6 +130,7 @@ def fetch_insightbay_list(pages: int = 3) -> list[Posting]:
                 summary=f"회사: {html.unescape(company.group(1)).strip() if company else ''} / 분류: {html.unescape(cat.group(1)).strip() if cat else ''} / 근무지: {location} / 마감: {deadline}",
                 url=url, links=[url], deadline=deadline,
                 company=html.unescape(company.group(1)).strip() if company else "",
+                logo=urljoin(IB_BASE + "/", html.unescape(logo.group(1))) if logo else "",
             ))
     return out
 
