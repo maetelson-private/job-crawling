@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>공고 대시보드</title>
@@ -14,14 +15,24 @@
     <span class="brand">공고함</span>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-view="jobs" aria-selected="true">공고</button>
-      <button class="tab" role="tab" data-view="library" aria-selected="false">문서함</button>
+      <button class="tab pc-only" role="tab" data-view="library" aria-selected="false">문서함</button>
     </div>
     <span class="spacer"></span>
     <a class="btn btn-grey btn-sm hide-sm" href="design.html" target="_blank">디자인 시스템</a>
-    <button class="btn btn-weak btn-sm" id="sync">최신 공고 받기</button>
+    <button class="btn btn-weak btn-sm pc-only" id="sync">최신 공고 받기</button>
   </div>
 </header>
 
+<main class="page lock" id="lock" hidden>
+  <form class="card lock-card" id="lock-form">
+    <h1 class="t-title">공고함</h1>
+    <p class="t-sub">공고 데이터는 암호화돼 있어요. 비밀번호를 넣으면 이 브라우저에서만 풀어서 보여줘요.</p>
+    <label class="field"><span>비밀번호</span><input class="input" id="lock-pw" type="password" autocomplete="current-password" required></label>
+    <p class="warn" id="lock-err" hidden>비밀번호가 맞지 않아요</p>
+    <div class="row"><button type="button" class="toggle" id="lock-remember" role="switch" aria-checked="false" aria-label="이 기기에서 기억"></button><span class="t-sub">이 기기에서 기억하기</span></div>
+    <button class="btn btn-primary btn-block" type="submit">열기</button>
+  </form>
+</main>
 <main class="page" id="view-jobs">
   <div class="hero">
     <p class="t-sub" id="feed-date"></p>

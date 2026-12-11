@@ -3,7 +3,21 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/* On GitHub Pages there is no server: the feed comes encrypted (data.enc.json), statuses live
+   in this browser's localStorage, and the 문서함 / mail drafts stay on the PC dashboard. */
+let STATIC = false;
+const LS_STATUS = "jobfeed.status";
+function localStatus(key, patch) {
+  const all = JSON.parse(localStorage.getItem(LS_STATUS) || "{}");
+  if (patch) { all[key] = { ...(all[key] || {}), ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null && v !== undefined)) }; localStorage.setItem(LS_STATUS, JSON.stringify(all)); }
+  return all[key] || {};
+}
 async function api(path, opts = {}) {
+  if (STATIC) {
+    const m = path.match(/^\/api\/jobs\/(.+)\/status$/);
+    if (m) return localStatus(decodeURIComponent(m[1]), opts.json);
+    throw new Error("이 기능은 PC 대시보드(python -m dashboard)에서만 돼요");
+  }
   const init = { ...opts };
   if (opts.json !== undefined) { init.method = init.method || "POST"; init.headers = { "Content-Type": "application/json" }; init.body = JSON.stringify(opts.json); }
   const r = await fetch(path, init);
@@ -119,15 +133,43 @@ function renderList() {
 
 function renderJobs() {
   const d = S.data;
-  $("#feed-date").textContent = `${d.date || "아직 수집 전"} 기준 · ${d.llm_ready ? "모델 판단 켜짐" : "모델 판단 꺼짐(.env에 ANTHROPIC_API_KEY)"}`;
+  $("#feed-date").textContent = `${d.date || "아직 수집 전"} 기준 · ${d.llm_ready ? "모델 판단 켜짐" : STATIC ? "모델 판단 전" : "모델 판단 꺼짐(.env에 ANTHROPIC_API_KEY)"}`;
   const nNew = d.jobs.filter((j) => j.first_seen === today()).length;
   $("#hero-title").textContent = nNew ? `오늘 새 공고 ${nNew}건이 있어요` : "새로 올라온 공고는 없어요";
   renderStats(); renderList();
 }
 
 async function loadJobs() {
-  S.data = await api("/api/jobs");
+  if (!STATIC) S.data = await api("/api/jobs");
   renderJobs();
+}
+
+/* ---------------- static (Pages) mode ---------------- */
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function decryptFeed(box, password) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b64(box.salt), iterations: box.iter },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(box.iv) }, key, b64(box.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function unlock(password, remember) {
+  const box = await (await fetch("data.enc.json", { cache: "no-store" })).json();
+  const data = await decryptFeed(box, password);       // throws on a wrong password
+  for (const j of data.jobs) { const st = localStatus(j.key); j.status = st; if (st.track) j.track = st.track; }
+  S.data = data;
+  if (remember) localStorage.setItem("jobfeed.pw", password); else sessionStorage.setItem("jobfeed.pw", password);
+  $("#lock").hidden = true; $("#view-jobs").hidden = false;
+  renderJobs();
+}
+async function boot() {
+  try { STATIC = !!(await (await fetch("site.json", { cache: "no-store" })).json()).static; } catch { STATIC = false; }
+  if (!STATIC) return loadJobs().catch((e) => { $("#hero-title").textContent = "공고를 불러오지 못했어요"; toast(e.message); });
+  document.body.classList.add("static");
+  $("#view-jobs").hidden = true; $("#lock").hidden = false;
+  const saved = localStorage.getItem("jobfeed.pw") || sessionStorage.getItem("jobfeed.pw");
+  if (saved) { try { return await unlock(saved, !!localStorage.getItem("jobfeed.pw")); } catch { localStorage.removeItem("jobfeed.pw"); sessionStorage.removeItem("jobfeed.pw"); } }
+  setTimeout(() => $("#lock-pw").focus(), 50);
 }
 
 /* ---------------- detail sheet ---------------- */
@@ -166,8 +208,8 @@ function showJob(key) {
       <button class="btn btn-grey" data-act="applied">${st.applied ? "지원 취소" : "지원함"}</button>
       <button class="btn btn-grey" data-act="hidden">${st.hidden ? "다시 보기" : "숨기기"}</button>
       <span class="spacer"></span>
-      <a class="btn btn-weak" href="${esc(j.url)}" target="_blank" rel="noopener">공고 열기</a>
-      <button class="btn btn-primary" data-act="draft">메일 초안 만들기</button>
+      <a class="btn ${STATIC ? "btn-primary" : "btn-weak"}" href="${esc(j.url)}" target="_blank" rel="noopener">공고 열기</a>
+      ${STATIC ? "" : `<button class="btn btn-primary" data-act="draft">메일 초안 만들기</button>`}
     </div>`;
   const sheet = $("#sheet");
   sheet.dataset.key = key;
@@ -190,7 +232,7 @@ $("#sheet").addEventListener("change", async (e) => {
   const key = $("#sheet").dataset.key;
   const j = S.data.jobs.find((x) => x.key === key);
   j.status = await api(`/api/jobs/${enc(key)}/status`, { json: { track: e.target.value } });
-  j.track = e.target.value; renderJobs(); toast(`${j.track} 포트폴리오를 쓸게요`);
+  j.track = e.target.value; renderJobs(); toast(STATIC ? `${j.track}로 분류했어요` : `${j.track} 포트폴리오를 쓸게요`);
 });
 
 /* ---------------- draft sheet ---------------- */
@@ -420,4 +462,12 @@ $("#sync").addEventListener("click", async (e) => {
   b.disabled = false; b.textContent = "최신 공고 받기";
 });
 
-loadJobs().catch((e) => { $("#hero-title").textContent = "공고를 불러오지 못했어요"; toast(e.message); });
+$("#lock-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("#lock-form .btn-primary"); btn.disabled = true;
+  try { await unlock($("#lock-pw").value, $("#lock-remember").getAttribute("aria-checked") === "true"); }
+  catch { $("#lock-err").hidden = false; $("#lock-pw").select(); }
+  btn.disabled = false;
+});
+$("#lock-remember").addEventListener("click", (e) => { const t = e.currentTarget; t.setAttribute("aria-checked", t.getAttribute("aria-checked") !== "true"); });
+boot();
