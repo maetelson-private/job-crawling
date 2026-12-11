@@ -409,7 +409,8 @@ async function showJob(key) {
       <div class="main" style="flex:1;min-width:0"><p class="t-sub" style="margin:0">${esc(j.company)}</p><h2 class="t-title">${esc(j.title)}</h2></div>
       <button class="icon-btn" data-close aria-label="닫기">${CLOSE}</button></div>
     <div class="sheet-body stack">
-      <div class="row" style="flex-wrap:wrap">${verdictBadge(j)}<span class="badge badge-grey">${esc(j.status_label)}${j.result ? " · " + esc(j.result) : ""}</span><span class="badge badge-grey">${esc(j.track)}</span>${j.apply_mode === "email" ? '<span class="badge badge-grey">메일 지원</span>' : ""}</div>
+      <div class="row" style="flex-wrap:wrap">${verdictBadge(j)}<span class="badge badge-grey">${esc(j.status_label)}${j.result ? " · " + esc(j.result) : ""}</span>${j.apply_mode === "email" ? '<span class="badge badge-grey">메일 지원</span>' : ""}</div>
+      <div class="track-pick"><span class="t-sub">판정 이력 · 공통 +</span><div class="chips">${S.meta.roles.map((r) => `<button type="button" class="chip sm" data-track="${r}" aria-pressed="${r === j.track}">${r}</button>`).join("")}</div></div>
       ${(j.reasons || []).length ? `<div class="callout callout-grey"><b>잘 맞는 이유</b><ul>${list(j.reasons)}</ul></div>` : ""}
       ${(j.blockers || []).length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(j.blockers)}</ul></div>` : ""}
       ${!j.judged ? `<p class="t-weak">아직 모델이 공고 본문을 읽지 않았어요. 다음 수집 때 판정돼요.</p>` : ""}
@@ -418,11 +419,10 @@ async function showJob(key) {
         <dt>적합도</dt><dd>${j.fit ?? "-"}${j.fit != null ? " / 100" : ""}</dd>
         <dt>마감</dt><dd>${esc(j.deadline || "채용시 마감")}</dd>
         <dt>근무 기간</dt><dd>${j.work_period ? esc(j.work_period) : no}</dd>
-        <dt>판정 이력</dt><dd>공통 + <select class="select" data-track style="width:auto;display:inline-block">${S.meta.roles.map((r) => `<option ${r === j.track ? "selected" : ""}>${r}</option>`).join("")}</select></dd>
       </dl>
       <h3>제출물</h3>
-      <div class="need-grid">${Object.entries(NEED).map(([k, [l]]) => `<label class="field"><span>${l}${(j.need_user || []).includes(k) ? `<em class="mine">내가 정함</em>` : ""}</span>
-        <select class="select" data-need="${k}">${S.meta.need_values.map((v) => `<option ${j[k] === v ? "selected" : ""}>${v}</option>`).join("")}</select></label>`).join("")}</div>
+      <dl class="kv need-kv">${Object.entries(NEED).map(([k, [l]]) => `<dt>${l}${(j.need_user || []).includes(k) ? `<em class="mine">내가 정함</em>` : ""}</dt>
+        <dd><div class="chips">${S.meta.need_values.map((v) => `<button type="button" class="chip sm" data-need="${k}" data-v="${v}" aria-pressed="${j[k] === v}">${v}</button>`).join("")}</div></dd>`).join("")}</dl>
       <p class="t-weak" style="margin:0">준비 방식 <b style="color:var(--text-strong)">${esc(j.prep_mode)}</b> · 지원서 필수나 사이트 지원이면 직접, 모름이 있으면 확인 필요, 나머지는 자동</p>
       <h3>제출 형식</h3>
       <dl class="kv">
@@ -438,9 +438,16 @@ async function showJob(key) {
     <div class="sheet-foot" id="foot"></div>`;
   foot(j);
   sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
+  sheet.onclick = null;   // the 문서함 sheets set their own click handler on #sheet
   $("[data-close]", sheet).onclick = closeSheet;
-  $("[data-track]", sheet).onchange = async (e) => { await api(`/api/jobs/${enc(key)}/track`, { json: { track: e.target.value } }); showJob(key); };
-  $$("[data-need]", sheet).forEach((s) => (s.onchange = async () => { await api(`/api/jobs/${enc(key)}/need`, { json: { field: s.dataset.need, value: s.value } }); toast("제출물을 바꿨어요. 다음 판정도 이 값을 지켜요"); showJob(key); render(); }));
+  $$("[data-track]", sheet).forEach((c) => (c.onclick = async () => {
+    if (c.dataset.track === j.track) return;
+    await api(`/api/jobs/${enc(key)}/track`, { json: { track: c.dataset.track } }); toast(`판정 이력을 공통 + ${c.dataset.track}로 바꿨어요`); showJob(key); render();
+  }));
+  $$("[data-need]", sheet).forEach((c) => (c.onclick = async () => {
+    if (c.getAttribute("aria-pressed") === "true") return;
+    await api(`/api/jobs/${enc(key)}/need`, { json: { field: c.dataset.need, value: c.dataset.v } }); toast("제출물을 바꿨어요. 다음 판정도 이 값을 지켜요"); showJob(key); render();
+  }));
 }
 
 function foot(j) {

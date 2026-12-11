@@ -85,3 +85,10 @@
 .order-list .order-row { margin: 0; }
 .lib-list.order-list { margin: 0; } .lib-list .order-row { cursor: grab; } .lib-list .order-row:hover { background: var(--grey-50); }
 .icon-btn.gear { color: var(--grey-900); }
+
+/* 공고 시트: 직무 칩은 맨 위, 제출물은 줄마다 칩 */
+.track-pick { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.track-pick .t-sub { white-space: nowrap; }
+.need-kv dt, .need-kv dd { display: flex; align-items: center; min-height: 28px; padding-top: 0; }
+.need-kv dt .mine { margin-left: 6px; }
+.need-kv .chips { flex-wrap: wrap; gap: 6px; }
