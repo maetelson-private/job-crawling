@@ -174,7 +174,7 @@ async function viewCareer() {
 const X_SM = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
 const fmtSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
 // one quiet line under the title: "전략기획 · 9.1MB · 올리기 전"
-const docRow = (title, bits, action) => `<div class="list-row doc-row"><div class="main"><div class="title">${esc(title)}</div><div class="meta">${bits.filter(Boolean).map(esc).join(" · ")}</div></div>${action}</div>`;
+const docRow = (title, bits, action) => `<div class="list-row doc-row"><div class="main"><div class="title">${esc(title)}</div>${bits.filter(Boolean).length ? `<div class="meta">${bits.filter(Boolean).map(esc).join(" · ")}</div>` : ""}</div>${action}</div>`;
 const piecesOf = (role) => {
   const saved = S.lib.portfolio.map((p) => ({ title: p.title, common: !!p.common, roles: p.roles || [], file: p.file }));
   const pend = (S.pending || []).filter((x) => x.kind === "portfolio").map((x) => ({ title: x.name, common: x.common, roles: x.roles, blob: x.blob, pending: true }));
@@ -205,8 +205,8 @@ async function viewLibrary() {
   } else {
     const where = (p) => (p.common ? "공통" : (p.roles || []).join("·"));
     const built = lib.roles.map((r) => {
-      const ps = piecesOf(r), nc = ps.filter((p) => p.common).length;
-      return docRow(`${r} 포트폴리오`, [ps.length ? `조각 ${ps.length}개` : "조각 없음", ps.length && `공통 ${nc} + ${r} ${ps.length - nc}`],
+      const ps = piecesOf(r);
+      return docRow(`${r} 포트폴리오`, [],
         `<button class="btn btn-grey btn-sm" data-view="${r}" ${ps.length ? "" : "disabled"}>보기</button>`);
     }).join("");
     const saved = lib.portfolio.map((p) => docRow(p.title, [where(p)], open(p.file))).join("");
