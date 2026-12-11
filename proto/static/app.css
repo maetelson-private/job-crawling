@@ -92,3 +92,4 @@
 .need-kv dt, .need-kv dd { display: flex; align-items: center; min-height: 28px; padding-top: 0; }
 .need-kv dt .mine { margin-left: 6px; }
 .need-kv .chips { flex-wrap: wrap; gap: 6px; }
+.sheet-body dl.kv { margin: 0; }
