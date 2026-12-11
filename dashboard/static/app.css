@@ -77,3 +77,13 @@
 .career-editor .milkdown .ProseMirror p, .career-editor .milkdown .ProseMirror li { font-size: 15px; line-height: 1.7; }
 .career-editor .milkdown, .career-editor .milkdown .ProseMirror { outline: none; box-shadow: none; }
 .career-editor .milkdown:focus-within, .career-editor .ProseMirror:focus, .career-editor .ProseMirror:focus-visible { outline: none; box-shadow: none; }
+
+/* filter bar (chips, role tabs, search) sticks under the top bar while the list scrolls.
+   Solid page colour so rows never show through; on phones it would cover half the screen, so it scrolls away. */
+.filters { margin-top: var(--s-6); margin-bottom: 0; padding: var(--s-3) 0; }
+@media (min-width: 720px) {
+  .filters { position: sticky; top: var(--topbar-h, 64px); z-index: 9; background: var(--bg);
+    box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+  .filters.stuck { clip-path: inset(0 -100vmax -1px); border-bottom: 1px solid var(--line); }
+}
+#list { margin-top: var(--s-3); }

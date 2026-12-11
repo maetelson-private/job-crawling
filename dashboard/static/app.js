@@ -610,3 +610,13 @@ $("#lock-form").addEventListener("submit", async (e) => {
 });
 $("#lock-remember").addEventListener("click", (e) => { const t = e.currentTarget; t.setAttribute("aria-checked", t.getAttribute("aria-checked") !== "true"); });
 boot();
+
+/* sticky filter bar: sit right under the top bar, show a hairline once it is stuck */
+(() => {
+  const bar = $(".topbar"), f = $(".filters");
+  if (!bar || !f) return;
+  const setH = () => document.documentElement.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
+  setH(); new ResizeObserver(setH).observe(bar);
+  const onScroll = () => f.classList.toggle("stuck", f.getBoundingClientRect().top <= bar.offsetHeight + 0.5 && window.scrollY > 0);
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+})();

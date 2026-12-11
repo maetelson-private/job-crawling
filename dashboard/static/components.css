@@ -20,7 +20,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .spacer { flex: 1; }
 
 /* top bar */
-.topbar { position: sticky; top: 0; z-index: 10; background: rgba(242, 244, 246, .86); backdrop-filter: saturate(180%) blur(12px); }
+.topbar { position: sticky; top: 0; z-index: 10; background: var(--bg); }
 .topbar-in { max-width: 1120px; margin: 0 auto; padding: var(--s-3) var(--s-6); display: flex; align-items: center; gap: var(--s-4); }
 .brand { font: var(--t-heading); color: var(--text-strong); }
 
