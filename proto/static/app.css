@@ -56,5 +56,8 @@
 /* sheet footer: secondary and primary buttons side by side, same size */
 #foot .btn { flex: 1 1 0; min-width: 0; }
 
-.lib-tabs { display: inline-flex; margin-bottom: var(--s-4); }
+.lib-bar { display: flex; align-items: center; margin-bottom: var(--s-4); }
+.lib-tabs { display: inline-flex; }
 .lib-tabs .tab { min-width: 120px; }
+.lib-bar { gap: var(--s-2); }
+@media (max-width: 560px) { .lib-tabs .tab { min-width: 0; } .lib-bar [data-add] { flex: none; } }

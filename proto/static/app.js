@@ -209,8 +209,8 @@ async function viewLibrary() {
       <section class="card"><div class="sec-head"><h2 class="t-heading">직무별로 합쳐지는 조각</h2></div><dl class="kv">${counts}</dl></section>`;
   }
   const addBtn = S.libTab === "resume" ? "" : `<button class="btn btn-primary" data-add="portfolio">${X} 조각 추가</button>`;
-  $("#view").innerHTML = hero("지원 메일에 붙는 파일", "문서함", addBtn)
-    + `<div class="tabs lib-tabs" role="tablist"><button class="tab" role="tab" data-lt="resume" aria-selected="${S.libTab === "resume"}">이력서</button><button class="tab" role="tab" data-lt="portfolio" aria-selected="${S.libTab === "portfolio"}">포트폴리오</button></div>`
+  $("#view").innerHTML = hero("지원 메일에 붙는 파일", "문서함")
+    + `<div class="row lib-bar"><div class="tabs lib-tabs" role="tablist"><button class="tab" role="tab" data-lt="resume" aria-selected="${S.libTab === "resume"}">이력서</button><button class="tab" role="tab" data-lt="portfolio" aria-selected="${S.libTab === "portfolio"}">포트폴리오</button></div><span class="spacer"></span>${addBtn}</div>`
     + body + `<p class="t-weak" style="margin:var(--s-3) 0 0">프로토타입이라 '올리기 전' 파일은 저장하지 않아요. 새로고침하면 사라져요.</p>`;
   $$("[data-lt]").forEach((b) => (b.onclick = () => { S.libTab = b.dataset.lt; viewLibrary(); }));
   $$("[data-add]").forEach((b) => (b.onclick = () => openAdd(b.dataset.add, b.dataset.lang)));
