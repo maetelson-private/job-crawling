@@ -208,7 +208,7 @@ async function viewLibrary() {
     const built = lib.roles.map((r) => {
       const ps = piecesOf(r);
       return docRow(`${r} 포트폴리오`, [],
-        `<button class="btn btn-grey btn-sm" data-view="${r}" ${ps.length ? "" : "disabled"}>보기</button>`);
+        `<button class="btn btn-grey btn-sm" data-merge="${r}" ${ps.length ? "" : "disabled"}>보기</button>`);
     }).join("");
     const saved = lib.portfolio.map((p) => docRow(p.title, [where(p)], open(p.file))).join("");
     const pend = P.filter((x) => x.kind === "portfolio").map((x) => docRow(x.name, [where(x), x.size, "올리기 전"], drop(x.id))).join("");
@@ -224,7 +224,7 @@ async function viewLibrary() {
     + body + `<p class="t-weak" style="margin:var(--s-3) 0 0">프로토타입이라 '올리기 전' 파일은 저장하지 않아요. 새로고침하면 사라져요.</p>`;
   $$("[data-lt]").forEach((b) => (b.onclick = () => { S.libTab = b.dataset.lt; viewLibrary(); }));
   $$("[data-add]").forEach((b) => (b.onclick = () => openAdd(b.dataset.add, b.dataset.lang)));
-  $$("[data-view]").forEach((b) => (b.onclick = () => openMerged(b.dataset.view)));
+  $$("[data-merge]").forEach((b) => (b.onclick = () => openMerged(b.dataset.merge)));   // not data-view: the GNB uses that
   $$("[data-unpend]").forEach((b) => (b.onclick = () => { S.pending = P.filter((x) => x.id !== b.dataset.unpend); viewLibrary(); toast("뺐어요"); }));
 }
 
