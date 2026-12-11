@@ -52,3 +52,6 @@
 .ox .icon-btn { color: var(--grey-400); }
 .ox .ox-o:hover { color: var(--action); background: var(--action-weak-bg); }
 .ox .ox-x:hover { color: var(--grey-900); }
+
+/* sheet footer: secondary and primary buttons side by side, same size */
+#foot .btn { flex: 1 1 0; min-width: 0; }

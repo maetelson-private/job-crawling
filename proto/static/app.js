@@ -254,7 +254,6 @@ function foot(j) {
   if (st === "pass") b("되살리기", "btn-grey", async () => { await act(j.key, "unpass"); refresh("되살렸어요"); });
   else if (st !== "expired" && !["sent", "result"].includes(st)) b("패스", "btn-grey", async () => { await act(j.key, "pass"); refresh("패스했어요. 목록 아래에서 되살릴 수 있어요"); });
   if (st === "prep") b("지원 취소", "btn-grey", async () => { await act(j.key, "unapply"); refresh("추천으로 되돌렸어요"); });
-  f.insertAdjacentHTML("beforeend", `<span class="spacer"></span>`);
   if ([null, "rec"].includes(st)) b("지원하기", "btn-primary", async () => { await act(j.key, "apply", { note: "지원하기" }); refresh("지원 중으로 옮겼어요"); });
   if (st === "prep") {
     if (j.prep_mode === "자동") b("자동 준비 실행", "btn-primary", () => runPrepare(j));
