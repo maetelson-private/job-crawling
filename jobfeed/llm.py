@@ -29,10 +29,11 @@ class Classified(BaseModel):
     key: str
     is_job: bool = Field(description="False for 교육, 공모전, 설명회, ads")
     role_family: RoleFamily
-    track: Literal["전략기획", "VC", "PM", "개발"] = Field(
+    track: Literal["전략기획", "VC", "PM", "개발", "디자인"] = Field(
         description="Which portfolio fits this posting best: 전략기획 (strategy, planning, consulting, business, "
                     "finance, sales, HR), VC (investment, VC, IB, research), PM (product/service planning, "
-                    "marketing, growth, data/AI planning, design), 개발 (software engineering, R&D)")
+                    "marketing, growth, data/AI planning), 개발 (software engineering, R&D), "
+                    "디자인 (UX/UI, product, BX/visual design)")
     entry_level_ok: bool = Field(description="True if a new graduate or student intern could apply")
     relevance: int = Field(description="1-5: how well the role matches the candidate's target roles")
     note: str = Field(description="One short Korean phrase: what the role is")
@@ -46,10 +47,10 @@ CLASSIFY_SYSTEM = """You sort Korean job postings for one candidate. For each li
 
 Candidate's target roles (relevance 5 = best):
 - 5: strategy/consulting RA or intern, 전략기획, 경영기획, 사업개발, 신사업, PM/서비스기획, 데이터 분석·AI 기획
-- 4: 마케팅 전략/CRM/그로스, 상품기획, 투자·VC·IB 리서치, AX/DX 컨설팅
+- 4: 마케팅 전략/CRM/그로스, 상품기획, 투자·VC·IB 리서치, AX/DX 컨설팅, UX/UI·프로덕트 디자인
 - 3: other office roles in business (영업기획, 재무기획, 인사기획), 개발 (the candidate is a CS major)
 - 2: roles needing other majors or licenses but still office work
-- 1: 생산, 현장, 의료, 디자인 전문직, pure 경력직
+- 1: 생산, 현장, 의료, pure 경력직
 
 entry_level_ok is False only when the line clearly requires prior work experience."""
 

@@ -13,7 +13,7 @@ FILES = DATA / "files"
 OUT = DATA / "out"
 LIBRARY = DATA / "library.json"
 STATUS = DATA / "status.json"
-ROLES = ["전략기획", "VC", "PM", "개발"]
+ROLES = ["전략기획", "VC", "PM", "개발", "디자인"]
 
 def track_of(classify: dict | None) -> str:
     """Portfolio track chosen by the classify model (Haiku); older feeds only have role_family."""
@@ -26,7 +26,8 @@ ROLE_OF_FAMILY = {
     "전략/기획": "전략기획", "컨설팅": "전략기획", "사업개발": "전략기획", "재무/회계": "전략기획",
     "인사/총무": "전략기획", "영업": "전략기획", "생산/품질": "전략기획", "기타": "전략기획",
     "투자/VC": "VC",
-    "PM/서비스기획": "PM", "마케팅": "PM", "데이터/AI": "PM", "디자인": "PM",
+    "PM/서비스기획": "PM", "마케팅": "PM", "데이터/AI": "PM",
+    "디자인": "디자인",
     "개발": "개발", "연구/기술": "개발",
 }
 

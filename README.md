@@ -92,7 +92,7 @@ python -m dashboard          # opens http://127.0.0.1:8765
 
 - **공고**: every posting in `feed/active.enc.json` (decrypted with `DASHBOARD_PASSWORD` from `.env`) with the model's verdict, filters (new, eligible, email apply, closing soon), per-role tabs, and saved/applied/hidden status (`private/dashboard/status.json`). "최신 공고 받기" runs `git pull`.
 - **메일 초안 만들기**: for postings that take email applications. Sonnet writes the draft from the posting (template if no key), you edit it, and it is saved to Gmail **Drafts** (starred) with the resume and role portfolio attached. Nothing is ever sent.
-- **문서함**: upload resumes (국문/영문) and portfolio pieces. Tag each piece 공통 and/or 전략기획 · VC · PM · 개발; a role portfolio is the 공통 pieces then that role's pieces, by order, merged into one PDF.
+- **문서함**: upload resumes (국문/영문) and portfolio pieces. Tag each piece 공통 and/or 전략기획 · VC · PM · 개발 · 디자인; a role portfolio is the 공통 pieces then that role's pieces, by order, merged into one PDF.
 - **디자인 시스템**: `dashboard/static/design.html` (tokens in `tokens.css`, components in `components.css`). Toss-inspired; no Toss fonts, logos or icons. Font is Pretendard (OFL).
 
 `.env` in the repo root (never committed):
