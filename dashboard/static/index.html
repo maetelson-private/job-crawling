@@ -94,8 +94,16 @@
     <h1 class="t-display">직무별 이력</h1>
   </div>
   <section class="card">
-    <div class="tabs" id="career-tabs" role="tablist"></div>
-    <textarea class="textarea career-text" id="career-text" spellcheck="false" aria-label="이력 내용"></textarea>
+    <div class="row career-bar">
+      <div class="tabs" id="career-tabs" role="tablist"></div>
+      <span class="spacer"></span>
+      <div class="seg" id="career-mode" role="tablist" aria-label="보기 방식">
+        <button type="button" data-mode="view" aria-selected="true">보기</button>
+        <button type="button" data-mode="edit" aria-selected="false">수정</button>
+      </div>
+    </div>
+    <article class="md" id="career-view" title="더블클릭하면 수정해요"></article>
+    <textarea class="textarea career-text" id="career-text" spellcheck="false" aria-label="이력 내용" hidden></textarea>
     <div class="row sec-foot">
       <span class="t-weak" id="career-meta"></span>
       <span class="spacer"></span>

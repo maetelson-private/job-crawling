@@ -475,7 +475,79 @@ $("#add-form").addEventListener("submit", async (e) => {
 });
 
 /* ---------------- career notes (PC only) ---------------- */
-const CAR = { files: [], role: "전체", dirty: false };
+const CAR = { files: [], role: "전체", dirty: false, mode: "view" };
+
+/* tiny markdown renderer: escape first, then add a small, known set of tags */
+function mdInline(t) {
+  const codes = [];
+  t = esc(t).replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
+  t = t
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>')
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(/~~([^~]+)~~/g, "<del>$1</del>")
+    .replace(/\[(확인 필요[^\]]*)\]/g, '<span class="md-flag">$1</span>');
+  return t.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+}
+const MD_LIST = /^\s*([-*+]|\d+[.)])\s+/;
+function md(src) {
+  const lines = String(src || "").replace(/\r\n?/g, "\n").split("\n");
+  const out = []; let i = 0;
+  const isSep = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l || "");
+  const isTable = (k) => (lines[k] || "").includes("|") && isSep(lines[k + 1]);
+  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => mdInline(c.trim()));
+  while (i < lines.length) {
+    const l = lines[i]; let m;
+    if (!l.trim()) { i++; continue; }
+    if (/^```/.test(l)) {
+      const buf = []; i++;
+      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      i++; out.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`); continue;
+    }
+    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) { out.push(`<h${m[1].length}>${mdInline(m[2])}</h${m[1].length}>`); i++; continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
+    if (isTable(i)) {
+      const head = cells(l); i += 2; const rows = [];
+      while (i < lines.length && lines[i].includes("|") && lines[i].trim()) rows.push(cells(lines[i++]));
+      out.push(`<div class="md-table"><table><thead><tr>${head.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${
+        rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      continue;
+    }
+    if (/^>\s?/.test(l)) {
+      const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ""));
+      out.push(`<blockquote>${md(buf.join("\n"))}</blockquote>`); continue;
+    }
+    if (MD_LIST.test(l)) {          // nested lists by 2-space indentation
+      let html = ""; const stack = [];
+      while (i < lines.length && (MD_LIST.test(lines[i]) || (stack.length && /^\s{2,}\S/.test(lines[i])))) {
+        const li = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+        if (!li) { html += "<br>" + mdInline(lines[i].trim()); i++; continue; }
+        const depth = Math.min(Math.floor(li[1].replace(/\t/g, "  ").length / 2), stack.length), tag = /\d/.test(li[2]) ? "ol" : "ul";
+        while (stack.length > depth + 1) html += `</li></${stack.pop()}>`;
+        if (stack.length === depth + 1) html += "</li>";
+        else { html += `<${tag}>`; stack.push(tag); }
+        const box = li[3].match(/^\[([ xX])\]\s+(.*)$/);
+        html += box ? `<li class="md-task"><span class="md-box${box[1] !== " " ? " on" : ""}" aria-hidden="true"></span>${mdInline(box[2])}` : `<li>${mdInline(li[3])}`;
+        i++;
+      }
+      while (stack.length) html += `</li></${stack.pop()}>`;
+      out.push(html); continue;
+    }
+    const buf = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|```|>)/.test(lines[i]) && !MD_LIST.test(lines[i]) && !isTable(i)) buf.push(mdInline(lines[i++].trim()));
+    out.push(`<p>${buf.join("<br>")}</p>`);
+  }
+  return out.join("\n");
+}
+function setCareerMode(mode) {
+  CAR.mode = mode;
+  document.querySelectorAll("#career-mode [data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === mode)));
+  const edit = mode === "edit";
+  if (!edit) $("#career-view").innerHTML = md($("#career-text").value) || '<p class="t-weak">아직 내용이 없어요. 수정을 눌러 적어 주세요.</p>';
+  $("#career-view").hidden = edit; $("#career-text").hidden = !edit;
+  if (edit) $("#career-text").focus();
+}
 async function loadCareer() {
   if (CAR.dirty && !confirmLeave()) return;
   CAR.files = (await api("/api/career")).files;
@@ -490,7 +562,10 @@ function renderCareer() {
   $("#career-text").placeholder = `${CAR.role} 이력을 적어주세요 (마크다운)`;
   $("#career-meta").textContent = f.updated ? `${f.file} · ${f.updated} 저장` : `${f.file || ""} · 아직 없음`;
   CAR.dirty = false; $("#career-save").disabled = true;
+  setCareerMode(CAR.mode);
 }
+$("#career-mode").addEventListener("click", (e) => { const m = e.target.closest("[data-mode]")?.dataset.mode; if (m) setCareerMode(m); });
+$("#career-view").addEventListener("dblclick", (e) => { if (!e.target.closest("a")) setCareerMode("edit"); });
 $("#career-tabs").addEventListener("click", (e) => {
   const r = e.target.closest("[data-role]")?.dataset.role; if (!r || r === CAR.role) return;
   if (CAR.dirty) return confirmLeave();
@@ -502,7 +577,7 @@ $("#career-save").addEventListener("click", async () => {
   try {
     const f = await api(`/api/career/${enc(CAR.role)}`, { method: "PUT", json: { text: $("#career-text").value } });
     CAR.files = CAR.files.map((x) => (x.role === f.role ? f : x));
-    renderCareer(); toast("저장했어요");
+    CAR.mode = "view"; renderCareer(); toast("저장했어요");
   } catch (err) { btn.disabled = false; toast(err.message); }
 });
 document.addEventListener("keydown", (e) => {
