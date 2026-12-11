@@ -41,7 +41,9 @@ const FILTERS = [
 ];
 // 관심 / 지원완료 are their own tabs in the top bar; there the list shows only those postings
 const VIEW_TITLE = { saved: "관심 공고", applied: "지원함" };
-const today = () => S.data?.date || new Date().toISOString().slice(0, 10);
+// today in Korea; D-day and "past the deadline" use the real date even if the feed is a day old
+const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const today = () => S.data?.date || kstToday();
 const dday = (d) => {
   if (!d) return null;
   const ms = new Date(d + "T00:00:00+09:00") - new Date(today() + "T00:00:00+09:00");
@@ -52,9 +54,15 @@ const cls = (j) => (j.llm && j.llm.classify) || {};
 const isMail = (j) => !!judge(j).apply_by_email && (judge(j).apply_to || []).length > 0;
 const deadline = (j) => j.deadline || "";
 
+function closed(j) {
+  const end = (judge(j).deadline || "").match(/^\d{4}-\d{2}-\d{2}/)?.[0] || deadline(j);
+  return !!end && end < kstToday();
+}
 function match(j, f) {
   const st = j.status || {};
   if (f !== "hidden" && st.hidden) return false;
+  // past the deadline: gone from 공고 and 관심; 지원함 keeps it as a record
+  if (f !== "applied" && closed(j)) return false;
   switch (f) {
     case "new": return j.first_seen === today();
     case "yes": return judge(j).eligible === "yes";
@@ -109,7 +117,7 @@ function ddayBadge(j) {
 const SRC = { jasoseol: "자소설", catch: "캐치", linkareer: "링커리어", insightbay: "인사이트베이", kvca: "벤처캐피탈협회" };
 
 function renderStats() {
-  const all = S.data.jobs.filter((j) => !(j.status || {}).hidden);
+  const all = S.data.jobs.filter((j) => !(j.status || {}).hidden && !closed(j));
   const n = (f) => all.filter((j) => match(j, f)).length;
   $("#stats").innerHTML = [
     ["진행 중 공고", all.length], ["지원 가능", n("yes")], ["메일로 지원", n("mail")], ["3일 안에 마감", n("soon")],
@@ -150,7 +158,7 @@ function renderList() {
 function renderJobs() {
   const d = S.data;
   $("#feed-date").textContent = `${d.date || "아직 수집 전"} 기준 · ${d.llm_ready ? "모델 판단 켜짐" : STATIC ? "모델 판단 전" : "모델 판단 꺼짐(.env에 ANTHROPIC_API_KEY)"}`;
-  const nNew = d.jobs.filter((j) => j.first_seen === today()).length;
+  const nNew = d.jobs.filter((j) => match(j, "new")).length;
   const inView = S.view === "jobs" ? 0 : d.jobs.filter((j) => match(j, S.view)).length;
   $("#hero-title").textContent = S.view !== "jobs" ? `${VIEW_TITLE[S.view]} ${inView}건`
     : nNew ? `오늘 새 공고 ${nNew}건이 있어요` : "새로 올라온 공고는 없어요";
