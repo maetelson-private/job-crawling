@@ -29,14 +29,16 @@ import yaml
 from . import crawler, llm, mailer
 from .resume import ROOT, load_master, render_pdf
 
-STATE = ROOT / "state" / "applications.json"
+STATE = ROOT / "private" / "applications.json"   # personal records: gitignored, never in the public repo
+OLD_STATE = ROOT / "state" / "applications.json"
 OUT = ROOT / "out"
 KST = crawler.KST
 CFG = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
 
 
 def load_state() -> dict:
-    return json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    src = STATE if STATE.exists() else OLD_STATE  # one-time move from the old committed path
+    return json.loads(src.read_text(encoding="utf-8")) if src.exists() else {}
 
 
 def save_state(state: dict) -> None:
@@ -156,7 +158,8 @@ def finalize(article_id: str, meta: dict, ev: llm.Evaluation, app: llm.Applicati
         render_pdf({**master[lang], **position}, lang, pdf, today)  # safe fallback: untouched master
     role_tag = re.sub(r"[^\w가-힣]", "", ev.role_tag) or "지원"
     filename = safe_filename(ev.attachment_filename or CFG["resume"]["default_filename"].format(
-        role=role_tag, lang_suffix="" if lang == "ko" else "_EN"))
+        role=role_tag, lang_suffix="" if lang == "ko" else "_EN",
+        applicant=os.environ.get("APPLICANT_TAG") or "이름_학교_전공"))
     (outdir / filename).write_bytes(pdf.read_bytes())  # copy with the final name, ready to attach
     (outdir / "email.txt").write_text(
         f"To: {', '.join(ev.to)}\nCc: {', '.join(ev.cc)}\nSubject: {ev.subject}\nAttachment: {filename}\n\n{app.email_body}",

@@ -20,7 +20,7 @@ cafe list API ─► post body ─► insightbay page (recipient, subject format
 | `private/resume_master.yaml` | All resume content in EN and KR. Tailoring may only reorder, cut or reword it (gitignored) |
 | `private/photo.jpg` | Photo used in the resume header |
 | `templates/resume.html.j2` | Resume layout |
-| `state/applications.json` | Posts already processed (committed by the workflow) |
+| `private/applications.json` | Posts already processed (personal, gitignored; never committed to this public repo) |
 | `out/<article_id>/` | Per-posting `evaluation.json`, `email.txt`, `resume.pdf` |
 
 ## Local use
@@ -69,7 +69,7 @@ mails one digest. It applies to nothing; `jobbot/` still handles the consulting 
 | 2. Filter | Company tier, 경력-only, expired, excluded words, cross-source duplicates (`jobfeed.yaml`) | code |
 | 3. Classify | Role family, entry-level?, relevance 1-5 from list metadata | `claude-haiku-5-5` |
 | 4. Judge | Reads the posting page: eligible yes/no/unclear, blockers, fit 0-100, how to apply | `claude-sonnet-5-5` |
-| 5. Digest | `feed/<date>.md`, `feed/latest.json`, email | code |
+| 5. Digest | `feed/<date>.md`, `feed/latest.json` (local only), `feed/active.enc.json` (committed, encrypted), email | code |
 
 ```bash
 python -m jobfeed.main --dry-run --no-llm              # collect + filter only
@@ -90,7 +90,7 @@ pip install -r dashboard/requirements.txt
 python -m dashboard          # opens http://127.0.0.1:8765
 ```
 
-- **공고**: every posting in `feed/active.json` with the model's verdict, filters (new, eligible, email apply, closing soon), per-role tabs, and saved/applied/hidden status (`private/dashboard/status.json`). "최신 공고 받기" runs `git pull`.
+- **공고**: every posting in `feed/active.enc.json` (decrypted with `DASHBOARD_PASSWORD` from `.env`) with the model's verdict, filters (new, eligible, email apply, closing soon), per-role tabs, and saved/applied/hidden status (`private/dashboard/status.json`). "최신 공고 받기" runs `git pull`.
 - **메일 초안 만들기**: for postings that take email applications. Sonnet writes the draft from the posting (template if no key), you edit it, and it is saved to Gmail **Drafts** (starred) with the resume and role portfolio attached. Nothing is ever sent.
 - **문서함**: upload resumes (국문/영문) and portfolio pieces. Tag each piece 공통 and/or 전략기획 · VC · PM · 개발; a role portfolio is the 공통 pieces then that role's pieces, by order, merged into one PDF.
 - **디자인 시스템**: `dashboard/static/design.html` (tokens in `tokens.css`, components in `components.css`). Toss-inspired; no Toss fonts, logos or icons. Font is Pretendard (OFL).
@@ -105,3 +105,19 @@ DRAFT_MODEL=claude-sonnet-5-5  # optional
 ```
 
 Uploaded files live in `private/dashboard/` (gitignored).
+
+## Public repo: what is and isn't committed
+
+This repository is public, so:
+
+- The feed and the seen-list are committed only as `feed/active.enc.json` and `state/feed_seen.enc.json`
+  (AES-256-GCM, key from `DASHBOARD_PASSWORD` via PBKDF2-SHA256 600k; `jobfeed/vault.py`). Without a
+  16+ character `DASHBOARD_PASSWORD` the workflow commits nothing, and its commit step refuses any
+  file that isn't `*.enc.json`.
+- Application records live in `private/applications.json` (gitignored).
+- Your name, school and major are not in the code: set `APPLICANT_NAME` and `APPLICANT_TAG`
+  (e.g. `이름_학교_전공`, used in default resume filenames) in `.env`.
+- To rotate `DASHBOARD_PASSWORD`, put the old value in the `DASHBOARD_PASSWORD_OLD` secret for one
+  feed run, then delete it.
+- The Pages site serves only the encrypted feed, with a CSP (`script-src 'self'`), no-referrer, and
+  noindex/robots.txt. "Remember on this device" keeps a non-extractable key in IndexedDB, never the password.

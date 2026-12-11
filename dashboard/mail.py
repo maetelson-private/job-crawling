@@ -39,9 +39,10 @@ def prepare(job: dict, posting_text: str, attach_portfolio: bool) -> dict:
     jd = (job.get("llm") or {}).get("judge") or {}
     if not os.environ.get("ANTHROPIC_API_KEY"):
         to = jd.get("apply_to") or []
-        return {"to": to, "cc": [], "subject": jd.get("subject_format") or f"[지원] {job['title']} - 손하늘",
-                "body": f"안녕하세요. {job['title']} 포지션에 지원합니다.\n이력서{'와 포트폴리오' if attach_portfolio else ''}를 첨부합니다.\n\n감사합니다.\n손하늘 드림",
-                "resume_filename": "손하늘_이력서.pdf", "portfolio_filename": "손하늘_포트폴리오.pdf",
+        name = os.environ.get("APPLICANT_NAME") or "[이름]"  # from .env, kept out of the public repo
+        return {"to": to, "cc": [], "subject": jd.get("subject_format") or f"[지원] {job['title']} - {name}",
+                "body": f"안녕하세요. {job['title']} 포지션에 지원합니다.\n이력서{'와 포트폴리오' if attach_portfolio else ''}를 첨부합니다.\n\n감사합니다.\n{name} 드림",
+                "resume_filename": f"{name}_이력서.pdf", "portfolio_filename": f"{name}_포트폴리오.pdf",
                 "note": "ANTHROPIC_API_KEY가 없어 기본 문안으로 채웠어요. 제목·파일명 형식의 빈칸(이름, 학교 등)은 직접 채워주세요."}
     import anthropic
     client = anthropic.Anthropic()

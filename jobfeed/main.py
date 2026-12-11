@@ -4,7 +4,9 @@
 
 Without ANTHROPIC_API_KEY the model stages are skipped. Without private/feed_profile.md
 stage 4 is skipped. Without MAIL_ADDRESS / MAIL_APP_PASSWORD (or with --dry-run) no mail is sent.
-Outputs: feed/<date>.md, feed/latest.json, state/feed_seen.json.
+Outputs (local only, gitignored): feed/<date>.md, feed/latest.json, feed/active.json.
+Committed, encrypted with DASHBOARD_PASSWORD (see jobfeed/vault.py): feed/active.enc.json and
+state/feed_seen.enc.json. Without a 16+ character DASHBOARD_PASSWORD neither is written.
 """
 from __future__ import annotations
 
@@ -21,18 +23,34 @@ from pathlib import Path
 import yaml
 
 from .models import KST, Job
-from . import filters
+from . import filters, vault
 from .sources import catch, insightbay, jasoseol, linkareer
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((ROOT / "jobfeed.yaml").read_text(encoding="utf-8"))
-SEEN = ROOT / "state" / "feed_seen.json"
+SEEN = ROOT / "state" / "feed_seen.json"          # plaintext, local only (gitignored)
+SEEN_ENC = ROOT / "state" / "feed_seen.enc.json"  # what the repo holds
 FEED = ROOT / "feed"
 PROFILE = ROOT / "private" / "feed_profile.md"
 
 
 def load_seen() -> dict:
+    if SEEN_ENC.exists() and vault.password():
+        try:
+            return vault.read(SEEN_ENC, {})
+        except ValueError as e:  # password rotated without DASHBOARD_PASSWORD_OLD: start over
+            print(f"warning: {e}; starting with an empty seen-list")
     return json.loads(SEEN.read_text(encoding="utf-8")) if SEEN.exists() else {}
+
+
+def save_seen(seen: dict) -> None:
+    pw = vault.password()
+    if pw:
+        vault.write(SEEN_ENC, seen, pw)
+    else:
+        print("warning: DASHBOARD_PASSWORD missing or shorter than 16; seen-list kept only locally")
+    SEEN.parent.mkdir(exist_ok=True)
+    SEEN.write_text(json.dumps(seen, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
 
 
 def collect(only: set[str] | None) -> tuple[list[Job], dict]:
@@ -170,7 +188,12 @@ def main() -> None:
             d["llm"] = seen[j.key].get("llm", {})
         d["first_seen"] = seen.get(j.key, {}).get("first_seen", date)
         active.append(d)
-    (FEED / "active.json").write_text(json.dumps({"date": date, "jobs": active}, ensure_ascii=False, indent=1), encoding="utf-8")
+    feed = {"date": date, "jobs": active}
+    (FEED / "active.json").write_text(json.dumps(feed, ensure_ascii=False, indent=1), encoding="utf-8")
+    if pw := vault.password():
+        vault.write(FEED / "active.enc.json", feed, pw)
+    else:
+        print("warning: DASHBOARD_PASSWORD missing or shorter than 16; feed/active.enc.json not written")
     print(f"collected {len(jobs)} | kept {len(kept)} | new {len(new)} | {status} | {dropped} | {stats}")
 
     if a.dry_run:
@@ -179,8 +202,7 @@ def main() -> None:
         seen[j.key] = {"first_seen": date, "company": j.company, "title": j.title, "deadline": j.deadline, "llm": j.llm}
     cutoff = (now - dt.timedelta(days=120)).strftime("%Y-%m-%d")
     seen = {k: v for k, v in seen.items() if v.get("first_seen", date) >= cutoff}
-    SEEN.parent.mkdir(exist_ok=True)
-    SEEN.write_text(json.dumps(seen, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+    save_seen(seen)
     if new and os.environ.get("MAIL_ADDRESS") and os.environ.get("MAIL_APP_PASSWORD"):
         send_digest(new, closing, date)
 

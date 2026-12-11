@@ -76,9 +76,11 @@ function avatar(name, logo) {
   const ch = esc((name || "?").replace(/^\(주\)|^㈜/, "").trim().charAt(0));
   // company logo (CI) from the source when there is one; the first letter shows if it is missing or fails to load
   const img = logo && /^https:\/\//.test(logo)
-    ? `<img src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+    ? `<img src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
   return `<div class="avatar"><span>${ch}</span>${img}</div>`;
 }
+// CSP forbids inline handlers, so one capturing listener drops logos that fail to load
+document.addEventListener("error", (e) => { if (e.target.matches?.(".avatar img")) e.target.remove(); }, true);
 function verdictBadge(j) {
   const e = judge(j).eligible;
   if (e === "yes") return `<span class="badge badge-green">지원 가능</span>`;
@@ -145,20 +147,39 @@ async function loadJobs() {
 }
 
 /* ---------------- static (Pages) mode ---------------- */
+// The password itself is never stored. "Remember" keeps a non-extractable PBKDF2 key in
+// IndexedDB: page scripts can use it to decrypt, but cannot read the password back out of it.
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-async function decryptFeed(box, password) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+const KEY_DB = "jobfeed", KEY_STORE = "keys";
+function keyDb(mode, fn) {
+  return new Promise((res, rej) => {
+    const open = indexedDB.open(KEY_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(KEY_STORE);
+    open.onerror = () => rej(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction(KEY_STORE, mode), r = fn(tx.objectStore(KEY_STORE));
+      tx.oncomplete = () => { open.result.close(); res(r && r.result); };
+      tx.onerror = () => rej(tx.error);
+    };
+  });
+}
+const savedKey = () => keyDb("readonly", (st) => st.get("base")).catch(() => null);
+const saveKey = (k) => keyDb("readwrite", (st) => st.put(k, "base"));
+const forgetKey = () => keyDb("readwrite", (st) => st.delete("base")).catch(() => {});
+const baseKey = (password) =>
+  crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+async function decryptFeed(box, base) {
   const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b64(box.salt), iterations: box.iter },
     base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(box.iv) }, key, b64(box.ct));
   return JSON.parse(new TextDecoder().decode(plain));
 }
-async function unlock(password, remember) {
+async function unlock(base, remember) {
   const box = await (await fetch("data.enc.json", { cache: "no-store" })).json();
-  const data = await decryptFeed(box, password);       // throws on a wrong password
+  const data = await decryptFeed(box, base);           // throws on a wrong password
   for (const j of data.jobs) { const st = localStatus(j.key); j.status = st; if (st.track) j.track = st.track; }
   S.data = data;
-  if (remember) localStorage.setItem("jobfeed.pw", password); else sessionStorage.setItem("jobfeed.pw", password);
+  if (remember) await saveKey(base);
   $("#lock").hidden = true; $("#view-jobs").hidden = false;
   renderJobs();
 }
@@ -166,9 +187,10 @@ async function boot() {
   try { STATIC = !!(await (await fetch("site.json", { cache: "no-store" })).json()).static; } catch { STATIC = false; }
   if (!STATIC) return loadJobs().catch((e) => { $("#hero-title").textContent = "공고를 불러오지 못했어요"; toast(e.message); });
   document.body.classList.add("static");
+  localStorage.removeItem("jobfeed.pw"); sessionStorage.removeItem("jobfeed.pw");  // older builds kept the raw password
   $("#view-jobs").hidden = true; $("#lock").hidden = false;
-  const saved = localStorage.getItem("jobfeed.pw") || sessionStorage.getItem("jobfeed.pw");
-  if (saved) { try { return await unlock(saved, !!localStorage.getItem("jobfeed.pw")); } catch { localStorage.removeItem("jobfeed.pw"); sessionStorage.removeItem("jobfeed.pw"); } }
+  const base = await savedKey();
+  if (base) { try { return await unlock(base, false); } catch { await forgetKey(); } }
   setTimeout(() => $("#lock-pw").focus(), 50);
 }
 
@@ -465,9 +487,10 @@ $("#sync").addEventListener("click", async (e) => {
 $("#lock-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = $("#lock-form .btn-primary"); btn.disabled = true;
-  try { await unlock($("#lock-pw").value, $("#lock-remember").getAttribute("aria-checked") === "true"); }
+  try { await unlock(await baseKey($("#lock-pw").value), $("#lock-remember").getAttribute("aria-checked") === "true"); $("#lock-pw").value = ""; }
   catch { $("#lock-err").hidden = false; $("#lock-pw").select(); }
   btn.disabled = false;
 });
 $("#lock-remember").addEventListener("click", (e) => { const t = e.currentTarget; t.setAttribute("aria-checked", t.getAttribute("aria-checked") !== "true"); });
+$("#lock-now").addEventListener("click", async () => { await forgetKey(); location.reload(); });
 boot();
