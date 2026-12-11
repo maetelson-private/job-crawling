@@ -6,3 +6,9 @@ __pycache__/
 *.pyc
 .private_key
 _site/
+# public repo: the feed and seen-list are committed only encrypted (*.enc.json)
+feed/*.md
+feed/*.json
+!feed/*.enc.json
+state/feed_seen.json
+state/applications.json

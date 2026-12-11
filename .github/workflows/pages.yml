@@ -6,7 +6,7 @@ name: dashboard-pages
 on:
   push:
     branches: [main]
-    paths: ["dashboard/static/**", "scripts/build_site.py", ".github/workflows/pages.yml"]
+    paths: ["dashboard/static/**", "scripts/build_site.py", "jobfeed/vault.py", ".github/workflows/pages.yml"]
   workflow_run:                 # after each daily feed run, publish the new feed
     workflows: [daily-job-feed]
     branches: [main]
@@ -37,6 +37,7 @@ jobs:
       - name: Build encrypted site
         env:
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+          DASHBOARD_PASSWORD_OLD: ${{ secrets.DASHBOARD_PASSWORD_OLD }}
         run: python scripts/build_site.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

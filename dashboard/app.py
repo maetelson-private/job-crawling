@@ -25,9 +25,22 @@ async def _err(_, exc: Exception):
 
 # ---------- jobs ----------
 
+def _feed() -> dict:
+    """The newer of the encrypted feed from the repo (needs DASHBOARD_PASSWORD in .env) and a
+    plain feed/active.json from a local run."""
+    from jobfeed import vault
+    plain, enc = FEED / "active.json", FEED / "active.enc.json"
+    empty = {"date": "", "jobs": []}
+    a = json.loads(plain.read_text(encoding="utf-8")) if plain.exists() else empty
+    if enc.exists():
+        b = vault.read(enc, empty)
+        if b.get("date", "") >= a.get("date", ""):
+            return b
+    return a
+
+
 def _jobs() -> dict:
-    f = FEED / "active.json"
-    data = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"date": "", "jobs": []}
+    data = _feed()
     st = store.statuses()
     for j in data["jobs"]:
         j["status"] = st.get(j["key"], {})

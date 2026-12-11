@@ -85,7 +85,7 @@ Rules:
 - Set start_date to the latest acceptable start the posting allows (YYYY-MM-DD): e.g. a fixed period
   starting 11/23 -> that date; 'ASAP' or '긴급' -> today; not stated or '협의' -> ''. Set
   start_negotiable=true when the posting says the start date can be adjusted (협의 가능, 조정 가능).
-- School short form for names: 이화여대 (Korean) / Ewha (English). Major: 컴퓨터공학.
+- For school and major in names and filenames, use the short forms given in the profile.
 - Score fit honestly. A hard requirement the candidate fails (language, nationality, degree level,
   location they cannot work at, required experience they lack) goes in blockers and caps the score at 30.
 - Never invent facts about the candidate. If the posting needs information or documents the profile

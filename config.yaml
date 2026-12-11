@@ -34,5 +34,6 @@ sending:
   imap_host: imap.gmail.com
 
 resume:
-  # filename used when a posting does not dictate one; {role} {lang_suffix} are filled in
-  default_filename: "[{role}] 손하늘_이화여대_컴퓨터공학{lang_suffix}.pdf"
+  # filename used when a posting does not dictate one; {role} {lang_suffix} are filled in,
+  # {applicant} comes from APPLICANT_TAG in .env / secrets (e.g. 이름_학교_전공), kept out of the public repo
+  default_filename: "[{role}] {applicant}{lang_suffix}.pdf"

@@ -3,6 +3,8 @@
 <head>
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%233182f6%27/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>공고 대시보드</title>
@@ -21,6 +23,7 @@
     <span class="spacer"></span>
     <a class="btn btn-grey btn-sm hide-sm" href="design.html" target="_blank">디자인 시스템</a>
     <button class="btn btn-weak btn-sm pc-only" id="sync">최신 공고 받기</button>
+    <button class="btn btn-grey btn-sm static-only" id="lock-now">잠그기</button>
   </div>
 </header>
 
