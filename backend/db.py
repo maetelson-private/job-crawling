@@ -72,7 +72,19 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS events_key ON events(key);
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS sites (      -- 공고 사이트: links she keeps for browsing by hand
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT, url TEXT, created TEXT
+);
 """
+
+# the sources the daily run reads, offered once as starting links (she can remove them)
+SEED_SITES = [
+    ("자소설닷컴", "https://jasoseol.com/recruit"),
+    ("링커리어", "https://linkareer.com/list/recruit"),
+    ("인사이트베이", "https://insightbay.co.kr/v2/positions"),
+    ("KVCA 채용 게시판", "https://www.kvca.or.kr/Program/user_board/list.html?a_gb=board&a_cd=7&a_item=0&sm=3_2"),
+]
 
 
 def now() -> str:
@@ -99,6 +111,9 @@ def migrate() -> None:
         if "apply_url" not in cols:   # databases made before apply_url
             c.execute("ALTER TABLE jobs ADD COLUMN apply_url TEXT")
         c.execute("UPDATE jobs SET status='prep' WHERE status='saved'")
+        if not c.execute("SELECT 1 FROM meta WHERE k='sites_seeded'").fetchone():
+            c.executemany("INSERT INTO sites(name, url, created) VALUES (?,?,?)", [(n, u, now()) for n, u in SEED_SITES])
+            c.execute("INSERT INTO meta VALUES ('sites_seeded', '1')")
         hide_excluded(c)   # exclude_words can grow between versions   # 관심 is gone: O goes straight to 지원 중
         # the 준비 방식 rule can change between versions: recompute it for every row
         rows = c.execute("SELECT key, apply_mode, " + ", ".join(NEEDS) + " FROM jobs").fetchall()
@@ -224,6 +239,8 @@ def ingest() -> dict:
                 for k in json.loads(old["need_user"] or "[]"):   # need_* and apply_url the user set by hand
                     row[k] = old[k]
                 row["track"] = old["track"] or row["track"]
+                if old["first_seen"] and old["first_seen"] < row.get("first_seen", "9999"):
+                    row["first_seen"] = old["first_seen"]   # '새로' means first seen on this PC's records, not re-seen
                 st = old["status"]
                 if st in (None, "rec"):   # untouched by the user: follow the new judgment
                     st = "rec" if row["verdict"] in ("지원 가능", "확인 필요") else None

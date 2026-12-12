@@ -6,6 +6,7 @@ import { viewCareer } from "./pages/career.js";
 import { viewLibrary } from "./pages/library.js";
 import { viewRec } from "./pages/rec.js";
 import { viewSettings } from "./pages/settings.js";
+import { viewSites } from "./pages/sites.js";
 
 // ---------- routing ----------
 export function stickFilters() {
@@ -15,7 +16,7 @@ export function stickFilters() {
   const on = () => f.classList.toggle("stuck", f.getBoundingClientRect().top <= top + 0.5);
   window.onscroll = on; on();
 }
-export const VIEWS = { rec: viewRec, apply: viewApply, career: viewCareer, library: viewLibrary, settings: viewSettings };
+export const VIEWS = { rec: viewRec, apply: viewApply, career: viewCareer, library: viewLibrary, sites: viewSites, settings: viewSettings };
 export async function render() {
   S.meta = await api("/api/meta");
   $$(".gnb .tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === S.view)));

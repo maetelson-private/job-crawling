@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from dashboard import store
 
-from . import db, rules
+from . import db, feed_sync, rules
 
 store.load_env()
 app = FastAPI(title="공고함")
@@ -35,13 +35,7 @@ async def _err(_, exc: Exception):
 @app.on_event("startup")
 def _startup():
     db.migrate()
-    c = db.connect()
-    empty = c.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
-    # rows from before the 지원서 링크 column: fill it once from the feed (user statuses are kept)
-    stale = c.execute("SELECT COUNT(*) FROM jobs WHERE judged=1 AND apply_url IS NULL").fetchone()[0] > 0
-    c.close()
-    if empty or stale:
-        db.ingest()
+    feed_sync.start()   # pull + ingest now, then every hour
 
 
 def _row(r) -> dict:
@@ -215,7 +209,51 @@ def shutdown():
 
 @app.post("/api/ingest")
 def ingest():
-    return db.ingest()
+    """설정 › 피드 다시 가져오기: pull the latest feed commit, then ingest."""
+    return feed_sync.sync()
+
+
+# ---------- 공고 사이트 ----------
+
+class Site(BaseModel):
+    name: str
+    url: str
+
+
+@app.get("/api/sites")
+def sites():
+    c = db.connect()
+    rows = [dict(r) for r in c.execute("SELECT id, name, url FROM sites ORDER BY id")]
+    c.close()
+    return rows
+
+
+@app.post("/api/sites")
+def add_site(s: Site):
+    name, url = s.name.strip(), s.url.strip()
+    if not url:
+        raise ValueError("주소를 적어주세요")
+    if "://" not in url:
+        url = "https://" + url
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("http(s) 주소만 넣을 수 있어요")
+    if not name:
+        from urllib.parse import urlparse
+        name = urlparse(url).netloc.removeprefix("www.")
+    c = db.connect()
+    with c:
+        cur = c.execute("INSERT INTO sites(name, url, created) VALUES (?,?,?)", (name, url, db.now()))
+    c.close()
+    return {"id": cur.lastrowid, "name": name, "url": url}
+
+
+@app.delete("/api/sites/{sid}")
+def del_site(sid: int):
+    c = db.connect()
+    with c:
+        c.execute("DELETE FROM sites WHERE id=?", (sid,))
+    c.close()
+    return {"ok": True}
 
 
 # ---------- 내 자료 ----------
