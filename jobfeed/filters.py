@@ -62,6 +62,13 @@ def company_ok(j: Job, cfg: dict, llm: dict | None = None) -> bool:
     keep = set(cfg.get("keep_tiers") or [])
     if is_big(j.company, list(cfg.get("always_keep") or [])):
         return True
+    # named 대기업·유니콘 win over Haiku's label (it can call a unicorn 'mid' or 'unknown')
+    if is_big(j.company, list(cfg.get("unicorn_names") or [])):
+        j.company_tier = "unicorn"
+    elif is_big(j.company, list(cfg.get("big_names") or [])):
+        j.company_tier = "big"
+    if j.company_tier in keep:
+        return True
     if j.company_tier:
         return j.company_tier in keep
     ct = ((llm if llm is not None else j.llm).get("classify") or {}).get("company_type")
