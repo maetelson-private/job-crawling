@@ -19,19 +19,23 @@ FEED = ROOT / "feed"
 KST = dt.timezone(dt.timedelta(hours=9))
 
 
-def _exclude_words() -> list[str]:
-    """The feed's exclude_words (jobfeed.yaml): the same words also hide postings already in the DB."""
+def _cfg_list(key: str) -> list[str]:
+    """A list from jobfeed.yaml: exclude_words also hide postings already in the DB; always_keep (Big 3·4) wins."""
     import yaml
     try:
-        return list(yaml.safe_load((ROOT / "jobfeed.yaml").read_text(encoding="utf-8")).get("exclude_words") or [])
+        return list(yaml.safe_load((ROOT / "jobfeed.yaml").read_text(encoding="utf-8")).get(key) or [])
     except Exception:
         return []
 
 
-EXCLUDE = _exclude_words()
+EXCLUDE = _cfg_list("exclude_words")
+ALWAYS = [k.replace(" ", "").lower() for k in _cfg_list("always_keep")]
 
 
-def excluded(title: str, category: str = "") -> bool:
+def excluded(title: str, category: str = "", company: str = "") -> bool:
+    co = (company or "").replace(" ", "").lower()
+    if any(k in co for k in ALWAYS):
+        return False
     text = f"{title or ''} {category or ''}"
     return any(w in text for w in EXCLUDE)
 
@@ -40,8 +44,8 @@ def hide_excluded(c: sqlite3.Connection) -> int:
     """Postings the user hasn't touched (추천 or 추천 안 됨) that match exclude_words: out of every list.
     Statuses she set herself (지원 중 and later, 패스) are left alone."""
     n = 0
-    for r in c.execute("SELECT key, title, status FROM jobs WHERE status IS NULL OR status='rec'").fetchall():
-        if excluded(r["title"]):
+    for r in c.execute("SELECT key, title, company, status FROM jobs WHERE status IS NULL OR status='rec'").fetchall():
+        if excluded(r["title"], "", r["company"]):
             c.execute("UPDATE jobs SET status=NULL, verdict='제외' WHERE key=?", (r["key"],))
             n += 1
     return n
@@ -220,7 +224,7 @@ def ingest() -> dict:
     with c:
         for j in feed.get("jobs", []):
             row = derive(j)
-            if excluded(row["title"], j.get("category", "")) and not c.execute(
+            if excluded(row["title"], j.get("category", ""), row["company"]) and not c.execute(
                     "SELECT 1 FROM jobs WHERE key=?", (row["key"],)).fetchone():
                 continue   # new and excluded: never shown
             old = c.execute("SELECT * FROM jobs WHERE key=?", (row["key"],)).fetchone()
@@ -252,6 +256,11 @@ def ingest() -> dict:
             c.execute(f"INSERT INTO jobs({cols}) VALUES ({','.join('?' * len(row))}) "
                       f"ON CONFLICT(key) DO UPDATE SET {','.join(f'{k}=excluded.{k}' for k in row if k != 'key')}",
                       list(row.values()))
+        keys = {j["key"] for j in feed.get("jobs", [])}
+        if keys:   # untouched postings the daily run no longer keeps (closed, or filtered out by a new rule)
+            for r in c.execute("SELECT key FROM jobs WHERE status IS NULL OR status='rec'").fetchall():
+                if r["key"] not in keys:
+                    c.execute("UPDATE jobs SET status=NULL, verdict='제외' WHERE key=?", (r["key"],))
         expire(c)
         hide_excluded(c)
         c.execute("INSERT OR REPLACE INTO meta VALUES ('ingested', ?)", (now(),))

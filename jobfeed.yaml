@@ -8,10 +8,11 @@ sources:
   insightbay: true    # 컨설팅·금융 RA (아이컨 하이포)
   kvca: true          # 한국벤처캐피탈협회 채용 게시판: VC 인턴·신입·RA only
 
-# Tiers kept. big = 대기업, unicorn = 유니콘, mid = 중견, foreign = 외국계 (what the user wants),
+# Tiers kept. big = 대기업, unicorn = 유니콘, foreign = 외국계 (what the user wants; 중견 dropped 2026-12-13,
+# Big 3·4 stay through big_names below),
 # plus consulting = insightbay RA posts and vc = KVCA board, which she asked for by name earlier.
 # Not kept: public (공공기관), small (스타트업·중소).
-keep_tiers: [big, unicorn, mid, foreign, consulting, vc]
+keep_tiers: [big, unicorn, foreign, consulting, vc]
 
 # A posting whose source gives no company size (linkareer, some jasoseol rows) passes the rule filter
 # and Haiku labels the company (big / unicorn / mid / foreign / public / small / unknown) in stage 3.
@@ -93,6 +94,14 @@ big_names:
   - Kearney
   - 커니
 
+# Big 3 (MBB), Big 4 and the investment industry: kept whatever their size label or title words (사용자 2026-12-13)
+always_keep: [맥킨지, McKinsey, BCG, 보스턴컨설팅, Bain, 베인, 삼일, PwC, 삼정, KPMG, 딜로이트, Deloitte, 안진,
+              EY한영, 한영회계, Ernst,
+              # 투자 업계는 규모·단어와 상관없이 전부 남김 (사용자 2026-12-13): 회사 이름에 이 말이 들어가면 유지
+              투자, 증권, 자산운용, 인베스트먼트, 벤처스, 벤처캐피탈, 캐피탈, 에쿼티, 액셀러레이터,
+              Investment, Ventures, Capital, Equity, MBK파트너스, VIG파트너스, 한앤컴퍼니, 어피너티, 글랜우드,
+              골드만삭스, Goldman Sachs, 모건스탠리, Morgan Stanley, JP모간, J.P. Morgan, JPMorgan]
+
 # Career labels that alone mean "not for a new grad"
 experienced_only: [경력]
 
@@ -104,7 +113,7 @@ exclude_words: [간호, 간호사, 생산직, 물류센터, 운전, 조리, 캐�
                 품질관리, 품질보증, 안전관리, 보전, 기술직, 외주관리, 공장, 사업장, 시공, 공무, 풀필먼트, 정비, 초대졸,
                 촉탁, 관제, IDC 운영,
                 # 사용자 2026-12-13
-                보안, 컨텐츠, 콘텐츠, 제조, 중국어, 뷰티, 경력사원, 생산, 공정]
+                보안, 컨텐츠, 콘텐츠, 제조, 중국어, 뷰티, 생산, 공정]
 
 llm:
   # Stage 3: classify every new posting that passed the rules (cheap, many items)
