@@ -87,6 +87,9 @@
 .order-list .order-row { margin: 0; }
 .lib-list.order-list { margin: 0; } .lib-list .order-row { cursor: grab; } .lib-list .order-row:hover { background: var(--grey-50); }
 .icon-btn.gear { color: var(--grey-900); }
+#refresh.spinning svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #refresh.spinning svg { animation: none; } }
 
 /* 공고 시트: 직무 칩은 맨 위, 제출물은 줄마다 칩 */
 .track-pick { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
