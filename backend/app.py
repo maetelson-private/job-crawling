@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from dashboard import store
 
-from . import db, feed_sync, rules
+from . import db, feed_sync, rules, updater
 
 store.load_env()
 app = FastAPI(title="공고함")
@@ -74,7 +74,7 @@ def meta():
     c = db.connect()
     counts = {r["s"] or "none": r["n"] for r in c.execute("SELECT status s, COUNT(*) n FROM jobs GROUP BY status")}
     c.close()
-    return {**_meta(), "counts": counts, "roles": store.ROLES, "results": rules.RESULTS,
+    return {**_meta(), "boot": updater.BOOT_ID, "counts": counts, "roles": store.ROLES, "results": rules.RESULTS,
             "need_values": rules.NEED_VALUES, "labels": {k or "none": v for k, v in rules.LABEL.items()}}
 
 
@@ -209,8 +209,15 @@ def shutdown():
 
 @app.post("/api/ingest")
 def ingest():
-    """설정 › 피드 다시 가져오기: pull the latest feed commit, then ingest."""
-    return feed_sync.sync()
+    """새로 고침 / 설정 › 피드 다시 가져오기: pull, then ingest. If the pull brought code (not only feed data),
+    the server restarts itself on the new code and the page reloads once it is back."""
+    import os
+    out = feed_sync.sync()
+    changed = updater.code_changed()
+    if changed:
+        out.update(restart=True, changed=len(changed))
+        updater.restart(int(os.environ.get("APP_PORT") or os.environ.get("PROTO_PORT") or "8766"))
+    return out
 
 
 # ---------- 공고 사이트 ----------

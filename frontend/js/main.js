@@ -32,7 +32,17 @@ $("#refresh").onclick = async () => {
   const b = $("#refresh"); if (b.disabled) return;
   b.disabled = true; b.classList.add("spinning");
   try {
+    const boot = S.meta?.boot;
     const r = await api("/api/ingest", { method: "POST" });
+    if (r.restart) {   // the pull brought a new version of the app: wait for the restarted server, then reload
+      toast("앱을 새 버전으로 바꾸는 중이에요");
+      for (let i = 0; i < 60; i++) {
+        await new Promise((ok) => setTimeout(ok, 500));
+        try { const m = await api("/api/meta"); if (m.boot !== boot) { sessionStorage.setItem("updated", "1"); return location.reload(); } } catch {}
+      }
+      b.disabled = false; b.classList.remove("spinning");
+      return toast("다시 켜지지 않았어요. 앱을 다시 열어 주세요");
+    }
     await render();
     toast(r.feed_locked ? "피드가 잠겨 있어요 (.env의 DASHBOARD_PASSWORD)" : r.added ? `새 공고 ${r.added}개를 받았어요` : "새 공고는 없어요");
   } catch (e) { toast(e.message); }
@@ -41,4 +51,5 @@ $("#refresh").onclick = async () => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 S.view = (location.hash || "#rec").slice(1);
 if (!VIEWS[S.view]) S.view = "rec";
+if (sessionStorage.getItem("updated")) { sessionStorage.removeItem("updated"); setTimeout(() => toast("앱을 새 버전으로 바꿨어요"), 300); }
 render().catch((e) => ($("#view").innerHTML = empty("불러오지 못했어요", esc(e.message))));
