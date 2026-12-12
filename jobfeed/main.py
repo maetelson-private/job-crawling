@@ -113,8 +113,9 @@ def profile_for(j: Job, career: dict[str, str], legacy: str) -> tuple[str, str]:
     return "\n\n".join(parts), "+".join(used)
 
 
-def run_llm(new: list[Job], seen: dict) -> dict:
-    """Fill job.llm for new postings. Returns counters."""
+def run_llm(new: list[Job], seen: dict, backlog: list[Job] = ()) -> dict:
+    """Fill job.llm for new postings, then judge earlier postings the per-run cap left unjudged
+    (backlog: classified on an earlier day, still open, no judgment yet). Returns counters."""
     lc = CFG["llm"]
     stats = {"classified": 0, "judged": 0, "judge_errors": 0}
     if not os.environ.get("ANTHROPIC_API_KEY"):
@@ -132,9 +133,12 @@ def run_llm(new: list[Job], seen: dict) -> dict:
         stats["judge_skipped"] = "no profile (FEED_CAREER / FEED_PROFILE secret, or private/career/)"
         return stats
     stats["profile"] = "career files" if career else "FEED_PROFILE"
-    cands = [j for j in new if (c := j.llm.get("classify")) and c["is_job"] and c["entry_level_ok"]
-             and c["relevance"] >= lc["judge_min_relevance"]]
-    cands.sort(key=lambda j: -j.llm["classify"]["relevance"])
+    def ok(j):
+        c = j.llm.get("classify")
+        return bool(c) and c["is_job"] and c["entry_level_ok"] and c["relevance"] >= lc["judge_min_relevance"]
+    by_rel = lambda j: -j.llm["classify"]["relevance"]
+    cands = sorted(filter(ok, new), key=by_rel) + sorted(filter(ok, backlog), key=by_rel)   # new ones first
+    stats["backlog"] = sum(1 for j in backlog if ok(j))
     for j in cands[: lc["judge_max_per_run"]]:
         try:
             text = detail.fetch_text(j.url)
@@ -211,7 +215,13 @@ def main() -> None:
     kept, dropped = filters.apply(jobs, CFG)
     seen = load_seen()
     new = [j for j in kept if j.key not in seen]
-    stats = {} if a.no_llm else run_llm(new, seen)
+    backlog = []
+    for j in kept:   # seen before, but the judge cap ran out before reaching them
+        llm_old = (seen.get(j.key) or {}).get("llm") or {}
+        if j.key in seen and llm_old.get("classify") and not llm_old.get("judge"):
+            j.llm = dict(llm_old)
+            backlog.append(j)
+    stats = {} if a.no_llm else run_llm(new, seen, backlog)
     # company type: postings with no size from their source keep only Haiku's kept labels
     n0 = len(kept)
     kept = [j for j in kept if filters.company_ok(j, CFG, j.llm if j.key not in seen or j.llm else seen[j.key].get("llm", {}))]
@@ -247,6 +257,9 @@ def main() -> None:
         return
     for j in new_all:   # dropped ones too, so Haiku labels each company once
         seen[j.key] = {"first_seen": date, "company": j.company, "title": j.title, "deadline": j.deadline, "llm": j.llm}
+    for j in backlog:   # keep today's judgments of older postings
+        if j.key in seen:
+            seen[j.key]["llm"] = j.llm
     cutoff = (now - dt.timedelta(days=120)).strftime("%Y-%m-%d")
     seen = {k: v for k, v in seen.items() if v.get("first_seen", date) >= cutoff}
     save_seen(seen)
