@@ -53,4 +53,8 @@ jobs:
           git config user.email "job-feed@users.noreply.github.com"
           for f in feed/active.enc.json state/feed_seen.enc.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if git diff --cached --name-only | grep -v '\.enc\.json$'; then echo "refusing to commit plaintext"; exit 1; fi
-          git diff --cached --quiet || (git commit -m "feed: $(date -u +%F) [skip ci]" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "feed: $(TZ=Asia/Seoul date +%F) [skip ci]"
+          # code can land on main while the run is going: rebase onto it (only *.enc.json changes here)
+          for i in 1 2 3 4; do git pull --rebase -q origin main && git push && exit 0; sleep $((i * 5)); done
+          exit 1

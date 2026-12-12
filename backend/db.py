@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS events_key ON events(key);
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS gone (key TEXT PRIMARY KEY, at TEXT);   -- deleted postings: never re-added
 CREATE TABLE IF NOT EXISTS sites (      -- 공고 사이트: links she keeps for browsing by hand
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT, url TEXT, created TEXT
@@ -118,6 +119,7 @@ def migrate() -> None:
         if not c.execute("SELECT 1 FROM meta WHERE k='sites_seeded'").fetchone():
             c.executemany("INSERT INTO sites(name, url, created) VALUES (?,?,?)", [(n, u, now()) for n, u in SEED_SITES])
             c.execute("INSERT INTO meta VALUES ('sites_seeded', '1')")
+        purge(c)
         hide_excluded(c)   # exclude_words can grow between versions   # 관심 is gone: O goes straight to 지원 중
         # the 준비 방식 rule can change between versions: recompute it for every row
         rows = c.execute("SELECT key, apply_mode, " + ", ".join(NEEDS) + " FROM jobs").fetchall()
@@ -224,6 +226,8 @@ def ingest() -> dict:
     with c:
         for j in feed.get("jobs", []):
             row = derive(j)
+            if c.execute("SELECT 1 FROM gone WHERE key=?", (row["key"],)).fetchone():
+                continue   # deleted after 패스·마감
             if excluded(row["title"], j.get("category", ""), row["company"]) and not c.execute(
                     "SELECT 1 FROM jobs WHERE key=?", (row["key"],)).fetchone():
                 continue   # new and excluded: never shown
@@ -263,10 +267,30 @@ def ingest() -> dict:
                     c.execute("UPDATE jobs SET status=NULL, verdict='제외' WHERE key=?", (r["key"],))
         expire(c)
         hide_excluded(c)
+        purge(c)
         c.execute("INSERT OR REPLACE INTO meta VALUES ('ingested', ?)", (now(),))
         c.execute("INSERT OR REPLACE INTO meta VALUES ('feed_date', ?)", (feed.get("date", ""),))
     return {"added": added, "updated": updated, "feed_date": feed.get("date", ""),
             "feed_locked": bool(feed.get("feed_locked"))}
+
+
+def purge(c: sqlite3.Connection) -> int:
+    """패스·마감 postings are deleted one day after they got there (사용자 2026-12-13).
+    Their keys go to `gone` so the next feed doesn't bring them back."""
+    cutoff = (dt.datetime.now(KST) - dt.timedelta(days=1)).strftime("%Y-%m-%d %H:%M")
+    n = 0
+    for r in c.execute("SELECT key, status FROM jobs WHERE status IN ('pass', 'expired')").fetchall():
+        at = c.execute("SELECT MAX(at) FROM events WHERE key=? AND to_status=?", (r["key"], r["status"])).fetchone()[0]
+        if not at:   # older rows with no record of when: the day starts now
+            c.execute("INSERT INTO events(key, at, from_status, to_status, note) VALUES (?,?,?,?,?)",
+                      (r["key"], now(), None, r["status"], "기록 시작"))
+            continue
+        if at <= cutoff:
+            c.execute("INSERT OR REPLACE INTO gone VALUES (?, ?)", (r["key"], now()))
+            c.execute("DELETE FROM events WHERE key=?", (r["key"],))
+            c.execute("DELETE FROM jobs WHERE key=?", (r["key"],))
+            n += 1
+    return n
 
 
 def expire(c: sqlite3.Connection) -> None:
