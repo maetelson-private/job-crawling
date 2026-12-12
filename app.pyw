@@ -63,7 +63,14 @@ def main() -> None:
     except ImportError:
         webview = None
     if webview is not None:
-        webview.create_window("공고함", URL, width=1320, height=900, min_size=(900, 640))
+        # fit the screen: a 1320x900 window ran past a 1536x864 (125%) screen and hid the sheet's bottom buttons
+        w, h = 1320, 900
+        try:
+            sc = webview.screens[0]
+            w, h = min(w, sc.width - 40), min(h, sc.height - 90)   # leave room for the taskbar and title bar
+        except Exception:
+            pass
+        webview.create_window("공고함", URL, width=w, height=h, min_size=(900, 600))
         webview.start()
         if server is not None:   # window closed: stop the server this launcher started
             server.should_exit = True
