@@ -54,6 +54,13 @@ def start_server():
 def main() -> None:
     server = None
     if not running():
+        if not os.environ.get("APP_NO_PULL"):   # open on the newest version: bring code and feed first
+            try:
+                import subprocess
+                subprocess.run(["git", "-C", str(ROOT), "pull", "--ff-only", "--quiet"], capture_output=True,
+                               timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except Exception:
+                pass
         server = start_server()
     if os.environ.get("APP_NO_WINDOW"):   # tests: just start the server and stay up
         while True:
