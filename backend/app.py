@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from fastapi import FastAPI
+from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -226,7 +226,79 @@ def library():
     pieces = sorted(lib["portfolio"], key=lambda p: p.get("order", 0))
     built = {r: [p["title"] for p in pieces if p.get("common") or r in p.get("roles", [])] for r in store.ROLES}
     return {"resumes": lib["resumes"], "portfolio": pieces, "built": built, "roles": store.ROLES,
+            "order": lib.get("order") or {},
             "career": [{k: c[k] for k in ("role", "file", "updated")} | {"chars": len(c["text"])} for c in store.career()]}
+
+
+async def _pdf(file: UploadFile) -> bytes:
+    data = await file.read()
+    if not data.startswith(b"%PDF"):
+        raise ValueError("PDF 파일만 올릴 수 있어요")
+    return data
+
+
+@app.post("/api/library/resume")
+async def add_resume(file: UploadFile = File(...), name: str = Form(...), lang: str = Form("ko")):
+    """국문·영문 칸마다 하나: 새로 올리면 그 칸의 이전 이력서를 대신해요 (이전 파일은 private/dashboard/files에 남음)."""
+    lang = "en" if lang == "en" else "ko"
+    data = await _pdf(file)
+    lib = store.library()
+    fid = store.add_file(data, file.filename or name)
+    item = {"id": fid, "file": fid, "name": name.strip() or "이력서", "lang": lang, "size": len(data)}
+    lib["resumes"] = [r for r in lib["resumes"] if (r.get("lang") == "en") != (lang == "en")] + [item]
+    store.save_library(lib)
+    return item
+
+
+@app.post("/api/library/portfolio")
+async def add_piece(file: UploadFile = File(...), title: str = Form(...), common: bool = Form(False),
+                    pos: str = Form("front"), roles: str = Form("")):
+    data = await _pdf(file)
+    picked = [r for r in roles.split(",") if r in store.ROLES]
+    if not common and not picked:
+        raise ValueError("넣을 곳을 하나 이상 골라주세요")
+    lib = store.library()
+    fid = store.add_file(data, file.filename or title)
+    order = max([p.get("order", 0) for p in lib["portfolio"]] or [0]) + 10
+    item = {"id": fid, "file": fid, "title": title.strip() or "조각", "common": common,
+            "pos": "back" if pos == "back" else "front", "roles": picked, "order": order, "size": len(data)}
+    lib["portfolio"].append(item)
+    store.save_library(lib)
+    return item
+
+
+@app.delete("/api/library/{kind}/{pid}")
+def delete_item(kind: str, pid: str):
+    """문서함에서 빼기: 목록에서 지우고 파일도 지워요."""
+    lib = store.library()
+    key = {"resume": "resumes", "portfolio": "portfolio"}.get(kind)
+    if not key:
+        raise ValueError("잘못된 종류예요")
+    keep = [it for it in lib[key] if it["id"] != pid]
+    if len(keep) == len(lib[key]):
+        raise ValueError("파일을 찾을 수 없어요")
+    lib[key] = keep
+    for ids in (lib.get("order") or {}).values():
+        if pid in ids:
+            ids.remove(pid)
+    store.save_library(lib)
+    store.file_path(pid).unlink(missing_ok=True)
+    return {"ok": True}
+
+
+class OrderIn(BaseModel):
+    ids: list[str]
+
+
+@app.put("/api/library/order/{role}")
+def put_order(role: str, o: OrderIn):
+    """직무별 포트폴리오에서 끌어서 정한 조각 순서."""
+    if role not in store.ROLES:
+        raise ValueError("없는 직무예요")
+    lib = store.library()
+    lib.setdefault("order", {})[role] = o.ids
+    store.save_library(lib)
+    return {"ok": True}
 
 
 @app.get("/api/career/{role}")
