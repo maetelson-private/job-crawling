@@ -251,7 +251,10 @@ def main() -> None:
     seen = {k: v for k, v in seen.items() if v.get("first_seen", date) >= cutoff}
     save_seen(seen)
     if new and os.environ.get("MAIL_ADDRESS") and os.environ.get("MAIL_APP_PASSWORD"):
-        send_digest(new, closing, date)
+        try:
+            send_digest(new, closing, date)
+        except Exception as e:   # the feed is already saved; a mail problem must not fail the run
+            print(f"digest mail failed: {e!r}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ name: daily-job-feed
 
 on:
   schedule:
-    - cron: "0 23 * * *"   # 08:00 KST every day
+    - cron: "7 21 * * *"   # 06:07 KST: GitHub often starts scheduled runs late (yesterday ~13h), so start early and off the hour
   workflow_dispatch:
     inputs:
       dry_run:
