@@ -33,10 +33,10 @@ export async function showJob(key) {
       <div class="track-pick"><span class="t-sub">판정 이력 · 공통 +</span><div class="chips">${S.meta.roles.map((r) => `<button type="button" class="chip sm" data-track="${r}" aria-pressed="${r === j.track}">${r}</button>`).join("")}</div></div>
       ${(j.reasons || []).length ? `<div class="callout callout-grey"><b>잘 맞는 이유</b><ul>${list(j.reasons)}</ul></div>` : ""}
       ${(j.blockers || []).length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(j.blockers)}</ul></div>` : ""}
-      ${!j.judged ? `<p class="t-weak">아직 모델이 공고 본문을 읽지 않았어요. 다음 수집 때 판정돼요.</p>` : ""}
+      ${!j.judged && j.source !== "manual" ? `<p class="t-weak">아직 모델이 공고 본문을 읽지 않았어요. 다음 수집 때 판정돼요.</p>` : ""}
       <dl class="kv">
-        <dt>공고 원문</dt><dd><a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.url.replace(/^https?:\/\//, ""))} ↗</a></dd>
-        <dt>적합도</dt><dd>${j.fit ?? "-"}${j.fit != null ? " / 100" : ""}</dd>
+        <dt>공고 원문</dt><dd>${!j.url ? no : `<a class="link" href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.url.replace(/^https?:\/\//, ""))} ↗</a>`}</dd>
+        <dt>적합도</dt><dd>${j.source === "manual" ? '<span class="t-weak">직접 추가한 공고</span>' : `${j.fit ?? "-"}${j.fit != null ? " / 100" : ""}`}</dd>
         <dt>마감</dt><dd>${esc(j.deadline || "채용시 마감")}</dd>
         <dt>근무 기간</dt><dd>${j.work_period ? esc(j.work_period) : no}</dd>
       </dl>
@@ -130,4 +130,38 @@ export async function runPrepare(j) {
 export function closeSheet() {
   const s = $("#sheet"); s.classList.remove("open", "sheet-wide"); s.setAttribute("aria-hidden", "true"); $("#scrim").classList.remove("open");
   flushDraft().then((saved) => { if (saved) { toast("저장했어요"); render(); } });
+}
+
+// ---------- 공고 직접 추가 (오른쪽 아래 + 버튼) ----------
+export function openAddJob() {
+  const sheet = $("#sheet");
+  sheet.dataset.key = "";
+  sheet.classList.toggle("sheet-wide", false);
+  const roles = S.meta?.roles || [];
+  sheet.innerHTML = `<div class="sheet-head"><div style="flex:1"><h2 class="t-title">공고 추가</h2></div><button class="icon-btn" type="button" data-close aria-label="닫기">${CLOSE}</button></div>
+    <form class="sheet-body add-form" id="job-form">
+      <label class="field"><span>회사</span><input class="input" id="nj-company" placeholder="예: 삼일PwC" autocomplete="off"></label>
+      <label class="field"><span>공고 이름</span><input class="input" id="nj-title" placeholder="예: Consulting RA" autocomplete="off"></label>
+      <label class="field"><span>공고 주소</span><input class="input" id="nj-url" placeholder="비워도 돼요" inputmode="url"></label>
+      <label class="field"><span>마감일</span><input class="input" id="nj-deadline" type="date"></label>
+      <div class="field"><span>직무</span><div class="chips" id="nj-track">${roles.map((r, i) => `<button type="button" class="chip" data-r="${esc(r)}" aria-pressed="${i === 0}">${esc(r)}</button>`).join("")}</div></div>
+    </form>
+    <div class="sheet-foot" id="foot"><button class="btn btn-grey" type="button" data-close>닫기</button><button class="btn btn-primary" type="submit" form="job-form">추가</button></div>`;
+  sheet.onclick = (e) => {
+    if (e.target.closest("[data-close]")) return closeSheet();
+    const c = e.target.closest("#nj-track [data-r]");
+    if (c) $$("#nj-track [data-r]").forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+  };
+  $("#job-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const body = { company: $("#nj-company").value.trim(), title: $("#nj-title").value.trim(), url: $("#nj-url").value.trim(),
+      deadline: $("#nj-deadline").value, track: $('#nj-track [aria-pressed="true"]')?.dataset.r || "" };
+    if (!body.company || !body.title) return toast("회사와 공고 이름을 적어주세요");
+    let j;
+    try { j = await api("/api/jobs", { json: body }); } catch (err) { return toast(err.message); }
+    await render(); toast("공고를 추가했어요. 추천에 들어갔어요");
+    showJob(j.key);
+  };
+  sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
+  setTimeout(() => $("#nj-company").focus(), 250);
 }

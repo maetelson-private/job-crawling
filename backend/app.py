@@ -117,6 +117,42 @@ def job(key: str):
     return _get(key)
 
 
+class NewJob(BaseModel):
+    company: str
+    title: str
+    url: str = ""
+    deadline: str = ""
+    track: str = ""
+
+
+@app.post("/api/jobs")
+def add_job(n: NewJob):
+    """+ 버튼: a posting she found herself. source 'manual' keeps it out of the daily feed's clean-up;
+    it starts in 추천 like a fitting posting and is never judged by the model."""
+    company, title = n.company.strip(), n.title.strip()
+    if not company or not title:
+        raise ValueError("회사와 공고 이름을 적어주세요")
+    url = _url(n.url) if n.url.strip() else ""
+    deadline = n.deadline.strip()
+    if deadline:
+        db.dt.date.fromisoformat(deadline)   # ValueError -> 400
+    track = n.track if n.track in store.ROLES else store.ROLES[0]
+    key = f"manual/{db.dt.datetime.now(db.KST).strftime('%Y%m%d%H%M%S%f')}"
+    row = dict(key=key, source="manual", company=company, title=title, url=url, logo="", career="",
+               deadline=deadline, track=track, judged=0, verdict="직접 추가", fit=None, reasons="[]", blockers="[]",
+               work_period="", how_to_apply="", apply_mode="", apply_to="[]", apply_url="", subject_format="",
+               filename_format="", **{k: "모름" for k in rules.NEEDS}, need_user="[]", status="rec",
+               first_seen=db.today(), updated=db.now())
+    row["prep_mode"] = rules.prep_mode(row, "")
+    c = db.connect()
+    with c:
+        c.execute(f"INSERT INTO jobs({','.join(row)}) VALUES ({','.join('?' * len(row))})", list(row.values()))
+        c.execute("INSERT INTO events(key, at, from_status, to_status, note) VALUES (?,?,?,?,?)",
+                  (key, db.now(), None, "rec", "직접 추가"))
+    c.close()
+    return _get(key)
+
+
 class ActIn(BaseModel):
     action: str
     result: str | None = None

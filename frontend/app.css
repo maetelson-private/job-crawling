@@ -115,3 +115,11 @@ button.badge.oneclick:hover { background: var(--blue-100); }
 .link-add .input { height: var(--control-h-sm); flex: 2 1 0; min-width: 0; }
 .link-add #link-name { flex: 1 1 0; }
 .link-add .btn { flex: none; }
+
+/* 공고 직접 추가: 오른쪽 아래 + 버튼 (파랑 = 누를 수 있는 것) */
+.fab { position: fixed; right: 32px; bottom: 32px; z-index: 15; width: 56px; height: 56px; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: var(--action); color: #fff; box-shadow: var(--shadow-3); cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) linear; }
+.fab:hover { background: var(--blue-600); }
+.fab:active { transform: scale(var(--press)); }
+.fab:focus-visible { outline: none; box-shadow: var(--focus-ring), var(--shadow-3); }

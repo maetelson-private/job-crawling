@@ -1,5 +1,5 @@
 import { empty } from "./components/common.js";
-import { closeSheet } from "./components/sheet.js";
+import { closeSheet, openAddJob } from "./components/sheet.js";
 import { $, $$, S, api, esc, toast } from "./lib/core.js";
 import { viewApply } from "./pages/apply.js";
 import { viewCareer } from "./pages/career.js";
@@ -27,6 +27,7 @@ export async function render() {
 export function go(v) { if (v !== S.view) { S.filter = "all"; S.q = ""; S.track = "전체"; } S.view = v; location.hash = v; window.scrollTo(0, 0); render(); }
 $$("[data-view]").forEach((b) => (b.onclick = () => go(b.dataset.view)));
 $("#scrim").onclick = closeSheet;
+$("#add-job").onclick = openAddJob;
 // 새로 고침: pull the latest daily feed and ingest it, then redraw the current view
 $("#refresh").onclick = async () => {
   const b = $("#refresh"); if (b.disabled) return;

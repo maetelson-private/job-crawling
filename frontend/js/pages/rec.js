@@ -8,7 +8,7 @@ export async function viewRec() {
   const jobs = await api("/api/jobs?view=all");
   const live = jobs.filter((j) => !["pass", "expired"].includes(j.status));
   const gone = jobs.filter((j) => ["pass", "expired"].includes(j.status));
-  const rank = (j) => (j.verdict === "지원 가능" || j.verdict === "확인 필요" ? 0 : j.verdict === "미판정" ? 1 : 2);
+  const rank = (j) => (["지원 가능", "확인 필요", "직접 추가"].includes(j.verdict) ? 0 : j.verdict === "미판정" ? 1 : 2);
   live.sort((x, y) => rank(x) - rank(y) || (y.fit ?? -1) - (x.fit ?? -1) || (x.days_left ?? 999) - (y.days_left ?? 999));
   const F = { all: () => true, new: (j) => j.is_new, soon: (j) => j.days_left != null && j.days_left >= 0 && j.days_left <= 3, gone: () => true };
   if (!F[S.filter]) S.filter = "all";
