@@ -1,5 +1,7 @@
 """Keeps the PC's postings current: pull the daily feed commit from GitHub, then ingest it.
-Runs once when the server starts and then every hour; 설정 › 피드 다시 가져오기 runs it on demand."""
+Runs once when the server starts and then every hour; 설정 › 피드 다시 가져오기 runs it on demand.
+Each sync also checks that today's collection happened (backend/collect.py) and starts it if not;
+while a collection is running the sync repeats every few minutes instead of every hour."""
 from __future__ import annotations
 
 import os
@@ -8,10 +10,12 @@ import threading
 
 from dashboard import store
 
-from . import db
+from . import collect, db
 
 EVERY = 60 * 60   # seconds between automatic syncs
+SOON = 3 * 60     # while today's collection is running
 _lock = threading.Lock()
+_wake = threading.Event()
 
 
 def pull() -> str:
@@ -32,7 +36,7 @@ def pull() -> str:
     return "받기 실패: " + (lines[-1] if lines else f"git 종료 코드 {r.returncode}")
 
 
-def sync() -> dict:
+def sync(check: bool = True) -> dict:
     with _lock:
         note = pull()
         out = db.ingest()
@@ -42,16 +46,45 @@ def sync() -> dict:
             c.execute("INSERT OR REPLACE INTO meta VALUES ('synced', ?)", (db.now(),))
             c.execute("INSERT OR REPLACE INTO meta VALUES ('sync_note', ?)", (note,))
         c.close()
-        return out
+    if check:
+        out["collect"] = check_today()
+    return out
+
+
+def check_today() -> dict:
+    """Start today's collection if it hasn't happened; remember the answer for 설정 and the page."""
+    try:
+        r = collect.check()
+    except Exception as e:   # never break a sync over this
+        r = {"state": "failed", "note": f"오늘 수집 확인 실패: {e}"}
+    c = db.connect()
+    with c:
+        c.execute("INSERT OR REPLACE INTO meta VALUES ('collect_state', ?)", (r["state"],))
+        c.execute("INSERT OR REPLACE INTO meta VALUES ('collect_note', ?)", (r["note"],))
+        c.execute("INSERT OR REPLACE INTO meta VALUES ('collect_checked', ?)", (db.now(),))
+    c.close()
+    if r["state"] in ("started", "running"):
+        _wake.set()   # the loop checks again in a few minutes
+    return r
 
 
 def _loop(stop: threading.Event) -> None:
+    fast = 0
     while True:
+        out = {}
         try:
-            sync()
+            out = sync()
         except Exception as e:   # keep the server up; the note shows in 설정
             print("feed sync failed:", e)
-        if stop.wait(EVERY):
+        waiting = (out.get("collect") or {}).get("state") in ("started", "running")
+        fast = fast + 1 if waiting else 0
+        wait = SOON if waiting and fast <= 15 else EVERY   # stop hurrying after ~45 minutes
+        _wake.clear()   # set by this sync's own check: the wait above already covers it
+        if _wake.wait(wait):   # the page started a collection: look again in a few minutes
+            fast = 1
+            if stop.wait(SOON):
+                return
+        if stop.is_set():
             return
 
 

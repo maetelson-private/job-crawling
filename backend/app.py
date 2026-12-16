@@ -104,6 +104,14 @@ def events(key: str):
     return out
 
 
+@app.get("/api/jobs/{key:path}/links")
+def links(key: str):
+    c = db.connect()
+    rows = [dict(r) for r in c.execute("SELECT id, name, url FROM links WHERE key=? ORDER BY id", (key,))]
+    c.close()
+    return rows
+
+
 @app.get("/api/jobs/{key:path}")
 def job(key: str):
     return _get(key)
@@ -218,6 +226,58 @@ def ingest():
         out.update(restart=True, changed=len(changed))
         updater.restart(int(os.environ.get("APP_PORT") or os.environ.get("PROTO_PORT") or "8766"))
     return out
+
+
+@app.post("/api/open")
+def opened():
+    """The page was opened: bring the feed in and start today's collection if it hasn't happened.
+    A sync from the last two minutes (the one the server runs as it starts) counts."""
+    m = _meta()
+    try:
+        recent = (db.dt.datetime.now(db.KST).replace(tzinfo=None) - db.dt.datetime.fromisoformat(m.get("synced", ""))).total_seconds() < 120
+    except ValueError:
+        recent = False
+    if recent and m.get("collect_state"):
+        return {"collect": {"state": m["collect_state"], "note": m.get("collect_note", "")}, "added": 0}
+    return feed_sync.sync()
+
+
+# ---------- 공고별 링크 ----------
+
+def _url(raw: str) -> str:
+    url = raw.strip()
+    if not url:
+        raise ValueError("주소를 적어주세요")
+    if "://" not in url:
+        url = "https://" + url
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("http(s) 주소만 넣을 수 있어요")
+    return url
+
+
+class LinkIn(BaseModel):
+    name: str = ""
+    url: str
+
+
+@app.post("/api/jobs/{key:path}/links")
+def add_link(key: str, l: LinkIn):
+    _get(key)
+    url = _url(l.url)
+    c = db.connect()
+    with c:
+        cur = c.execute("INSERT INTO links(key, name, url, created) VALUES (?,?,?,?)", (key, l.name.strip(), url, db.now()))
+    c.close()
+    return {"id": cur.lastrowid, "name": l.name.strip(), "url": url}
+
+
+@app.delete("/api/links/{lid}")
+def del_link(lid: int):
+    c = db.connect()
+    with c:
+        c.execute("DELETE FROM links WHERE id=?", (lid,))
+    c.close()
+    return {"ok": True}
 
 
 # ---------- 공고 사이트 ----------

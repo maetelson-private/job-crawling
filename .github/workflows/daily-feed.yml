@@ -2,7 +2,8 @@ name: daily-job-feed
 
 on:
   schedule:
-    - cron: "7 21 * * *"   # 06:07 KST: GitHub often starts scheduled runs late (yesterday ~13h), so start early and off the hour
+    - cron: "7 21 * * *"   # 06:07 KST: GitHub often starts scheduled runs late (12-18h on 12-14/15), so start early and off the hour
+    - cron: "37 23 * * *"  # 08:37 KST backup; skipped when today's feed is already in (job guard)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -16,7 +17,26 @@ permissions:
 concurrency: job-feed
 
 jobs:
+  # A late schedule (or the backup one) must not collect again when today's feed is already in.
+  # "Today" starts at 06:00 KST. The 공고함 app starts a run itself (workflow_dispatch) when it finds none.
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - id: check
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(git log -1 --format=%ct -- feed/active.enc.json); last=${last:-0}
+          now=$(date +%s); kst=$((now + 9*3600)); start=$(( kst - (kst - 6*3600) % 86400 - 9*3600 ))
+          if [ "$last" -ge "$start" ]; then echo "today's feed is already in ($(date -u -d @$last))"; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+
   run:
+    needs: guard
+    if: needs.guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

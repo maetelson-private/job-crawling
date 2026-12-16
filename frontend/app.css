@@ -108,3 +108,10 @@ button.badge.oneclick:hover { background: var(--blue-100); }
 .modal .kv { margin: 0; }
 .modal-foot { display: flex; gap: var(--s-2); margin-top: var(--s-6); }
 .modal-foot .btn { flex: 1 1 0; }
+
+/* 공고 시트의 링크 칸 */
+#job-links .doc-row { padding-left: 0; padding-right: 0; }
+.link-add { gap: 8px; flex-wrap: nowrap; }
+.link-add .input { height: var(--control-h-sm); flex: 2 1 0; min-width: 0; }
+.link-add #link-name { flex: 1 1 0; }
+.link-add .btn { flex: none; }

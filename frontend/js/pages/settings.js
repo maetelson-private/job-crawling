@@ -5,8 +5,8 @@ import { $, S, api, esc } from "../lib/core.js";
 export async function viewSettings() {
   const m = S.meta;
   $("#view").innerHTML = hero("혼자 쓰는 사이트라 계정·로그인은 없어요", "설정")
-    + `<section class="card"><div class="sec-head"><h2 class="t-heading">수집</h2><p class="t-weak">매일 아침 수집한 피드를 GitHub에서 받아 와요. 켤 때와 한 시간마다 자동으로 해요</p></div>
-      <dl class="kv"><dt>피드 날짜</dt><dd>${esc(m.feed_date || "-")}</dd><dt>가져온 시각</dt><dd>${esc(m.synced || m.ingested || "-")}</dd>${m.sync_note ? `<dt>메모</dt><dd>${esc(m.sync_note)}</dd>` : ""}</dl>
+    + `<section class="card"><div class="sec-head"><h2 class="t-heading">수집</h2><p class="t-weak">매일 아침 수집한 피드를 GitHub에서 받아 와요. 켤 때와 한 시간마다 자동으로 하고, 열었을 때 오늘 06시 이후 수집이 없으면 바로 수집을 시작해요</p></div>
+      <dl class="kv"><dt>피드 날짜</dt><dd>${esc(m.feed_date || "-")}</dd><dt>가져온 시각</dt><dd>${esc(m.synced || m.ingested || "-")}</dd>${m.sync_note ? `<dt>메모</dt><dd>${esc(m.sync_note)}</dd>` : ""}${m.collect_note ? `<dt>오늘 수집</dt><dd>${esc(m.collect_note)}</dd>` : ""}</dl>
       <div class="row sec-foot"><button class="btn btn-grey btn-sm" id="ing">피드 다시 가져오기</button><span class="t-weak" id="ingr"></span></div></section>
     <section class="card"><div class="sec-head"><h2 class="t-heading">직무 트랙</h2><p class="t-weak">판정에 쓰는 직무 목록이에요. 켜고 끄기는 다음 단계예요</p></div>
       <div class="chips">${m.roles.map((r) => `<span class="chip" aria-pressed="false" style="display:inline-flex;align-items:center">${r}</span>`).join("")}</div></section>

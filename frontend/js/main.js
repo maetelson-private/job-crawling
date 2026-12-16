@@ -53,3 +53,8 @@ S.view = (location.hash || "#rec").slice(1);
 if (!VIEWS[S.view]) S.view = "rec";
 if (sessionStorage.getItem("updated")) { sessionStorage.removeItem("updated"); setTimeout(() => toast("앱을 새 버전으로 바꿨어요"), 300); }
 render().catch((e) => ($("#view").innerHTML = empty("불러오지 못했어요", esc(e.message))));
+// 열 때마다: 피드를 받아 오고, 오늘(06시 이후) 수집한 적이 없으면 수집을 시작해요 (backend/collect.py)
+api("/api/open", { method: "POST" }).then(async (r) => {
+  if (r.added) { await render(); toast(`새 공고 ${r.added}개를 받았어요`); }
+  else if (r.collect?.state === "started") toast(r.collect.note);
+}).catch(() => {});

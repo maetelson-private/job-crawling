@@ -77,6 +77,10 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS events_key ON events(key);
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS gone (key TEXT PRIMARY KEY, at TEXT);   -- deleted postings: never re-added
+CREATE TABLE IF NOT EXISTS links (      -- 링크: links she attaches to one posting (지원 페이지, 기사, 노션 등)
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  key TEXT, name TEXT, url TEXT, created TEXT
+);
 CREATE TABLE IF NOT EXISTS sites (      -- 공고 사이트: links she keeps for browsing by hand
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT, url TEXT, created TEXT
@@ -289,6 +293,7 @@ def purge(c: sqlite3.Connection) -> int:
             c.execute("INSERT OR REPLACE INTO gone VALUES (?, ?)", (r["key"], now()))
             c.execute("DELETE FROM events WHERE key=?", (r["key"],))
             c.execute("DELETE FROM jobs WHERE key=?", (r["key"],))
+            c.execute("DELETE FROM links WHERE key=?", (r["key"],))
             n += 1
     return n
 

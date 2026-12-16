@@ -1,6 +1,7 @@
 import { CLOSE, avatar, confirmOneClick, oneClick, oneClickBadge, row } from "./common.js";
 import { $, $$, NEED, S, act, api, enc, esc, toast, can } from "../lib/core.js";
 import { render } from "../main.js";
+import { X_SM, docRow } from "../pages/library.js";
 
 // ---------- 공고 시트 ----------
 // 공고 시트의 직무·제출물 칩: 누르면 화면에서만 바뀌고, 시트를 닫거나 다른 동작을 할 때 한 번에 저장해요.
@@ -39,6 +40,13 @@ export async function showJob(key) {
         <dt>마감</dt><dd>${esc(j.deadline || "채용시 마감")}</dd>
         <dt>근무 기간</dt><dd>${j.work_period ? esc(j.work_period) : no}</dd>
       </dl>
+      <h3>링크</h3>
+      <div id="job-links"></div>
+      <form class="row link-add" id="link-form">
+        <input class="input" id="link-url" placeholder="주소 붙여넣기" inputmode="url" aria-label="링크 주소">
+        <input class="input" id="link-name" placeholder="이름 (비워도 돼요)" aria-label="링크 이름">
+        <button class="btn btn-grey btn-sm" type="submit">추가</button>
+      </form>
       <h3>제출물</h3>
       <dl class="kv need-kv">${Object.entries(NEED).map(([k, [l]]) => `<dt>${l}</dt>
         <dd><div class="chips">${S.meta.need_values.map((v) => `<button type="button" class="chip sm" data-need="${k}" data-v="${v}" aria-pressed="${j[k] === v}">${v}</button>`).join("")}</div></dd>`).join("")}</dl>
@@ -54,6 +62,15 @@ export async function showJob(key) {
     </div>
     <div class="sheet-foot" id="foot"></div>`;
   foot(j);
+  drawLinks(key);
+  $("#link-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const url = $("#link-url").value.trim(), name = $("#link-name").value.trim();
+    if (!url) return toast("주소를 적어주세요");
+    try { await api(`/api/jobs/${enc(key)}/links`, { json: { name, url } }); } catch (err) { return toast(err.message); }
+    $("#link-url").value = ""; $("#link-name").value = "";
+    drawLinks(key); toast("링크를 달았어요");
+  };
   sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
   sheet.onclick = (e) => { const b = e.target.closest("[data-oneclick]"); if (b) confirmOneClick(b.dataset.oneclick); };   // replaces the 문서함 sheets' handler
   $("[data-close]", sheet).onclick = closeSheet;
@@ -66,6 +83,21 @@ export async function showJob(key) {
   $$("[data-need]", sheet).forEach((c) => (c.onclick = () => {
     pick(c, `[data-need="${c.dataset.need}"]`);
     if (c.dataset.v === j[c.dataset.need]) delete S.draft.need[c.dataset.need]; else S.draft.need[c.dataset.need] = c.dataset.v;
+  }));
+}
+
+// 공고별 링크: 지원 페이지, 기사, 노션 메모처럼 이 공고에 붙여 두는 주소. 이 PC에 저장돼요 (links 표).
+const host = (u) => { try { return new URL(u).host.replace(/^www\./, ""); } catch { return u; } };
+async function drawLinks(key) {
+  const box = $("#job-links"); if (!box) return;
+  const list = await api(`/api/jobs/${enc(key)}/links`);
+  if ($("#sheet").dataset.key !== key) return;   // the sheet moved on to another posting meanwhile
+  box.innerHTML = list.length ? list.map((l) => docRow(l.name || host(l.url), [l.name ? host(l.url) : ""],
+    `<span class="row" style="gap:4px"><a class="btn btn-grey btn-sm" href="${esc(l.url)}" target="_blank" rel="noopener">열기</a><button class="icon-btn" type="button" data-del-link="${l.id}" aria-label="빼기">${X_SM}</button></span>`)).join("")
+    : `<p class="t-weak" style="margin:0">아직 단 링크가 없어요</p>`;
+  $$("[data-del-link]", box).forEach((b) => (b.onclick = async () => {
+    try { await api(`/api/links/${b.dataset.delLink}`, { method: "DELETE" }); } catch (e) { return toast(e.message); }
+    drawLinks(key); toast("링크를 뺐어요");
   }));
 }
 
