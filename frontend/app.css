@@ -123,3 +123,7 @@ button.badge.oneclick:hover { background: var(--blue-100); }
 .fab:hover { background: var(--blue-600); }
 .fab:active { transform: scale(var(--press)); }
 .fab:focus-visible { outline: none; box-shadow: var(--focus-ring), var(--shadow-3); }
+
+/* 스크롤바는 숨기고 스크롤은 그대로 (사용자 2026-12-16): 페이지, 시트, 지원 칸반 칸 모두 */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
