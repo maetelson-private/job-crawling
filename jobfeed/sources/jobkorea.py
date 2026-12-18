@@ -49,12 +49,26 @@ def parse(text: str) -> list[Job]:
     return out
 
 
+def _get(s, url: str, tries: int = 3):
+    """잡코리아 sometimes doesn't answer GitHub's runners (connect timeout on 2026-12-19): try again."""
+    import time
+    import requests
+    for i in range(tries):
+        try:
+            r = s.get(url, timeout=30)
+            r.raise_for_status()
+            return r
+        except (requests.ConnectionError, requests.Timeout):
+            if i == tries - 1:
+                raise
+            time.sleep(20 * (i + 1))
+
+
 def fetch(max_pages: int = 10) -> list[Job]:
     s = session("https://www.jobkorea.co.kr/starter/")
     out: dict[str, Job] = {}
     for page in range(1, max_pages + 1):
-        r = s.get(LIST.format(page=page), timeout=30)
-        r.raise_for_status()
+        r = _get(s, LIST.format(page=page))
         got = parse(r.text)
         if not got:
             break
