@@ -108,7 +108,7 @@ def collect(only: set[str] | None, local: bool = False) -> tuple[list[Job], dict
 
 
 CAREER_DIR = ROOT / "private" / "career"
-CAREER_ROLES = ["공통", "전략기획", "VC", "PM", "개발", "디자인"]
+CAREER_ROLES = ["공통", "전략기획", "VC", "PM"]
 
 
 def load_career() -> dict[str, str]:
@@ -267,6 +267,9 @@ def main() -> None:
     n0 = len(kept)
     kept = [j for j in kept if filters.relevant(j, CFG, llm_of(j))]
     dropped["low_relevance"] = n0 - len(kept)
+    n0 = len(kept)
+    kept = [j for j in kept if filters.role_ok(j, CFG, llm_of(j))]
+    dropped["role"] = n0 - len(kept)
     new_all, new = new, [j for j in new if j in kept]
     soon = (now + dt.timedelta(days=3)).strftime("%Y-%m-%d")
     closing = [j for j in kept if j.key in seen and j.deadline and date <= j.deadline <= soon

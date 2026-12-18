@@ -44,8 +44,8 @@ def hide_excluded(c: sqlite3.Connection) -> int:
     """Postings the user hasn't touched (추천 or 추천 안 됨) that match exclude_words: out of every list.
     Statuses she set herself (지원 중 and later, 패스) are left alone."""
     n = 0
-    for r in c.execute("SELECT key, title, company, status FROM jobs WHERE (status IS NULL OR status='rec') AND source IS NOT 'manual'").fetchall():
-        if excluded(r["title"], "", r["company"]):
+    for r in c.execute("SELECT key, title, company, status, track FROM jobs WHERE (status IS NULL OR status='rec') AND source IS NOT 'manual'").fetchall():
+        if excluded(r["title"], "", r["company"]) or (r["track"] and r["track"] not in store.ROLES):
             c.execute("UPDATE jobs SET status=NULL, verdict='제외' WHERE key=?", (r["key"],))
             n += 1
     return n

@@ -81,6 +81,16 @@ def company_ok(j: Job, cfg: dict, llm: dict | None = None) -> bool:
     return j.company_tier in keep
 
 
+def role_ok(j: Job, cfg: dict, llm: dict | None = None) -> bool:
+    """After stage 3. Haiku's track or role family on the excluded lists leaves the feed (개발·디자인·마케팅·인사,
+    사용자 2026-12-19); Big 3·4 and 투자 always stay."""
+    if is_big(j.company, list(cfg.get("always_keep") or [])):
+        return True
+    c = (llm if llm is not None else j.llm).get("classify") or {}
+    return (c.get("track") not in set(cfg.get("exclude_tracks") or [])
+            and c.get("role_family") not in set(cfg.get("exclude_role_families") or []))
+
+
 def relevant(j: Job, cfg: dict, llm: dict | None = None) -> bool:
     """After stage 3. Haiku's relevance (1-5) below min_relevance leaves the feed; Big 3·4 and 투자 always stay.
     A posting Haiku hasn't classified yet stays."""
