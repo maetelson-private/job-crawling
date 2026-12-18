@@ -224,8 +224,12 @@ def main() -> None:
     stats = {} if a.no_llm else run_llm(new, seen, backlog)
     # company type: postings with no size from their source keep only Haiku's kept labels
     n0 = len(kept)
-    kept = [j for j in kept if filters.company_ok(j, CFG, j.llm if j.key not in seen or j.llm else seen[j.key].get("llm", {}))]
+    llm_of = lambda j: j.llm if j.key not in seen or j.llm else seen[j.key].get("llm", {})
+    kept = [j for j in kept if filters.company_ok(j, CFG, llm_of(j))]
     dropped["company_type"] = n0 - len(kept)
+    n0 = len(kept)
+    kept = [j for j in kept if filters.relevant(j, CFG, llm_of(j))]
+    dropped["low_relevance"] = n0 - len(kept)
     new_all, new = new, [j for j in new if j in kept]
     soon = (now + dt.timedelta(days=3)).strftime("%Y-%m-%d")
     closing = [j for j in kept if j.key in seen and j.deadline and date <= j.deadline <= soon

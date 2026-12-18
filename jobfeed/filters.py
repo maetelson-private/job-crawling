@@ -67,11 +67,24 @@ def company_ok(j: Job, cfg: dict, llm: dict | None = None) -> bool:
         j.company_tier = "unicorn"
     elif is_big(j.company, list(cfg.get("big_names") or [])):
         j.company_tier = "big"
-    if j.company_tier in keep:
-        return True
+    else:
+        ct = ((llm if llm is not None else j.llm).get("classify") or {}).get("company_type")
+        # 자소설 calls many 중견 big_business; Haiku's mid / small / public wins over the source's 'big'
+        # unless the name is on our lists (사용자 패스 기록 2026-12-18: 35건이 이 경우, 남긴 공고는 0건)
+        if j.company_tier == "big" and ct in set(cfg.get("llm_size_overrides") or []):
+            j.company_tier = ct
     if j.company_tier:
         return j.company_tier in keep
     ct = ((llm if llm is not None else j.llm).get("classify") or {}).get("company_type")
     if ct:
         j.company_tier = ct
     return j.company_tier in keep
+
+
+def relevant(j: Job, cfg: dict, llm: dict | None = None) -> bool:
+    """After stage 3. Haiku's relevance (1-5) below min_relevance leaves the feed; Big 3·4 and 투자 always stay.
+    A posting Haiku hasn't classified yet stays."""
+    if is_big(j.company, list(cfg.get("always_keep") or [])):
+        return True
+    rel = ((llm if llm is not None else j.llm).get("classify") or {}).get("relevance")
+    return rel is None or rel >= int(cfg.get("min_relevance") or 0)
