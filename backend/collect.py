@@ -106,3 +106,52 @@ def check(now: dt.datetime | None = None) -> dict:
         except (OSError, ValueError, KeyError) as e:
             return {"state": "failed", "note": f"오늘 수집을 시작하지 못했어요 ({e})"}
         return {"state": "started", "note": "오늘 공고를 아직 안 불러와서 수집을 시작했어요. 5분쯤 뒤에 들어와요"}
+
+
+# --- 캐치 and other local_sources: GitHub's runners are refused (403), so this PC collects them ---
+LOCAL_FEED = store.ROOT / "private" / "local_feed.json"
+LOCAL_LOG = store.ROOT / "private" / "local_run.log"
+_local_proc: subprocess.Popen | None = None
+_local_tried: dt.datetime | None = None
+RETRY = dt.timedelta(hours=2)   # after a failed local run, wait this long before trying again
+
+
+def local_collected() -> dt.datetime | None:
+    try:
+        at = json.loads(LOCAL_FEED.read_text(encoding="utf-8")).get("at", "")
+        return dt.datetime.strptime(at, "%Y-%m-%d %H:%M").replace(tzinfo=KST) if at else None
+    except (OSError, ValueError):
+        return None
+
+
+def check_local(done=None, now: dt.datetime | None = None) -> dict:
+    """Run `python -m jobfeed.main --local` in the background once a day (after 06:00 KST).
+    done() is called when it finishes, so the sync can take the new postings in right away."""
+    global _local_proc, _local_tried
+    import sys
+    with _lock:
+        now = (now or dt.datetime.now(KST)).astimezone(KST)
+        last = local_collected()
+        if last and last >= boundary(now):
+            return {"state": "done", "note": ""}
+        if _local_proc and _local_proc.poll() is None:
+            return {"state": "running", "note": "캐치 공고를 이 PC에서 불러오는 중이에요"}
+        if _local_tried and now - _local_tried < RETRY:
+            return {"state": "failed", "note": "캐치 공고를 불러오지 못했어요. private/local_run.log를 확인해 주세요"}
+        _local_tried = now
+        try:
+            log = open(LOCAL_LOG, "w", encoding="utf-8")
+            _local_proc = subprocess.Popen([sys.executable, "-m", "jobfeed.main", "--local"], cwd=str(store.ROOT),
+                                           stdout=log, stderr=subprocess.STDOUT, creationflags=_NOWIN,
+                                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        except OSError as e:
+            return {"state": "failed", "note": f"캐치 수집을 시작하지 못했어요 ({e})"}
+        proc = _local_proc
+
+    def wait():
+        proc.wait()
+        log.close()
+        if done:
+            done()
+    threading.Thread(target=wait, daemon=True, name="local-collect").start()
+    return {"state": "started", "note": "캐치 공고를 이 PC에서 불러오기 시작했어요"}

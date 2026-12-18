@@ -2,11 +2,16 @@
 
 sources:
   jasoseol: true      # 자소설닷컴 채용달력 (business_size = big_business)
-  catch: false        # 캐치: returns 403 to GitHub Actions (blocks the runner), so off. Size=1 대기업, Size=4 공공기관
-  catch_sizes: ["1", "4"]
+  catch: true         # 캐치: returns 403 to GitHub Actions, so the 공고함 app collects it on the PC (local_sources)
+  catch_sizes: ["1"]  # Size=1 대기업 (4 is 공공기관, not kept)
+  jobkorea: true      # 잡코리아 대기업 공채 모아보기 (/Starter), 사용자 2026-12-18. 원티드는 목록이 /api/(robots 금지)로만 와서 못 씀
   linkareer: true     # 링커리어 인턴/신입 목록, kept only if the company is on the big list
   insightbay: true    # 컨설팅·금융 RA (아이컨 하이포)
   kvca: true          # 한국벤처캐피탈협회 채용 게시판: VC 인턴·신입·RA only
+
+# Collected by the 공고함 app on the PC (python -m jobfeed.main --local), not by the daily GitHub run.
+# Results go to private/local_feed.json and the app shows them with the daily feed.
+local_sources: [catch]
 
 # Tiers kept. big = 대기업, unicorn = 유니콘, foreign = 외국계 (what the user wants; 중견 dropped 2026-12-13,
 # Big 3·4 stay through big_names below),

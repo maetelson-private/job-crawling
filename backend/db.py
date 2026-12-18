@@ -92,6 +92,8 @@ SEED_SITES = [
     ("자소설닷컴", "https://jasoseol.com/recruit"),
     ("링커리어", "https://linkareer.com/list/recruit"),
     ("인사이트베이", "https://insightbay.co.kr/v2/positions"),
+    ("캐치", "https://www.catch.co.kr/NCS/RecruitInformation"),
+    ("잡코리아 대기업 공채", "https://www.jobkorea.co.kr/starter/"),
     ("KVCA 채용 게시판", "https://www.kvca.or.kr/Program/user_board/list.html?a_gb=board&a_cd=7&a_item=0&sm=3_2"),
 ]
 
@@ -164,10 +166,28 @@ def read_feed() -> dict:
         try:
             b = vault.read(enc, empty)
             if b.get("date", "") >= a.get("date", ""):
-                return b
+                a = b
         except ValueError:
             a["feed_locked"] = True
-    return a
+    return with_local(a)
+
+
+LOCAL_FEED = ROOT / "private" / "local_feed.json"
+
+
+def with_local(feed: dict) -> dict:
+    """Add what this PC collected itself (캐치, backend/collect.py run_local) to the daily feed.
+    Only a local feed from the last 3 days counts, so a PC that stopped collecting doesn't keep old postings."""
+    if not LOCAL_FEED.exists():
+        return feed
+    try:
+        loc = json.loads(LOCAL_FEED.read_text(encoding="utf-8"))
+    except ValueError:
+        return feed
+    if loc.get("date", "") < (dt.datetime.now(KST) - dt.timedelta(days=3)).strftime("%Y-%m-%d"):
+        return feed
+    have = {j["key"] for j in feed.get("jobs", [])}
+    return {**feed, "jobs": list(feed.get("jobs", [])) + [j for j in loc.get("jobs", []) if j["key"] not in have]}
 
 
 def derive(j: dict) -> dict:

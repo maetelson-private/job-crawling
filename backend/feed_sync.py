@@ -48,6 +48,14 @@ def sync(check: bool = True) -> dict:
         c.close()
     if check:
         out["collect"] = check_today()
+        try:   # 캐치: collected on this PC; when it finishes, take its postings in at once
+            out["local"] = collect.check_local(done=lambda: sync(check=False))
+        except Exception as e:   # never break a sync over this
+            out["local"] = {"state": "failed", "note": f"캐치 수집 확인 실패: {e}"}
+        c = db.connect()
+        with c:
+            c.execute("INSERT OR REPLACE INTO meta VALUES ('local_note', ?)", (out["local"]["note"],))
+        c.close()
     return out
 
 

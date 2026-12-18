@@ -24,7 +24,7 @@ import yaml
 
 from .models import KST, Job
 from . import filters, vault
-from .sources import catch, insightbay, jasoseol, kvca, linkareer
+from .sources import catch, insightbay, jasoseol, jobkorea, kvca, linkareer
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((ROOT / "jobfeed.yaml").read_text(encoding="utf-8"))
@@ -32,9 +32,15 @@ SEEN = ROOT / "state" / "feed_seen.json"          # plaintext, local only (gitig
 SEEN_ENC = ROOT / "state" / "feed_seen.enc.json"  # what the repo holds
 FEED = ROOT / "feed"
 PROFILE = ROOT / "private" / "feed_profile.md"
+# --local (공고함 앱이 PC에서 돌림): sources GitHub's runners can't reach (캐치 returns 403 to them).
+# Plain files under private/ (gitignored); the app merges LOCAL_FEED into the daily feed.
+LOCAL_SEEN = ROOT / "private" / "local_seen.json"
+LOCAL_FEED = ROOT / "private" / "local_feed.json"
 
 
-def load_seen() -> dict:
+def load_seen(local: bool = False) -> dict:
+    if local:
+        return json.loads(LOCAL_SEEN.read_text(encoding="utf-8")) if LOCAL_SEEN.exists() else {}
     if SEEN_ENC.exists() and vault.password():
         try:
             return vault.read(SEEN_ENC, {})
@@ -43,7 +49,11 @@ def load_seen() -> dict:
     return json.loads(SEEN.read_text(encoding="utf-8")) if SEEN.exists() else {}
 
 
-def save_seen(seen: dict) -> None:
+def save_seen(seen: dict, local: bool = False) -> None:
+    if local:
+        LOCAL_SEEN.parent.mkdir(exist_ok=True)
+        LOCAL_SEEN.write_text(json.dumps(seen, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+        return
     pw = vault.password()
     if pw:
         vault.write(SEEN_ENC, seen, pw)
@@ -53,9 +63,30 @@ def save_seen(seen: dict) -> None:
     SEEN.write_text(json.dumps(seen, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
 
 
-def collect(only: set[str] | None) -> tuple[list[Job], dict]:
+def sig(company: str, title: str) -> tuple[str, str]:
+    """Same posting on two sites: company and title without spaces, (주) marks or a leading [회사] tag."""
+    import re
+    co = re.sub(r"㈜|\(주\)|주식회사|\s", "", company or "")
+    t = re.sub(r"^\s*\[[^\]]*\]\s*", "", title or "")
+    return co, re.sub(r"\s", "", t)
+
+
+def main_feed_sigs() -> set:
+    """Postings the daily (GitHub) feed already holds, so a local run doesn't add them twice."""
+    f = FEED / "active.enc.json"
+    if not (f.exists() and vault.password()):
+        return set()
+    try:
+        return {sig(j.get("company", ""), j.get("title", "")) for j in vault.read(f, {}).get("jobs", [])}
+    except ValueError:
+        return set()
+
+
+def collect(only: set[str] | None, local: bool = False) -> tuple[list[Job], dict]:
     src = CFG["sources"]
+    on_pc = set(CFG.get("local_sources") or [])
     runs = {
+        "jobkorea": lambda: jobkorea.fetch(),
         "jasoseol": lambda: jasoseol.fetch(),
         "catch": lambda: catch.fetch(src.get("catch_sizes")),
         "linkareer": lambda: linkareer.fetch(),
@@ -64,7 +95,7 @@ def collect(only: set[str] | None) -> tuple[list[Job], dict]:
     }
     jobs, status = [], {}
     for name, fn in runs.items():
-        if not src.get(name) or (only and name not in only):
+        if not src.get(name) or (only and name not in only) or (name in on_pc) != local:
             continue
         try:
             got = fn()
@@ -207,13 +238,19 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true", help="no mail, state not updated")
     ap.add_argument("--no-llm", action="store_true")
     ap.add_argument("--sources", default="")
+    ap.add_argument("--local", action="store_true",
+                    help="PC run: only local_sources, plain private/local_*.json, no mail, no encrypted files")
     a = ap.parse_args()
 
     now = dt.datetime.now(KST)
     date = now.strftime("%Y-%m-%d")
-    jobs, status = collect(set(a.sources.split(",")) - {""} or None)
+    jobs, status = collect(set(a.sources.split(",")) - {""} or None, a.local)
     kept, dropped = filters.apply(jobs, CFG)
-    seen = load_seen()
+    if a.local:   # already in the daily feed from another site: skip before any model sees it
+        have, n0 = main_feed_sigs(), len(kept)
+        kept = [j for j in kept if sig(j.company, j.title) not in have]
+        dropped["in_daily_feed"] = n0 - len(kept)
+    seen = load_seen(a.local)
     new = [j for j in kept if j.key not in seen]
     backlog = []
     for j in kept:   # seen before, but the judge cap ran out before reaching them
@@ -235,12 +272,13 @@ def main() -> None:
     closing = [j for j in kept if j.key in seen and j.deadline and date <= j.deadline <= soon
                and (seen[j.key].get("llm", {}).get("judge") or {}).get("eligible") in ("yes", "unclear")]
 
-    FEED.mkdir(exist_ok=True)
-    (FEED / f"{date}.md").write_text(render_md(date, new, closing, status, dropped, stats), encoding="utf-8")
-    (FEED / "latest.json").write_text(json.dumps(
-        {"date": date, "status": status, "dropped": dropped, "stats": stats,
-         "new": [j.to_dict() for j in sorted(new, key=rank)],
-         "active": len(kept)}, ensure_ascii=False, indent=1), encoding="utf-8")
+    if not a.local:
+        FEED.mkdir(exist_ok=True)
+        (FEED / f"{date}.md").write_text(render_md(date, new, closing, status, dropped, stats), encoding="utf-8")
+        (FEED / "latest.json").write_text(json.dumps(
+            {"date": date, "status": status, "dropped": dropped, "stats": stats,
+             "new": [j.to_dict() for j in sorted(new, key=rank)],
+             "active": len(kept)}, ensure_ascii=False, indent=1), encoding="utf-8")
     # every posting still open, with model results carried from earlier runs, for the dashboard
     active = []
     for j in sorted(kept, key=rank):
@@ -250,11 +288,17 @@ def main() -> None:
         d["first_seen"] = seen.get(j.key, {}).get("first_seen", date)
         active.append(d)
     feed = {"date": date, "jobs": active}
-    (FEED / "active.json").write_text(json.dumps(feed, ensure_ascii=False, indent=1), encoding="utf-8")
-    if pw := vault.password():
-        vault.write(FEED / "active.enc.json", feed, pw)
+    if a.local:
+        feed.update(status=status, dropped=dropped, stats=stats, at=now.strftime("%Y-%m-%d %H:%M"))
+        LOCAL_FEED.parent.mkdir(exist_ok=True)
+        if not a.dry_run:
+            LOCAL_FEED.write_text(json.dumps(feed, ensure_ascii=False, indent=1), encoding="utf-8")
     else:
-        print("warning: DASHBOARD_PASSWORD missing or shorter than 16; feed/active.enc.json not written")
+        (FEED / "active.json").write_text(json.dumps(feed, ensure_ascii=False, indent=1), encoding="utf-8")
+        if pw := vault.password():
+            vault.write(FEED / "active.enc.json", feed, pw)
+        else:
+            print("warning: DASHBOARD_PASSWORD missing or shorter than 16; feed/active.enc.json not written")
     print(f"collected {len(jobs)} | kept {len(kept)} | new {len(new)} | {status} | {dropped} | {stats}")
 
     if a.dry_run:
@@ -266,8 +310,8 @@ def main() -> None:
             seen[j.key]["llm"] = j.llm
     cutoff = (now - dt.timedelta(days=120)).strftime("%Y-%m-%d")
     seen = {k: v for k, v in seen.items() if v.get("first_seen", date) >= cutoff}
-    save_seen(seen)
-    if new and os.environ.get("MAIL_ADDRESS") and os.environ.get("MAIL_APP_PASSWORD"):
+    save_seen(seen, a.local)
+    if new and not a.local and os.environ.get("MAIL_ADDRESS") and os.environ.get("MAIL_APP_PASSWORD"):
         try:
             send_digest(new, closing, date)
         except Exception as e:   # the feed is already saved; a mail problem must not fail the run
