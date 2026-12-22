@@ -4,11 +4,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
+from pypdf.generic import RectangleObject
 
 from . import store
 
 
-PAGE_WIDTH = 1600   # same as frontend/js/lib/pdf.js
+PAGE_WIDTH = 1920   # same as frontend/js/lib/pdf.js
 
 
 def _is_back(p: dict) -> bool:
@@ -36,8 +37,13 @@ def _fit_width(page) -> None:
     w, h = float(page.cropbox.width), float(page.cropbox.height)
     if page.rotation % 180:
         w, h = h, w
-    if w > h and abs(PAGE_WIDTH / w - 1) >= 0.001:
-        page.scale_by(PAGE_WIDTH / w)
+    if w <= h:
+        return
+    page.scale_by(PAGE_WIDTH / w)
+    for name in ("mediabox", "cropbox", "bleedbox", "trimbox", "artbox"):   # whole-number sizes
+        b = getattr(page, name)
+        x, top = float(b.left), float(b.top)
+        setattr(page, name, RectangleObject((x, top - round(float(b.height)), x + round(float(b.width)), top)))
 
 
 def build_portfolio(role: str) -> tuple[Path, list[str]]:
