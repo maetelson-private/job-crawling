@@ -8,10 +8,36 @@ from pypdf import PdfReader, PdfWriter
 from . import store
 
 
+PAGE_WIDTH = 1600   # same as frontend/js/lib/pdf.js
+
+
+def _is_back(p: dict) -> bool:
+    return bool(p.get("common")) and p.get("pos") == "back"
+
+
 def pieces_for(role: str, lib: dict) -> list[dict]:
-    items = [p for p in lib["portfolio"] if p.get("common") or role in p.get("roles", [])]
-    # common pieces first (cover, about), then role picks; each group by its order
-    return sorted(items, key=lambda p: (0 if p.get("common") else 1, p.get("order", 0), p.get("title", "")))
+    """The order shown in 문서함 (orderedPieces in frontend/js/pages/library.js): the order saved by dragging,
+    with pieces uploaded later at the 맨 앞 / 맨 뒤 they were given."""
+    items = sorted((p for p in lib["portfolio"] if p.get("common") or role in p.get("roles", [])),
+                   key=lambda p: p.get("order", 0))
+    by_id = {p["id"]: p for p in items}
+    saved = (lib.get("order") or {}).get(role) or []
+    kept = [by_id[i] for i in saved if i in by_id]
+    added = [p for p in items if p["id"] not in saved]
+    end = len(kept)
+    while end and _is_back(kept[end - 1]):
+        end -= 1
+    return ([p for p in added if p.get("common") and not _is_back(p)] + kept[:end]
+            + [p for p in added if not p.get("common")] + kept[end:] + [p for p in added if _is_back(p)])
+
+
+def _fit_width(page) -> None:
+    """Scale a landscape page to PAGE_WIDTH, so Figma and browser exports look the same size."""
+    w, h = float(page.cropbox.width), float(page.cropbox.height)
+    if page.rotation % 180:
+        w, h = h, w
+    if w > h and abs(PAGE_WIDTH / w - 1) >= 0.001:
+        page.scale_by(PAGE_WIDTH / w)
 
 
 def build_portfolio(role: str) -> tuple[Path, list[str]]:
@@ -22,6 +48,8 @@ def build_portfolio(role: str) -> tuple[Path, list[str]]:
     w = PdfWriter()
     for p in items:
         w.append(PdfReader(str(store.file_path(p["file"]))))
+    for page in w.pages:
+        _fit_width(page)
     store.OUT.mkdir(parents=True, exist_ok=True)
     out = store.OUT / f"portfolio_{role}.pdf"
     with out.open("wb") as f:

@@ -1,7 +1,7 @@
 import { empty, hero, row } from "../components/common.js";
 import { closeSheet, foot } from "../components/sheet.js";
 import { $, $$, S, api, enc, esc, toast } from "../lib/core.js";
-import { loadPdfLib } from "../lib/pdf.js";
+import { mergePdfs } from "../lib/pdf.js";
 
 // ---------- 문서함 (메일에 붙는 파일) ----------
 // 문서함: two tabs, 이력서 and 포트폴리오. 이력서 has fixed 국문·영문 slots; a 포트폴리오 piece picks its
@@ -70,8 +70,13 @@ export const UP = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 export const DOWN = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
 export function orderedPieces(role) {
   const ps = piecesOf(role), saved = (S.order ||= {})[role] || [];
-  const rank = (p) => { const i = saved.indexOf(p.id); return i < 0 ? 1e6 : i; };
-  return ps.map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  const kept = saved.map((id) => ps.find((p) => p.id === id)).filter(Boolean);
+  const added = ps.filter((p) => !saved.includes(p.id));   // uploaded after the order was saved
+  const isBack = (p) => p.common && p.pos === "back";
+  let end = kept.length;   // new 직무 pieces go before the 맨 뒤 pieces already at the end
+  while (end && isBack(kept[end - 1])) end--;
+  return [...added.filter((p) => p.common && !isBack(p)), ...kept.slice(0, end), ...added.filter((p) => !p.common),
+    ...kept.slice(end), ...added.filter(isBack)];
 }
 // Notion-style drag: grab a row, it follows the pointer, the others slide; numbers update live.
 export function dragSort(list, done) {
@@ -132,14 +137,9 @@ export async function showMerged(role) {
     <div class="sheet-foot" id="foot"><button class="btn btn-grey" type="button" id="merge-back">순서 바꾸기</button><a class="btn btn-primary" id="merged-dl" aria-disabled="true">PDF 받기</a></div>`;
   sheet.classList.add("sheet-wide");
   try {
-    await loadPdfLib();
-    const out = await PDFLib.PDFDocument.create();
-    for (const p of ps) {
-      const bytes = await (await fetch(`/api/files/${enc(p.file)}`)).arrayBuffer();
-      const src = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
-      (await out.copyPages(src, src.getPageIndices())).forEach((pg) => out.addPage(pg));
-    }
-    const url = URL.createObjectURL(new Blob([await out.save()], { type: "application/pdf" }));
+    const files = await Promise.all(ps.map(async (p) => (await fetch(`/api/files/${enc(p.file)}`)).arrayBuffer()));
+    const bytes = await mergePdfs(files);
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
     if (S.mergedUrl) URL.revokeObjectURL(S.mergedUrl);
     S.mergedUrl = url;
     $("#merged").innerHTML = `<iframe src="${url}" title="${role} 포트폴리오"></iframe>`;
