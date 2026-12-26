@@ -29,7 +29,7 @@
 @media (max-width: 560px) { .list-row .needs, .list-row .badge { display: none; } }
 
 /* 지원: kanban, stages left to right, each column scrolls on its own */
-.kanban { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: var(--s-3); align-items: start; overflow-x: auto; padding-bottom: var(--s-2); }
+.kanban { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(220px, 1fr)); gap: var(--s-3); align-items: start; overflow-x: auto; padding-bottom: var(--s-2); }
 .kcol { background: var(--grey-200); border-radius: var(--r-xl); padding: var(--s-3); display: flex; flex-direction: column; max-height: calc(100vh - var(--topbar-h, 64px) - 190px); min-height: 240px; }
 .kcol-head { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-1) 0; font: var(--t-body-strong); color: var(--text-strong); }
 .kcol-head .n { margin-left: auto; font: var(--t-caption-strong); color: var(--text-sub); font-variant-numeric: tabular-nums; }
@@ -47,7 +47,7 @@
 .kcard-act .btn-block { width: auto; }
 .select-sm { height: var(--control-h-sm); font: var(--t-caption-strong); padding-left: 12px; padding-right: 34px; background-position: right 12px center; border-radius: var(--r-sm); }
 .select-sm:focus { background-position: right 12px center; }
-@media (max-width: 760px) { .kanban { grid-template-columns: repeat(4, 78vw); scroll-snap-type: x mandatory; } .kcol { scroll-snap-align: start; max-height: 70vh; } }
+@media (max-width: 760px) { .kanban { grid-template-columns: repeat(var(--cols, 4), 78vw); scroll-snap-type: x mandatory; } .kcol { scroll-snap-align: start; max-height: 70vh; } }
 .kcard-meta .urgent { color: var(--grey-900); font-weight: 700; }
 .kv a.link { color: var(--action-weak-fg); font-weight: 600; word-break: break-all; }
 .ox { display: inline-flex; gap: 2px; flex: none; }
@@ -127,3 +127,4 @@ button.badge.oneclick:hover { background: var(--blue-100); }
 /* 스크롤바는 숨기고 스크롤은 그대로 (사용자 2026-12-16): 페이지, 시트, 지원 칸반 칸 모두 */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.apply-done { display: flex; justify-content: center; margin-top: var(--s-3); }

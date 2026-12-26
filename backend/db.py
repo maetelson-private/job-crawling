@@ -30,14 +30,16 @@ def _cfg_list(key: str) -> list[str]:
 
 EXCLUDE = _cfg_list("exclude_words")
 ALWAYS = [k.replace(" ", "").lower() for k in _cfg_list("always_keep")]
+KEEP_WORDS = _cfg_list("always_keep_words")
 
 
 def excluded(title: str, category: str = "", company: str = "") -> bool:
+    """Same as jobfeed.filters: Big 3·4 keep an excluded word only when the title also has an always_keep_words word."""
     co = (company or "").replace(" ", "").lower()
-    if any(k in co for k in ALWAYS):
-        return False
     text = f"{title or ''} {category or ''}"
-    return any(w in text for w in EXCLUDE)
+    if not any(w in text for w in EXCLUDE):
+        return False
+    return not (any(k in co for k in ALWAYS) and any(w in (title or "") for w in KEEP_WORDS))
 
 
 def hide_excluded(c: sqlite3.Connection) -> int:

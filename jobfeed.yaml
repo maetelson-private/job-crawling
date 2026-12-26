@@ -101,11 +101,16 @@ big_names:
 
 # Big 3 (MBB), Big 4 and the investment industry: kept whatever their size label or title words (사용자 2026-12-13)
 always_keep: [맥킨지, McKinsey, BCG, 보스턴컨설팅, Bain, 베인, 삼일, PwC, 삼정, KPMG, 딜로이트, Deloitte, 안진,
-              EY한영, 한영회계, Ernst,
-              # 투자 업계는 규모·단어와 상관없이 전부 남김 (사용자 2026-12-13): 회사 이름에 이 말이 들어가면 유지
-              투자, 증권, 자산운용, 인베스트먼트, 벤처스, 벤처캐피탈, 캐피탈, 에쿼티, 액셀러레이터,
-              Investment, Ventures, Capital, Equity, MBK파트너스, VIG파트너스, 한앤컴퍼니, 어피너티, 글랜우드,
-              골드만삭스, Goldman Sachs, 모건스탠리, Morgan Stanley, JP모간, J.P. Morgan, JPMorgan]
+              EY한영, 한영회계, Ernst, Kearney, 커니]
+# 사용자 2026-12-26: Big 3, 4도 인사실, 감사 같은 지원 부서 공고는 거름. 제목에 아래 말이 있으면 제외 단어가 있어도 남김
+# (예: PwC CRM 마케팅 컨설팅). 관련도와 직무군 규칙은 Big 3, 4에 적용하지 않음.
+always_keep_words: [컨설팅, Consulting, 자문, Advisory, M&A, Deal, 딜, 전략, Strategy, RA, 리서치, Research, 프로젝트]
+
+# 투자 업계: 회사 규모와 상관없이 받되 (사용자 2026-12-13), 2026-12-26부터는 제외 단어, 관련도, 직무군 규칙은 똑같이 적용.
+# 은행 IB, 트레이딩, 채권운용, 캐피탈 공채 같은 공고를 매번 패스해서 바꿈.
+keep_any_size: [투자, 증권, 자산운용, 인베스트먼트, 벤처스, 벤처캐피탈, 캐피탈, 에쿼티, 액셀러레이터, 파트너스,
+                Investment, Ventures, Capital, Equity, MBK파트너스, VIG파트너스, 한앤컴퍼니, 어피너티, 글랜우드,
+                골드만삭스, Goldman Sachs, 모건스탠리, Morgan Stanley, JP모간, J.P. Morgan, JPMorgan]
 
 # Career labels that alone mean "not for a new grad"
 experienced_only: [경력]
@@ -144,7 +149,10 @@ exclude_words: [간호, 간호사, 생산직, 물류센터, 운전, 조리, 캐�
                 개발자, Developer, 프론트엔드, 백엔드, 풀스택, Frontend, Backend, Software Engineer, SW엔지니어, QA,
                 디자인, 디자이너, Designer,
                 마케팅, 마케터, Marketing, Marketer,
-                "인사 ", "[인사]", "(인사)", "인사/", 인사총무, 인사담당, 인사관리, 인사기획, HRD, "HR ", "(HR", "HR)", 노무]
+                "인사 ", "[인사]", "(인사)", "인사/", 인사총무, 인사담당, 인사관리, 인사기획, HRD, "HR ", "(HR", "HR)", 노무,
+                # 사용자 2026-12-26 패스 기록: 지원 부서, 감사, 금융 운용, 연구직
+                인사실, 채용팀, 경영지원본부, Audit, 감사부문, 감사지원, 회계감사, 자금세탁, AML,
+                트레이딩, Trading, 채권, Global Markets, Research Scientist, Quant, 선수단]
 
 # 사용자 2026-12-19: Haiku가 이 트랙이나 직무군으로 본 공고는 제외 (Big 3, 4와 투자 업계는 예외).
 # 트랙 개발은 코드 작성이 주 업무인 순수 개발자만 뜻함. 데이터 분석, AI 기획, 기술 PM은 PM 트랙이라 남음.
@@ -153,7 +161,7 @@ exclude_role_families: [개발, 디자인, 마케팅, 인사/총무]   # 연구/
 
 # 사용자 2026-12-18: Haiku가 매긴 관련도(1-5)가 이보다 낮으면 공고함에 안 들어옴. 패스한 공고 중 50건이 2 이하였고,
 # 지원했거나 추천에 남긴 공고는 전부 3 이상. Big 3, 4와 투자 업계(always_keep)는 예외.
-min_relevance: 3
+min_relevance: 4   # 2026-12-26: 3에서 올림. 오늘 패스 29건 중 다수가 3이었고, 지원 중인 공고는 4 이상
 
 # 사용자 2026-12-18: 자소설이 대기업이라고 해도 Haiku가 중견, 중소, 공공으로 보면 그 판단을 따름
 # (big_names, unicorn_names에 있는 회사는 그대로 대기업, 유니콘). 패스한 공고 중 35건이 이 경우였음.

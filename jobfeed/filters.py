@@ -22,11 +22,13 @@ def apply(jobs: list[Job], cfg: dict) -> tuple[list[Job], dict]:
     exp_only = set(cfg.get("experienced_only") or [])
     bad = cfg.get("exclude_words") or []
     keep_names = list(cfg.get("always_keep") or [])
+    any_size = list(cfg.get("keep_any_size") or [])
+    keep_words = list(cfg.get("always_keep_words") or [])
     kept, dropped = [], {"tier": 0, "experienced": 0, "expired": 0, "words": 0, "duplicate": 0}
     seen_titles: set[tuple[str, str]] = set()
     for j in jobs:
         must = is_big(j.company, keep_names)   # Big 3·4
-        if must:
+        if must or is_big(j.company, any_size):   # 투자 업계: any size
             j.company_tier = "consulting" if j.company_tier == "consulting" else "big"
         if not j.company_tier and (is_big(j.company, names) or j.company in learned):
             j.company_tier = "big"
@@ -45,7 +47,7 @@ def apply(jobs: list[Job], cfg: dict) -> tuple[list[Job], dict]:
             dropped["expired"] += 1
             continue
         text = f"{j.title} {j.category}"
-        if not must and any(w in text for w in bad):
+        if any(w in text for w in bad) and not (must and any(w in j.title for w in keep_words)):
             dropped["words"] += 1
             continue
         sig = (j.company.replace(" ", ""), j.title.replace(" ", ""))
@@ -60,7 +62,7 @@ def apply(jobs: list[Job], cfg: dict) -> tuple[list[Job], dict]:
 def company_ok(j: Job, cfg: dict, llm: dict | None = None) -> bool:
     """After stage 3. A posting with no tier from its source takes Haiku's company_type."""
     keep = set(cfg.get("keep_tiers") or [])
-    if is_big(j.company, list(cfg.get("always_keep") or [])):
+    if is_big(j.company, list(cfg.get("always_keep") or []) + list(cfg.get("keep_any_size") or [])):
         return True
     # named 대기업·유니콘 win over Haiku's label (it can call a unicorn 'mid' or 'unknown')
     if is_big(j.company, list(cfg.get("unicorn_names") or [])):
