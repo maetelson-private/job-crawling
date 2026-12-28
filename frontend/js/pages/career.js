@@ -5,11 +5,11 @@ import { $, $$, S, api, enc, esc } from "../lib/core.js";
 export async function viewCareer() {
   const lib = await api("/api/library");
   const c = await api(`/api/career/${enc(S.careerRole)}`);
-  $("#view").innerHTML = hero("공통 이력과 공고 직무의 이력을 합쳐 매일 지원 가능 여부를 판단해요", "직무별 이력")
+  $("#view").innerHTML = hero("이력")
     + `<section class="card"><div class="row career-bar"><div class="tabs">${lib.career.map((x) => `<button class="tab" aria-selected="${x.role === S.careerRole}" data-role="${esc(x.role)}">${esc(x.role)}</button>`).join("")}</div>
       <span class="spacer"></span><span class="t-weak" id="ss">${c.updated ? "저장됨 " + esc(c.updated) : ""}</span></div>
       <textarea class="textarea career-text" id="ed" spellcheck="false">${esc(c.text)}</textarea>
-      <p class="t-weak" style="margin:var(--s-3) 0 0">${esc(c.file)}. 입력을 멈추면 자동 저장돼요. 여기선 원문만 고쳐요.</p></section>`;
+      <p class="t-weak" style="margin:var(--s-3) 0 0">입력을 멈추면 자동으로 저장돼요</p></section>`;
   $$("[data-role]").forEach((b) => (b.onclick = () => { S.careerRole = b.dataset.role; viewCareer(); }));
   const ed = $("#ed"); let t;
   ed.oninput = () => { $("#ss").textContent = "입력 중…"; clearTimeout(t); t = setTimeout(async () => {

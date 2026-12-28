@@ -12,9 +12,9 @@ export async function viewSites() {
   const list = S.sites = await api("/api/sites");
   const rows = list.map((s) => docRow(s.name, [host(s.url)],
     `<span class="row" style="gap:4px"><a class="btn btn-grey btn-sm" href="${esc(s.url)}" target="_blank" rel="noopener">열기</a><button class="icon-btn" data-del-site="${s.id}" aria-label="빼기">${X_SM}</button></span>`)).join("");
-  $("#view").innerHTML = hero("자주 보는 채용 사이트를 모아 둬요", "공고 사이트")
+  $("#view").innerHTML = hero("공고 사이트")
     + `<div class="row lib-bar"><span class="spacer"></span><button class="btn btn-primary" id="site-add">${PLUS} 사이트 추가</button></div>`
-    + `<section class="card"><div class="sec-head"><h2 class="t-heading">사이트</h2><p class="t-weak">열기를 누르면 새 창에서 열려요</p></div><div class="lib-list">${rows || empty("아직 없어요", "사이트 추가로 링크를 넣어 두세요")}</div></section>`;
+    + `<section class="card"><div class="lib-list">${rows || empty("아직 없어요", "사이트 추가로 링크를 넣어 두세요")}</div></section>`;
   $("#site-add").onclick = openAddSite;
   document.querySelectorAll("[data-del-site]").forEach((b) => (b.onclick = async () => {
     try { await api(`/api/sites/${b.dataset.delSite}`, { method: "DELETE" }); } catch (e) { return toast(e.message); }

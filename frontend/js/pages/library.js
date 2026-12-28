@@ -31,7 +31,7 @@ export async function viewLibrary() {
       const saved = lib.resumes.filter((r) => (r.lang === "en" ? "en" : "ko") === lang);
       const rows = saved.map((r) => docRow(r.name, [label, size(r)], acts("resume", r))).join("");
       const has = saved.length;
-      return `<section class="card"><div class="sec-head row"><div><h2 class="t-heading">${label} 이력서</h2><p class="t-weak">${label} 이력서를 받는 공고에 붙어요</p></div><span class="spacer"></span>
+      return `<section class="card"><div class="sec-head row"><div><h2 class="t-heading">${label} 이력서</h2></div><span class="spacer"></span>
           <button class="btn ${has ? "btn-grey" : "btn-weak"} btn-sm" data-add="resume" data-lang="${lang}">${has ? "바꾸기" : "올리기"}</button></div>
         <div class="lib-list">${rows || `<div class="empty"><b>아직 없어요</b>올려 두면 공고를 준비할 때 바로 열 수 있어요</div>`}</div></section>`;
     };
@@ -46,12 +46,12 @@ export async function viewLibrary() {
     const saved = lib.portfolio.map((p) => docRow(p.title, [where(p), size(p)], acts("portfolio", p))).join("");
     body = `<section class="card"><div class="sec-head"><h2 class="t-heading">직무별 포트폴리오</h2><p class="t-weak">공통 조각 다음에 직무 조각이 붙어 PDF 하나가 돼요</p></div>
         <div class="lib-list">${built}</div></section>
-      <section class="card"><div class="sec-head"><h2 class="t-heading">조각</h2><p class="t-weak">조각마다 넣을 곳(공통, 직무)을 정해요</p></div>
+      <section class="card"><div class="sec-head"><h2 class="t-heading">조각</h2></div>
         <div class="lib-list">${saved || `<div class="empty"><b>아직 올린 조각이 없어요</b>표지, 자기소개는 공통으로, 프로젝트는 직무를 골라 올려주세요</div>`}</div></section>`;
   }
   const plus = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
   const addBtn = S.libTab === "resume" ? "" : `<button class="btn btn-primary" data-add="portfolio">${plus} 조각 추가</button>`;
-  $("#view").innerHTML = hero("지원 메일에 붙는 파일", "문서함")
+  $("#view").innerHTML = hero("문서함")
     + `<div class="row lib-bar"><div class="tabs lib-tabs" role="tablist"><button class="tab" role="tab" data-lt="resume" aria-selected="${S.libTab === "resume"}">이력서</button><button class="tab" role="tab" data-lt="portfolio" aria-selected="${S.libTab === "portfolio"}">포트폴리오</button></div><span class="spacer"></span>${addBtn}</div>`
     + body;
   $$("[data-lt]").forEach((b) => (b.onclick = () => { S.libTab = b.dataset.lt; viewLibrary(); }));

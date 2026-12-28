@@ -20,12 +20,11 @@ export const VIEWS = { rec: viewRec, apply: viewApply, career: viewCareer, libra
 export async function render() {
   S.meta = await api("/api/meta");
   $$(".gnb .tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === S.view)));
-  const n = $("#todo-n"); n.textContent = S.meta.todo || ""; n.hidden = !S.meta.todo;
   if (S.view === "career" && document.activeElement === $("#ed")) return;
   window.onscroll = null;
   await VIEWS[S.view]();
 }
-export function go(v) { if (v !== S.view) { S.filter = "all"; S.q = ""; S.track = "전체"; } S.view = v; location.hash = v; window.scrollTo(0, 0); render(); }
+export function go(v) { if (v !== S.view) { S.gone = false; S.q = ""; S.track = "전체"; } S.view = v; location.hash = v; window.scrollTo(0, 0); render(); }
 $$("[data-view]").forEach((b) => (b.onclick = () => go(b.dataset.view)));
 $("#scrim").onclick = closeSheet;
 $("#add-job").onclick = openAddJob;

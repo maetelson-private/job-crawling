@@ -3,6 +3,7 @@ notes are still shared with the old dashboard (private/dashboard/, private/caree
 from __future__ import annotations
 
 import json
+import re
 
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
@@ -42,13 +43,6 @@ def _days(date: str) -> int:
     return (db.dt.date.fromisoformat(date) - db.dt.date.fromisoformat(db.today())).days
 
 
-def _have(lib: dict, track: str) -> dict:
-    """need_* → is the file for it in 문서함."""
-    langs = {"en" if r.get("lang") == "en" else "ko" for r in lib["resumes"]}
-    return {"need_resume_ko": "ko" in langs, "need_resume_en": "en" in langs,
-            "need_portfolio": any(p.get("common") or track in p.get("roles", []) for p in lib["portfolio"])}
-
-
 def _row(r, ctx: dict | None = None) -> dict:
     """ctx (from _ctx) carries what every row needs, so a list reads it once."""
     ctx = ctx or _ctx()
@@ -58,21 +52,25 @@ def _row(r, ctx: dict | None = None) -> dict:
     d["status_label"] = rules.LABEL.get(d["status"], d["status"])
     d["actions"] = rules.actions(d["status"])   # the only moves the screen may offer
     d["days_left"] = _days(d["deadline"]) if d["deadline"] else None
-    d["next_left"] = _days(d["next_at"]) if d.get("next_at") else None
     sent = ctx["sent"].get(d["key"])
     d["sent_days"] = -_days(sent[:10]) if sent else None
+    # a source without logos (캐치 일부, KVCA, 직접 추가) borrows the same company's from another posting
+    d["logo"] = d["logo"] if (d["logo"] or "").startswith("https://") else ctx["logos"].get(_co(d["company"]), "")
     d["is_new"] = d.get("first_seen") == ctx["feed_date"]
-    d["have"] = _have(ctx["lib"], d["track"])
-    d["next_step"] = rules.next_step(d, d["have"])
-    d["todo"] = rules.todo(d)
     return d
+
+
+def _co(name: str) -> str:
+    """(주)하나증권, 하나증권 ㈜ → 하나증권: one company written differently by each source."""
+    return re.sub(r"\(주\)|㈜|주식회사|\s", "", name or "").lower()
 
 
 def _ctx() -> dict:
     c = db.connect()
     sent = {r["key"]: r["at"] for r in c.execute("SELECT key, MAX(at) at FROM events WHERE to_status='sent' GROUP BY key")}
+    logos = {_co(r["company"]): r["logo"] for r in c.execute("SELECT company, logo FROM jobs WHERE logo LIKE 'https://%'")}
     c.close()
-    return {"lib": store.library(), "feed_date": _meta().get("feed_date"), "sent": sent}
+    return {"logos": logos, "feed_date": _meta().get("feed_date"), "sent": sent}
 
 
 def _meta() -> dict:
@@ -95,10 +93,8 @@ def _get(key: str) -> dict:
 def meta():
     c = db.connect()
     counts = {r["s"] or "none": r["n"] for r in c.execute("SELECT status s, COUNT(*) n FROM jobs GROUP BY status")}
-    ctx = _ctx()
-    board = [_row(r, ctx) for r in c.execute("SELECT * FROM jobs WHERE status IN ('prep','draft','sent','result')")]
     c.close()
-    return {**_meta(), "boot": updater.BOOT_ID, "counts": counts, "todo": sum(1 for j in board if j["todo"]), "roles": store.ROLES, "results": rules.RESULTS,
+    return {**_meta(), "boot": updater.BOOT_ID, "counts": counts, "roles": store.ROLES, "results": rules.RESULTS,
             "need_values": rules.NEED_VALUES, "labels": {k or "none": v for k, v in rules.LABEL.items()}}
 
 

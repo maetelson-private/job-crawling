@@ -1,7 +1,7 @@
-import { CLOSE, SAID, avatar, facts } from "./common.js";
+import { CLOSE, SAID, avatar, dday } from "./common.js";
 import { $, $$, NEED, S, act, api, can, day, enc, esc, move, toast } from "../lib/core.js";
 import { go, render } from "../main.js";
-import { DOWN, UP, X_SM, docRow, openMerged } from "../pages/library.js";
+import { DOWN, X_SM, docRow, openMerged } from "../pages/library.js";
 
 // ---------- 시트 열고 닫기 (공고, 문서함, 사이트가 같이 써요) ----------
 const BEHIND = ["#topbar", "#view", "#add-job"];   // 시트가 열린 동안 뒤 화면은 초점을 받지 않아요
@@ -78,7 +78,7 @@ function prepRows(j, lib) {
     const sub = [need(k), note].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join(`<i class="dot"></i>`);
     return `<div class="prep-row"><button type="button" class="tick" role="checkbox" aria-checked="${on}" data-doc="${k}">
         <span class="box">${CHECK}</span><span class="main"><b>${NEED[k][0]}</b><span class="meta">${sub}</span></span></button>${action}</div>`;
-  }).join("") + (unknown.length ? `<p class="t-weak prep-note">필요한지 아직 모르는 것: ${esc(unknown.join(", "))}. 공고를 보고 아래 제출물에서 골라 주세요</p>` : "");
+  }).join("") + (unknown.length ? `<p class="t-weak prep-note">필요한지 아직 모르는 것: ${esc(unknown.join(", "))}. 공고를 보고 아래에서 골라 주세요</p>` : "");
 }
 
 export async function showJob(key, toNext = false) {
@@ -87,7 +87,9 @@ export async function showJob(key, toNext = false) {
   const mine = ["prep", "draft", "sent", "result"].includes(j.status), prepping = ["prep", "draft"].includes(j.status);
   const list = (xs) => xs.map((x) => `<li>${esc(x)}</li>`).join("");
   const no = `<span class="t-weak">공고에 없음</span>`;
-  const sheet = $("#sheet"), keys = S.view === "rec" ? S.listKeys || [] : [], at = keys.indexOf(key);
+  const sheet = $("#sheet");
+  const unknown = Object.keys(NEED).some((k) => j[k] === "모름");
+  const fold = (title, inner, open = false) => `<details class="fold" ${open ? "open" : ""}><summary>${title}${DOWN}</summary><div class="fold-in">${inner}</div></details>`;
   const applyUrl = j.apply_url && j.apply_url !== j.url ? j.apply_url : "";
   const copyRow = (label, v) => `<dt>${label}</dt><dd class="${v ? "with-copy" : ""}">${v ? `<span>${esc(v)}</span>${copyBtn(v)}` : no}</dd>`;
   sheet.dataset.key = key;
@@ -95,42 +97,41 @@ export async function showJob(key, toNext = false) {
   sheet.innerHTML = `
     <div class="sheet-head">${avatar(j.company, j.logo, true)}
       <div class="main" style="flex:1;min-width:0"><p class="t-sub" style="margin:0">${esc(j.company)}</p><h2 class="t-title">${esc(j.title)}</h2>
-        <p class="sheet-facts">${j.fit == null ? "" : `<b>${j.fit}점</b><i class="dot"></i>`}${facts(j)}</p></div>
-      ${at < 0 ? "" : `<span class="sheet-nav"><button class="icon-btn" data-go="${at - 1}" aria-label="이전 공고" ${at ? "" : "disabled"}>${UP}</button><button class="icon-btn" data-go="${at + 1}" aria-label="다음 공고" ${at < keys.length - 1 ? "" : "disabled"}>${DOWN}</button></span>`}
+        <p class="sheet-facts">${dday(j)}${j.fit == null ? "" : `<span>적합도 ${j.fit}점</span>`}</p></div>
       <button class="icon-btn" data-close aria-label="닫기">${CLOSE}</button></div>
     <div class="sheet-body job-body">
-      <div class="track-pick"><span class="t-sub">판정에 쓴 이력</span><div class="chips">${S.meta.roles.map((r) => `<button type="button" class="chip sm" data-track="${r}" aria-pressed="${r === j.track}">${r}</button>`).join("")}</div></div>
-      ${prepping ? `<section><h3>제출 준비</h3><div id="prep">${prepRows(j, lib)}</div></section>` : ""}
-      ${mine ? `<section><h3>다음 일정과 메모 <span class="t-weak" id="plan-state"></span></h3>
+      <div class="chips" role="group" aria-label="판정에 쓴 직무 이력">${S.meta.roles.map((r) => `<button type="button" class="chip sm" data-track="${r}" aria-pressed="${r === j.track}">${r}</button>`).join("")}</div>
+      ${prepping ? `<section><h3>제출 준비</h3><div id="prep">${prepRows(j, lib)}</div>
+        ${can(j, "drafted") ? `<button type="button" class="btn btn-grey btn-sm btn-block" id="drafted">초안 다 썼어요</button>` : ""}</section>` : ""}
+      ${mine ? `<section><h3>일정과 메모 <span class="t-weak" id="plan-state"></span></h3>
         <div class="plan"><input class="input" type="date" id="next-at" aria-label="다음 일정 날짜" value="${esc(j.next_at)}"><input class="input" id="next-what" aria-label="다음 일정 이름" placeholder="예: 1차 면접" value="${esc(j.next_what)}">
-        <textarea class="textarea" id="memo" aria-label="메모" placeholder="담당자, 면접 질문, 다음에 챙길 것">${esc(j.memo)}</textarea></div></section>` : ""}
-      ${(j.blockers || []).length ? `<div class="callout callout-yellow"><b>걸리는 점</b><ul>${list(j.blockers)}</ul></div>` : ""}
-      ${(j.reasons || []).length ? `<div class="callout callout-grey"><b>잘 맞는 이유</b><ul>${list(j.reasons)}</ul></div>` : ""}
-      ${!j.judged && j.source !== "manual" ? `<p class="t-weak" style="margin:0">아직 모델이 공고 본문을 읽지 않았어요. 다음 수집 때 판정돼요.</p>` : ""}
-      <section><h3>공고</h3><dl class="kv">
+        <textarea class="textarea" id="memo" aria-label="메모" placeholder="메모">${esc(j.memo)}</textarea></div></section>` : ""}
+      ${(j.blockers || []).length ? `<section><h3>걸리는 점</h3><ul class="plain">${list(j.blockers)}</ul></section>` : ""}
+      ${(j.reasons || []).length ? `<section><h3>잘 맞는 이유</h3><ul class="plain">${list(j.reasons)}</ul></section>` : ""}
+      ${!j.judged && j.source !== "manual" ? `<p class="t-weak" style="margin:0">아직 판정 전이에요. 다음 수집 때 판정돼요.</p>` : ""}
+      <dl class="kv">
         <dt>공고 원문</dt><dd>${j.url ? link(j.url) : no}</dd>
         ${applyUrl ? `<dt>지원 페이지</dt><dd>${link(applyUrl)}</dd>` : ""}
         <dt>마감</dt><dd>${j.deadline ? day(j.deadline) : "채용 시 마감"}</dd>
-        <dt>근무 기간</dt><dd>${j.work_period ? esc(j.work_period) : no}</dd>
-      </dl></section>
-      <section><h3>제출물</h3>
-      <dl class="kv need-kv">${Object.entries(NEED).map(([k, [l]]) => `<dt>${l}</dt>
-        <dd><div class="chips">${S.meta.need_values.map((v) => `<button type="button" class="chip sm" data-need="${k}" data-v="${v}" aria-pressed="${j[k] === v}">${v}</button>`).join("")}</div></dd>`).join("")}</dl></section>
-      <section><h3>제출 방법</h3>
-      <dl class="kv">
+        ${j.work_period ? `<dt>근무 기간</dt><dd>${esc(j.work_period)}</dd>` : ""}
+      </dl>
+      <div>
+      ${fold("제출물", `<dl class="kv need-kv">${Object.entries(NEED).map(([k, [l]]) => `<dt>${l}</dt>
+        <dd><div class="chips">${S.meta.need_values.map((v) => `<button type="button" class="chip sm" data-need="${k}" data-v="${v}" aria-pressed="${j[k] === v}">${v}</button>`).join("")}</div></dd>`).join("")}</dl>`, prepping && unknown)}
+      ${fold("제출 방법", `<dl class="kv">
         <dt>지원 방법</dt><dd>${j.how_to_apply ? esc(j.how_to_apply) : no}</dd>
         ${j.apply_mode === "site" ? "" : copyRow("받는 곳", (j.apply_to || []).join(", "))}
         ${j.apply_mode === "site" && !j.subject_format ? "" : copyRow("제목 형식", j.subject_format)}
-        ${copyRow("파일명", j.filename_format)}
-      </dl></section>
-      <section><h3>링크</h3>
-      <div id="job-links"></div>
+        ${j.apply_mode === "site" && !j.filename_format ? "" : copyRow("파일명", j.filename_format)}
+      </dl>`, prepping && j.apply_mode === "email")}
+      ${fold("링크", `<div id="job-links"></div>
       <form class="row link-add" id="link-form">
         <input class="input" id="link-url" placeholder="주소 붙여넣기" inputmode="url" aria-label="링크 주소">
         <input class="input" id="link-name" placeholder="이름 (비워도 돼요)" aria-label="링크 이름">
         <button class="btn btn-grey btn-sm" type="submit">추가</button>
-      </form></section>
-      ${mine ? `<section><h3>지나온 기록</h3><ol class="events" id="events"></ol></section>` : ""}
+      </form>`)}
+      ${mine ? fold("지나온 기록", `<ol class="events" id="events"></ol>`) : ""}
+      </div>
     </div>
     <div class="sheet-foot" id="foot"></div>`;
   foot(j);
@@ -152,7 +153,7 @@ export async function showJob(key, toNext = false) {
     const hit = (sel) => e.target.closest(sel);
     let b;
     if (hit("[data-close]")) return closeSheet();
-    if ((b = hit("[data-go]"))) return showJob(keys[+b.dataset.go]);
+    if (hit("#drafted")) { await flushDraft(); return move(j, "drafted", "초안 확인으로 옮겼어요", () => afterMove(j.key)); }
     if ((b = hit("[data-copy]"))) {
       try { await navigator.clipboard.writeText(b.dataset.copy); toast("복사했어요"); } catch { toast("복사하지 못했어요. 글자를 끌어서 복사해 주세요"); }
       return;
@@ -207,10 +208,12 @@ async function drawLinks(key) {
   }));
 }
 
+const afterMove = async (key) => { await render(); if ($("#sheet").classList.contains("open")) await showJob(key); };
+
 export function foot(j) {
   const f = $("#foot"), st = j.status;
   const b = (label, cls, fn) => { const x = document.createElement("button"); x.className = "btn " + cls; x.textContent = label; x.onclick = fn; f.appendChild(x); return x; };
-  const again = async () => { await render(); if ($("#sheet").classList.contains("open")) await showJob(j.key); };
+  const again = () => afterMove(j.key);
   // 추천에서 패스하면 다음 공고를 이어서 보여 줘요
   const pass = async () => {
     await flushDraft();
@@ -218,16 +221,15 @@ export function foot(j) {
     await move(j, "pass", SAID.pass, async (undone) => {
       await render();
       if (undone) return showJob(j.key);
-      if (next && S.filter !== "gone") await showJob(next); else await closeSheet();
+      if (next && !S.gone) await showJob(next); else await closeSheet();
     });
   };
   const step = (action, msg) => async () => { await flushDraft(); await move(j, action, msg, again); };
   if (can(j, "unpass")) b("되살리기", "btn-grey", async () => { await act(j.key, "unpass"); toast("되살렸어요"); await again(); });
-  if (can(j, "pass")) b("패스", "btn-grey", pass);
+  if (can(j, "pass") && !can(j, "back")) b("패스", "btn-grey", pass);
   const BACK = { prep: "지원 취소", draft: "초안 취소", sent: "제출 취소", result: "결과 취소" };
   if (can(j, "back")) b(BACK[st], "btn-grey", async () => { await flushDraft(); await act(j.key, "back"); toast("한 단계 되돌렸어요"); await again(); });
   if (can(j, "apply")) b("지원하기", "btn-primary", step("apply", SAID.apply));
-  if (can(j, "drafted")) b("초안 썼어요", "btn-weak", step("drafted", "초안 확인으로 옮겼어요"));
   if (can(j, "sent")) b("제출했어요", "btn-primary", step("sent", "제출로 옮겼어요"));
 }
 

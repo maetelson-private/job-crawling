@@ -201,7 +201,7 @@ input, textarea { caret-color: var(--action); }
 }
 /* contrast fixes from the Impeccable detector */
 .tab { color: var(--grey-700); }
-.btn-weak:hover { background: #dcebff; color: #1957c2; }   /* blue-800 text keeps 5.4:1 on the hover tint */
+.btn-weak:hover { background: var(--main-100); color: var(--main-800); }   /* blue-800 text keeps 5.4:1 on the hover tint */
 .drop:hover { color: var(--grey-700); }
 
 /* ---------- sizing and spacing rules (measured audit, 2026-12-12) ---------- */

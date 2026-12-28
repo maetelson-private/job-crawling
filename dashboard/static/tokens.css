@@ -1,15 +1,21 @@
 /* Design tokens. Toss-style: one blue, a cool grey ramp, white cards on light grey, heavy titles. */
-@font-face { font-family: "Pretendard"; font-weight: 400; font-display: swap; src: url(fonts/Pretendard-Regular.woff2) format("woff2"); }
-@font-face { font-family: "Pretendard"; font-weight: 600; font-display: swap; src: url(fonts/Pretendard-SemiBold.woff2) format("woff2"); }
-@font-face { font-family: "Pretendard"; font-weight: 700; font-display: swap; src: url(fonts/Pretendard-Bold.woff2) format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 400; font-display: block; src: url(fonts/Pretendard-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 500; font-display: block; src: url(fonts/Pretendard-Medium.woff2) format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; font-display: block; src: url(fonts/Pretendard-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 700; font-display: block; src: url(fonts/Pretendard-Bold.woff2) format("woff2"); }
 
 :root {
-  /* grey */
-  --grey-50: #f9fafb; --grey-100: #f2f4f6; --grey-200: #e5e8eb; --grey-300: #d1d6db; --grey-400: #b0b8c1;
-  --grey-500: #8b95a1; --grey-600: #6b7684; --grey-700: #4e5968; --grey-800: #333d4b; --grey-900: #191f28;
-  /* blue (brand) */
-  --blue-50: #e8f3ff; --blue-100: #c9e2ff; --blue-200: #90c2ff; --blue-400: #4593fc;
-  --blue-500: #3182f6; --blue-600: #2272eb; --blue-700: #1b64da;
+  /* main: 앱의 색은 이 하나. 500이 기준이고, 색을 바꾸려면 이 열 줄만 고치면 됨 */
+  --main-50: #e8f3ff;  --main-100: #c9e2ff; --main-200: #90c2ff; --main-300: #64a8ff; --main-400: #4593fc;
+  --main-500: #3182f6; --main-600: #2272eb; --main-700: #1b64da; --main-800: #1957c2; --main-900: #194aa6;
+  /* grey: 글자, 바탕, 선. 600부터 회색 바탕(100) 위에서도 읽히는 글자색(4.5:1) */
+  --grey-50: #f9fafb;  --grey-100: #f2f4f6; --grey-200: #e5e8eb; --grey-300: #d1d6db; --grey-400: #b0b8c1;
+  --grey-500: #8b95a1; --grey-600: #626d7b; --grey-700: #4e5968; --grey-800: #333d4b; --grey-900: #191f28;
+  /* signal: 3일 안에 마감인 D-N에만 */
+  --signal: #e42939;
+  /* 예전 이름 (blue-N = main-N) */
+  --blue-50: var(--main-50); --blue-100: var(--main-100); --blue-200: var(--main-200); --blue-400: var(--main-400);
+  --blue-500: var(--main-500); --blue-600: var(--main-600); --blue-700: var(--main-700);
   /* status ramps: only the weak (50) and text (700) steps are used, plus red-500 for danger fill */
   --green-50: #f0faf6; --green-700: #029359;
   --yellow-50: #fff9e7; --yellow-700: #dd7d02;
@@ -21,7 +27,7 @@
   --text-strong: var(--grey-900);
   --text: var(--grey-800);
   --text-sub: var(--grey-600);
-  --text-weak: var(--grey-500);
+  --text-weak: var(--grey-600);
   --line: var(--grey-200);
   --primary: var(--blue-500);
   --primary-press: var(--blue-600);
