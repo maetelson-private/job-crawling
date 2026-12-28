@@ -1,4 +1,4 @@
-import { dday, hero } from "../components/common.js";
+import { avatar, dday, hero } from "../components/common.js";
 import { showJob } from "../components/sheet.js";
 import { $, $$, S, act, api, day, esc, move, toast } from "../lib/core.js";
 import { render } from "../main.js";
@@ -25,9 +25,9 @@ export async function viewApply() {
     : j.status === "result" ? `<span>${esc(j.result)}</span>` : dday(j));
   // 단추는 카드에 올리거나 초점이 갔을 때만 보여요 (사용자 2026-12-28: 지원 탭 정보량 줄이기)
   const card = (j, action) => `<div class="kcard" data-key="${esc(j.key)}" tabindex="0" draggable="true">
+      <div class="kcard-top">${avatar(j.company, j.logo)}<span class="when">${when(j)}</span></div>
       <div class="kcard-title">${esc(j.title)}</div>
-      <div class="kcard-co">${esc(j.company)}</div>
-      <div class="kcard-foot">${when(j)}<span class="kcard-act">${action(j)}</span></div></div>`;
+      <div class="kcard-co">${esc(j.company)}</div><span class="kcard-act">${action(j)}</span></div>`;
   $("#view").innerHTML = hero(`지원 중인 공고 ${all.filter((j) => !lost(j)).length}건`)
     + `<div class="kanban" style="--cols:${COLS.length}">${COLS.map(([st, name, action]) => {
       const arr = jobs.filter((j) => j.status === st);

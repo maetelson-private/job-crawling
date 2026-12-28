@@ -9,19 +9,11 @@ import { viewSettings } from "./pages/settings.js";
 import { viewSites } from "./pages/sites.js";
 
 // ---------- routing ----------
-export function stickFilters() {
-  document.documentElement.style.setProperty("--topbar-h", $("#topbar").offsetHeight + "px");
-  const f = $("#filters"); if (!f) return;
-  const top = $("#topbar").offsetHeight;
-  const on = () => f.classList.toggle("stuck", f.getBoundingClientRect().top <= top + 0.5);
-  window.onscroll = on; on();
-}
 export const VIEWS = { rec: viewRec, apply: viewApply, career: viewCareer, library: viewLibrary, sites: viewSites, settings: viewSettings };
 export async function render() {
   S.meta = await api("/api/meta");
   $$(".gnb .tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === S.view)));
   if (S.view === "career" && document.activeElement === $("#ed")) return;
-  window.onscroll = null;
   await VIEWS[S.view]();
 }
 export function go(v) { if (v !== S.view) { S.gone = false; S.q = ""; S.track = "전체"; } S.view = v; location.hash = v; window.scrollTo(0, 0); render(); }

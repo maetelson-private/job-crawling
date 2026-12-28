@@ -24,11 +24,21 @@ export function row(j) {
   return `<div class="list-row${j.verdict === "안 맞음" ? " dim" : ""}" data-key="${esc(j.key)}" tabindex="0"><div class="row-in">
     ${avatar(j.company, j.logo)}
     <div class="main"><div class="title-line"><span class="title">${esc(j.title)}</span>${j.is_new && pick ? NEW : ""}</div>
-      <div class="meta"><span>${esc(j.company)}</span>${dday(j)}</div></div>
+      <div class="meta"><span>${esc(j.company)}</span></div></div>
+    <span class="when">${dday(j)}</span>
     ${pick ? "" : `<span class="badge badge-grey">${esc(j.result || j.status_label)}</span>`}
     ${j.fit == null ? "" : `<span class="score">${j.fit}점</span>`}
     ${pick ? `<span class="ox"><button class="icon-btn ox-o" data-ox="apply" aria-label="지원할래요" title="지원할래요 (O)">${O_ICON}</button><button class="icon-btn ox-x" data-ox="pass" aria-label="패스" title="패스 (X)">${X_ICON}</button></span>` : ""}
   </div></div>`;
+}
+// 맨 위 세 건: 목록과 같은 내용을 크게 보여 줘요
+export function pickCard(j) {
+  return `<article class="pick" data-key="${esc(j.key)}" tabindex="0">
+    <div class="pick-top">${avatar(j.company, j.logo, true)}<span class="when">${dday(j)}</span></div>
+    <div class="pick-title">${esc(j.title)}</div>
+    <div class="pick-co"><span>${esc(j.company)}</span>${j.is_new ? NEW : ""}<span class="spacer"></span>${j.fit == null ? "" : `<b>${j.fit}점</b>`}</div>
+    <div class="pick-act"><button class="btn btn-grey btn-sm" data-ox="pass" title="패스 (X)">패스</button><button class="btn btn-weak btn-sm" data-ox="apply" title="지원할래요 (O)">지원할래요</button></div>
+  </article>`;
 }
 export const SAID = { apply: "지원 중으로 옮겼어요", pass: "패스했어요" };
 // 목록에서 O, X: 옮긴 줄 자리에 온 다음 줄로 초점을 넘겨서, 자판만으로 이어서 고를 수 있어요

@@ -1,6 +1,5 @@
-import { bindFilters, bindList, empty, filterBar, hero, pickRow, row, textMatch, trackMatch } from "../components/common.js";
+import { bindFilters, bindList, empty, filterBar, pickCard, pickRow, row, textMatch, trackMatch } from "../components/common.js";
 import { $, $$, S, api, can } from "../lib/core.js";
-import { stickFilters } from "../main.js";
 
 // ---------- 추천 ----------
 // 아직 정하지 않은 공고만 보여요. O를 누른 공고는 지원 탭으로 가고, 검색하면 지원한 공고도 같이 찾아요.
@@ -20,14 +19,18 @@ export async function viewRec() {
     const shown = (S.gone ? gone : live).filter(mine);
     const also = S.q.trim() && !S.gone ? taken.filter(mine) : [];
     S.listKeys = shown.map((j) => j.key);
+    // 바로 고를 만한 공고 세 건은 위에 카드로, 나머지는 아래에 줄로
+    const top = S.gone || S.q.trim() ? [] : shown.filter((j) => rank(j) === 0).slice(0, 3);
     let g = 0;
     const label = (t) => `<div class="section-label">${t}</div>`;
-    const rows = shown.map((j) => (!S.gone && rank(j) !== g ? label(GROUP[(g = rank(j))]) : "") + row(j)).join("");
-    $("#view").innerHTML = hero(S.gone ? `지나간 공고 ${gone.length}건` : live.length ? `새로 고를 공고 ${live.length}건` : "공고를 다 골랐어요")
-      + filterBar()
-      + `<section class="card card-flush" id="list">${rows}${also.length ? label("이미 지원한 공고") + also.map(row).join("") : ""}${rows || also.length ? "" : empty("공고가 없어요")}</section>`
+    const rows = shown.slice(top.length).map((j) => (!S.gone && rank(j) !== g ? label(GROUP[(g = rank(j))]) : "") + row(j)).join("");
+    const title = S.gone ? `지나간 공고 ${gone.length}건` : live.length ? `새로 고를 공고 ${live.length}건` : "공고를 다 골랐어요";
+    const list = rows + (also.length ? label("이미 지원한 공고") + also.map(row).join("") : "");
+    $("#view").innerHTML = `<div id="list"><section class="band"><h1 class="t-display">${title}</h1>${filterBar()}
+        ${top.length ? `<div class="picks">${top.map(pickCard).join("")}</div>` : ""}</section>
+      ${list || !top.length ? `<section class="card card-flush">${list || empty("공고가 없어요")}</section>` : ""}</div>`
       + (gone.length || S.gone ? `<p class="list-foot"><button class="btn btn-quiet btn-sm" id="gone">${S.gone ? "고를 공고로 돌아가기" : `지나간 공고 ${gone.length}건`}</button></p>` : "");
-    bindFilters(draw); bindList($("#list"), jobs); stickFilters();
+    bindFilters(draw); bindList($("#list"), jobs);
     const b = $("#gone"); if (b) b.onclick = () => { S.gone = !S.gone; draw(); window.scrollTo(0, 0); };
     if (keepFocus) { const q = $("#q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   };
