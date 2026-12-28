@@ -1,5 +1,5 @@
-import { empty, hero, row } from "../components/common.js";
-import { closeSheet, foot } from "../components/sheet.js";
+import { empty, hero } from "../components/common.js";
+import { closeSheet, openSheet } from "../components/sheet.js";
 import { $, $$, S, api, enc, esc, toast } from "../lib/core.js";
 import { mergePdfs } from "../lib/pdf.js";
 
@@ -9,7 +9,7 @@ import { mergePdfs } from "../lib/pdf.js";
 export const X_SM = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
 export const fmtSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
 // one quiet line under the title: "전략기획 · 9.1MB · 올리기 전"
-export const docRow = (title, bits, action) => `<div class="list-row doc-row"><div class="main"><div class="title">${esc(title)}</div>${bits.filter(Boolean).length ? `<div class="meta">${bits.filter(Boolean).map(esc).join(" · ")}</div>` : ""}</div>${action}</div>`;
+export const docRow = (title, bits, action) => `<div class="list-row doc-row"><div class="main"><div class="title">${esc(title)}</div>${bits.filter(Boolean).length ? `<div class="meta">${bits.filter(Boolean).map((b) => `<span>${esc(b)}</span>`).join(`<i class="dot"></i>`)}</div>` : ""}</div>${action}</div>`;
 export const piecesOf = (role) => {
   const all = S.lib.portfolio.map((p) => ({ id: String(p.id), title: p.title, common: !!p.common, pos: p.pos || "front", roles: p.roles || [], file: p.file }));
   // 공통 맨 앞 → 직무 조각 → 공통 맨 뒤
@@ -33,11 +33,11 @@ export async function viewLibrary() {
       const has = saved.length;
       return `<section class="card"><div class="sec-head row"><div><h2 class="t-heading">${label} 이력서</h2><p class="t-weak">${label} 이력서를 받는 공고에 붙어요</p></div><span class="spacer"></span>
           <button class="btn ${has ? "btn-grey" : "btn-weak"} btn-sm" data-add="resume" data-lang="${lang}">${has ? "바꾸기" : "올리기"}</button></div>
-        <div class="lib-list">${rows || `<div class="empty"><b>아직 없어요</b>비어 있는 동안 ${label} 이력서가 필수인 공고는 확인 필요로 남아요</div>`}</div></section>`;
+        <div class="lib-list">${rows || `<div class="empty"><b>아직 없어요</b>올려 두면 공고를 준비할 때 바로 열 수 있어요</div>`}</div></section>`;
     };
     body = slot("ko", "국문") + slot("en", "영문");
   } else {
-    const where = (p) => (p.common ? `공통 · ${p.pos === "back" ? "맨 뒤" : "맨 앞"}` : (p.roles || []).join("·"));
+    const where = (p) => (p.common ? `공통, ${p.pos === "back" ? "맨 뒤" : "맨 앞"}` : (p.roles || []).join(", "));
     const built = lib.roles.map((r) => {
       const ps = piecesOf(r);
       return docRow(`${r} 포트폴리오`, [],
@@ -46,8 +46,8 @@ export async function viewLibrary() {
     const saved = lib.portfolio.map((p) => docRow(p.title, [where(p), size(p)], acts("portfolio", p))).join("");
     body = `<section class="card"><div class="sec-head"><h2 class="t-heading">직무별 포트폴리오</h2><p class="t-weak">공통 조각 다음에 직무 조각이 붙어 PDF 하나가 돼요</p></div>
         <div class="lib-list">${built}</div></section>
-      <section class="card"><div class="sec-head"><h2 class="t-heading">조각</h2><p class="t-weak">조각마다 넣을 곳(공통·직무)을 정해요</p></div>
-        <div class="lib-list">${saved || `<div class="empty"><b>아직 올린 조각이 없어요</b>표지·자기소개는 공통으로, 프로젝트는 직무를 골라 올려주세요</div>`}</div></section>`;
+      <section class="card"><div class="sec-head"><h2 class="t-heading">조각</h2><p class="t-weak">조각마다 넣을 곳(공통, 직무)을 정해요</p></div>
+        <div class="lib-list">${saved || `<div class="empty"><b>아직 올린 조각이 없어요</b>표지, 자기소개는 공통으로, 프로젝트는 직무를 골라 올려주세요</div>`}</div></section>`;
   }
   const plus = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
   const addBtn = S.libTab === "resume" ? "" : `<button class="btn btn-primary" data-add="portfolio">${plus} 조각 추가</button>`;
@@ -128,11 +128,11 @@ export function openMerged(role) {
     if (e.target.closest("#merge-back")) { sheet.classList.remove("sheet-wide"); return draw(); }
   };
   draw();
-  sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
+  openSheet();
 }
 export async function showMerged(role) {
   const ps = orderedPieces(role), sheet = $("#sheet");
-  sheet.innerHTML = `<div class="sheet-head"><div style="flex:1"><h2 class="t-title">${role} 포트폴리오</h2><p class="t-weak" style="margin:4px 0 0">${ps.map((p) => esc(p.title)).join(" → ")}</p></div><button class="icon-btn" type="button" data-close aria-label="닫기">${X_SM}</button></div>
+  sheet.innerHTML = `<div class="sheet-head"><div style="flex:1"><h2 class="t-title">${role} 포트폴리오</h2><p class="t-weak" style="margin:4px 0 0">${ps.map((p) => esc(p.title)).join(", ")}</p></div><button class="icon-btn" type="button" data-close aria-label="닫기">${X_SM}</button></div>
     <div class="sheet-body merged-body"><div class="merged-frame" id="merged"><p class="t-weak">합치는 중…</p></div></div>
     <div class="sheet-foot" id="foot"><button class="btn btn-grey" type="button" id="merge-back">순서 바꾸기</button><a class="btn btn-primary" id="merged-dl" aria-disabled="true">PDF 받기</a></div>`;
   sheet.classList.add("sheet-wide");
@@ -161,7 +161,7 @@ export function openAdd(kind, lang = "ko") {
       ${isRes ? "" : `<div class="field"><span>넣을 곳</span><div class="chips" id="add-roles"><button type="button" class="chip" data-common aria-pressed="false">공통</button>${S.lib.roles.map((r) => `<button type="button" class="chip" data-role="${r}" aria-pressed="false">${r}</button>`).join("")}</div>
         <p class="t-weak hint">공통은 모든 직무 포트폴리오에, 직무를 고르면 그 직무에만 들어가요. 여러 개 골라도 돼요.</p></div>
       <div class="field" id="add-pos-field" hidden><span>공통 조각 위치</span><div class="chips" id="add-pos"><button type="button" class="chip" data-pos="front" aria-pressed="true">맨 앞</button><button type="button" class="chip" data-pos="back" aria-pressed="false">맨 뒤</button></div>
-        <p class="t-weak hint">맨 앞은 표지·자기소개처럼 직무 조각보다 먼저, 맨 뒤는 연락처·부록처럼 마지막에 붙어요.</p></div>`}
+        <p class="t-weak hint">맨 앞은 표지, 자기소개처럼 직무 조각보다 먼저, 맨 뒤는 연락처, 부록처럼 마지막에 붙어요.</p></div>`}
       <label class="field"><span>이름</span><input class="input" id="add-name" placeholder="${isRes ? `예: ${label} 이력서 v2` : "예: 롯데마트 3040 파일럿 전략"}"></label>
       <div class="field"><span>파일</span>
         <label class="drop" data-drop><span id="drop-label">${DROP_TEXT}</span><input type="file" accept="application/pdf" hidden></label></div>
@@ -209,6 +209,6 @@ export function openAdd(kind, lang = "ko") {
     if (!r.ok) return toast(d.error || "올리지 못했어요");
     closeSheet(); viewLibrary(); toast(isRes ? `${label} 이력서를 올렸어요` : "조각을 올렸어요");
   };
-  sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
+  openSheet();
   setTimeout(() => $("#add-name").focus(), 250);
 }

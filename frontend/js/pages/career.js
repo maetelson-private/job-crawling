@@ -1,4 +1,4 @@
-import { hero, row } from "../components/common.js";
+import { hero } from "../components/common.js";
 import { $, $$, S, api, enc, esc } from "../lib/core.js";
 
 // ---------- 이력 (판정에 쓰는 메모) ----------
@@ -9,7 +9,7 @@ export async function viewCareer() {
     + `<section class="card"><div class="row career-bar"><div class="tabs">${lib.career.map((x) => `<button class="tab" aria-selected="${x.role === S.careerRole}" data-role="${esc(x.role)}">${esc(x.role)}</button>`).join("")}</div>
       <span class="spacer"></span><span class="t-weak" id="ss">${c.updated ? "저장됨 " + esc(c.updated) : ""}</span></div>
       <textarea class="textarea career-text" id="ed" spellcheck="false">${esc(c.text)}</textarea>
-      <p class="t-weak" style="margin:var(--s-3) 0 0">${esc(c.file)} · 입력을 멈추면 자동 저장돼요. 여기선 원문만 고쳐요.</p></section>`;
+      <p class="t-weak" style="margin:var(--s-3) 0 0">${esc(c.file)}. 입력을 멈추면 자동 저장돼요. 여기선 원문만 고쳐요.</p></section>`;
   $$("[data-role]").forEach((b) => (b.onclick = () => { S.careerRole = b.dataset.role; viewCareer(); }));
   const ed = $("#ed"); let t;
   ed.oninput = () => { $("#ss").textContent = "입력 중…"; clearTimeout(t); t = setTimeout(async () => {

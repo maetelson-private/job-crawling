@@ -147,5 +147,8 @@ powershell -ExecutionPolicy Bypass -File tools\make_shortcut.ps1   # 한 번만:
 - `backend/`: FastAPI. `rules.py`에 상태 전환(되돌리기 포함)·준비 방식·제출물 값이 한 곳에 있음. 공고마다 지금 할 수 있는 동작(`actions`)을 같이 내려줌.
 - `frontend/`: 빌드 없는 화면. `js/main.js`(메뉴 이동) · `js/pages/`(추천·지원·이력·문서함·설정) · `js/components/`(공고 줄·시트) · `js/lib/`(api·PDF). 디자인 파일은 아직 `dashboard/static`을 `/ds`로 씀.
 - 데이터는 `private/proto.db`(SQLite). 처음 켤 때 지금 피드(`feed/active.enc.json`, `.env`의 DASHBOARD_PASSWORD)와 대시보드의 관심·지원 표시를 가져옴. 설정의 '피드 다시 가져오기'로 다시 읽음.
+- 추천: 아직 정하지 않은 공고만 보임. O를 누르면 지원 탭으로 감. 자판은 ↑↓ 이동, O 지원, X 패스, Enter 자세히.
+- 지원: 맨 위 '오늘 할 일'은 3일 안 마감, 내일까지의 일정, 제출 뒤 14일 넘게 소식 없는 공고(`rules.todo`). 카드는 끌어서 옮길 수 있음.
+- 공고 시트: 지원 중부터 제출 준비 체크, 다음 일정, 메모, 지나온 기록이 생김. 지원 중인 공고는 마감이 지나도 지워지지 않음.
 - 이력·이력서·포트폴리오 파일은 기존 대시보드와 같은 `private/career/`, `private/dashboard/`를 씀.
 - 원클릭 지원 팝업은 아직 화면만 있고 Gmail 초안은 만들지 않음.

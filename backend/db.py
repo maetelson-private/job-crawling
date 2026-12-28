@@ -11,7 +11,7 @@ from pathlib import Path
 
 from dashboard import store
 
-from .rules import BEFORE_SENT, LABEL, NEEDS, NEED_VALUES, RESULTS, prep_mode  # noqa: F401  (re-exported)
+from .rules import LABEL, NEEDS, NEED_VALUES, RESULTS, prep_mode  # noqa: F401  (re-exported)
 
 ROOT = store.ROOT
 DB = Path(os.environ.get("APP_DB") or os.environ.get("PROTO_DB") or ROOT / "private" / "proto.db")
@@ -70,7 +70,9 @@ CREATE TABLE IF NOT EXISTS jobs (
   status TEXT,                   -- rec saved prep draft sent result pass expired, NULL = not recommended
   prev_status TEXT,              -- where pass returns to
   result TEXT,
-  first_seen TEXT, updated TEXT
+  first_seen TEXT, updated TEXT,
+  memo TEXT, next_at TEXT, next_what TEXT,   -- 메모, 다음 일정 (YYYY-MM-DD, 면접 등)
+  docs_done TEXT DEFAULT '[]'    -- JSON list of need_* she ticked as ready
 );
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -123,6 +125,11 @@ def migrate() -> None:
         cols = {r[1] for r in c.execute("PRAGMA table_info(jobs)")}
         if "apply_url" not in cols:   # databases made before apply_url
             c.execute("ALTER TABLE jobs ADD COLUMN apply_url TEXT")
+        for col, kind in (("memo", "TEXT"), ("next_at", "TEXT"), ("next_what", "TEXT"), ("docs_done", "TEXT DEFAULT '[]'")):
+            if col not in cols:
+                c.execute(f"ALTER TABLE jobs ADD COLUMN {col} {kind}")
+        # 지원 중이던 공고는 마감이 지나도 지우지 않음: 예전 규칙으로 마감 처리된 것을 되돌림
+        c.execute("UPDATE jobs SET status=prev_status, prev_status=NULL WHERE status='expired' AND prev_status IN ('prep','draft')")
         c.execute("UPDATE jobs SET status='prep' WHERE status='saved'")
         if not c.execute("SELECT 1 FROM meta WHERE k='sites_seeded'").fetchone():
             c.executemany("INSERT INTO sites(name, url, created) VALUES (?,?,?)", [(n, u, now()) for n, u in SEED_SITES])
@@ -321,9 +328,11 @@ def purge(c: sqlite3.Connection) -> int:
 
 
 def expire(c: sqlite3.Connection) -> None:
-    """Past-deadline postings become 마감 only before 제출; postings with no date are left alone (F1-6)."""
+    """Past-deadline postings she never took up become 마감; postings with no date are left alone (F1-6).
+    지원 중 and 초안 stay on the board, where 오늘 할 일 asks whether they were sent: 마감 is deleted after a day,
+    and a forgotten 제출 click would take the record and the memo with it."""
     for r in c.execute("SELECT key, status FROM jobs WHERE deadline != '' AND deadline < ?", (today(),)).fetchall():
-        if r["status"] in BEFORE_SENT:
+        if r["status"] in (None, "rec"):
             c.execute("UPDATE jobs SET prev_status=status, status='expired' WHERE key=?", (r["key"],))
             c.execute("INSERT INTO events(key, at, from_status, to_status, note) VALUES (?,?,?,?,?)",
                       (r["key"], now(), r["status"], "expired", "마감일 지남"))

@@ -1,5 +1,5 @@
 import { empty, hero } from "../components/common.js";
-import { closeSheet } from "../components/sheet.js";
+import { closeSheet, openSheet } from "../components/sheet.js";
 import { $, S, api, esc, toast } from "../lib/core.js";
 import { X_SM, docRow } from "./library.js";
 
@@ -40,6 +40,6 @@ function openAddSite() {
     try { await api("/api/sites", { json: { name, url } }); } catch (err) { return toast(err.message); }
     closeSheet(); viewSites(); toast("사이트를 넣었어요");
   };
-  sheet.classList.add("open"); sheet.setAttribute("aria-hidden", "false"); $("#scrim").classList.add("open");
+  openSheet();
   setTimeout(() => $("#site-url").focus(), 250);
 }

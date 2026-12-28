@@ -38,19 +38,41 @@ def _startup():
     feed_sync.start()   # pull + ingest now, then every hour
 
 
-def _row(r) -> dict:
+def _days(date: str) -> int:
+    return (db.dt.date.fromisoformat(date) - db.dt.date.fromisoformat(db.today())).days
+
+
+def _have(lib: dict, track: str) -> dict:
+    """need_* → is the file for it in 문서함."""
+    langs = {"en" if r.get("lang") == "en" else "ko" for r in lib["resumes"]}
+    return {"need_resume_ko": "ko" in langs, "need_resume_en": "en" in langs,
+            "need_portfolio": any(p.get("common") or track in p.get("roles", []) for p in lib["portfolio"])}
+
+
+def _row(r, ctx: dict | None = None) -> dict:
+    """ctx (from _ctx) carries what every row needs, so a list reads it once."""
+    ctx = ctx or _ctx()
     d = dict(r)
-    for k in ("reasons", "blockers", "apply_to", "need_user"):
+    for k in ("reasons", "blockers", "apply_to", "need_user", "docs_done"):
         d[k] = json.loads(d.get(k) or "[]")
     d["status_label"] = rules.LABEL.get(d["status"], d["status"])
     d["actions"] = rules.actions(d["status"])   # the only moves the screen may offer
-    d["one_click"] = rules.one_click(d)
-    if d["deadline"]:
-        d["days_left"] = (db.dt.date.fromisoformat(d["deadline"]) - db.dt.date.fromisoformat(db.today())).days
-    else:
-        d["days_left"] = None
-    d["is_new"] = d.get("first_seen") == _meta().get("feed_date")
+    d["days_left"] = _days(d["deadline"]) if d["deadline"] else None
+    d["next_left"] = _days(d["next_at"]) if d.get("next_at") else None
+    sent = ctx["sent"].get(d["key"])
+    d["sent_days"] = -_days(sent[:10]) if sent else None
+    d["is_new"] = d.get("first_seen") == ctx["feed_date"]
+    d["have"] = _have(ctx["lib"], d["track"])
+    d["next_step"] = rules.next_step(d, d["have"])
+    d["todo"] = rules.todo(d)
     return d
+
+
+def _ctx() -> dict:
+    c = db.connect()
+    sent = {r["key"]: r["at"] for r in c.execute("SELECT key, MAX(at) at FROM events WHERE to_status='sent' GROUP BY key")}
+    c.close()
+    return {"lib": store.library(), "feed_date": _meta().get("feed_date"), "sent": sent}
 
 
 def _meta() -> dict:
@@ -73,8 +95,10 @@ def _get(key: str) -> dict:
 def meta():
     c = db.connect()
     counts = {r["s"] or "none": r["n"] for r in c.execute("SELECT status s, COUNT(*) n FROM jobs GROUP BY status")}
+    ctx = _ctx()
+    board = [_row(r, ctx) for r in c.execute("SELECT * FROM jobs WHERE status IN ('prep','draft','sent','result')")]
     c.close()
-    return {**_meta(), "boot": updater.BOOT_ID, "counts": counts, "roles": store.ROLES, "results": rules.RESULTS,
+    return {**_meta(), "boot": updater.BOOT_ID, "counts": counts, "todo": sum(1 for j in board if j["todo"]), "roles": store.ROLES, "results": rules.RESULTS,
             "need_values": rules.NEED_VALUES, "labels": {k or "none": v for k, v in rules.LABEL.items()}}
 
 
@@ -88,7 +112,8 @@ def jobs(view: str = "all"):
         q = "SELECT * FROM jobs WHERE status IN ('prep','draft','sent','result') ORDER BY CASE WHEN deadline='' THEN '9999' ELSE deadline END"
     else:
         q = "SELECT * FROM jobs WHERE verdict IS NOT '제외' ORDER BY judged DESC, fit DESC, company"
-    out = [_row(r) for r in c.execute(q)]
+    ctx = _ctx()
+    out = [_row(r, ctx) for r in c.execute(q)]
     c.close()
     return out
 
@@ -173,7 +198,9 @@ def act(key: str, a: ActIn):
         else:
             to = rules.target(a.action, st)
             if a.action == "back":
-                c.execute("UPDATE jobs SET prev_status=?, status=?, result=CASE WHEN ?='result' THEN NULL ELSE result END WHERE key=?", (st, to, st, key))
+                if st == "sent" and cur["prev_status"] in ("prep", "draft"):
+                    to = cur["prev_status"]   # 초안을 거치지 않고 제출한 공고는 지원 중으로
+                c.execute("UPDATE jobs SET status=?, result=CASE WHEN ?='result' THEN NULL ELSE result END WHERE key=?", (to, st, key))
             elif a.action == "result":
                 if a.result not in rules.RESULTS:
                     raise ValueError("결과를 골라 주세요")
@@ -205,6 +232,30 @@ def set_need(key: str, n: NeedIn):
         c.execute(f"UPDATE jobs SET {n.field}=?, need_user=?, prep_mode=? WHERE key=?",
                   (n.value, json.dumps(users), mode, key))
     c.close()
+    return _get(key)
+
+
+class PlanIn(BaseModel):
+    memo: str | None = None
+    next_at: str | None = None
+    next_what: str | None = None
+    docs_done: list[str] | None = None
+
+
+@app.post("/api/jobs/{key:path}/plan")
+def set_plan(key: str, p: PlanIn):
+    """What she keeps on a posting herself: 메모, 다음 일정, 준비된 제출물. Only the fields sent change."""
+    _get(key)
+    vals = p.model_dump(exclude_none=True)
+    if vals.get("next_at"):
+        db.dt.date.fromisoformat(vals["next_at"])   # ValueError -> 400
+    if "docs_done" in vals:
+        vals["docs_done"] = json.dumps([k for k in rules.NEEDS if k in vals["docs_done"]])
+    if vals:
+        c = db.connect()
+        with c:
+            c.execute(f"UPDATE jobs SET {', '.join(f'{k}=?' for k in vals)} WHERE key=?", (*vals.values(), key))
+        c.close()
     return _get(key)
 
 
