@@ -10,6 +10,7 @@ from .http import pause, session
 LIST = ("https://www.catch.co.kr/api/v1.0/recruit/information/getRecruitList"
         "?Keyword=&JobCode=&Sido=&Career=&JCode=&Size={size}&EduLevel=&WorkPosition=&CompID=&GroupCode="
         "&Sort=0&curpage={page}&pageSize=100&onRecruitYN=Y")
+LOGO = "https://board.catch.co.kr/Upload/Job/Company/CI/"   # + CI, a file name such as 350257.jpg
 SIZES = {"1": "big", "4": "public"}
 
 
@@ -44,6 +45,7 @@ def fetch(sizes: list[str] | None = None, max_pages: int = 15) -> list[Job]:
                     opened=_date(x.get("ApplyStartDatetime")),
                     company_tier=tier, career=career,
                     category=x.get("Depth") or "", location=x.get("WorkArea") or "",
+                    logo=LOGO + x["CI"] if x.get("CI") else "",
                     extra={"employment": gubun, "tasks": x.get("AssignedTaskNameListString") or "",
                            "label": x.get("PopularCategory") or ""},
                 ))

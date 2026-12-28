@@ -118,7 +118,9 @@ RETRY = dt.timedelta(hours=2)   # after a failed local run, wait this long befor
 
 def local_collected() -> dt.datetime | None:
     try:
-        at = json.loads(LOCAL_FEED.read_text(encoding="utf-8")).get("at", "")
+        from jobfeed.main import LOCAL_VER
+        feed = json.loads(LOCAL_FEED.read_text(encoding="utf-8"))
+        at = feed.get("at", "") if feed.get("ver") == LOCAL_VER else ""   # collected by an older version: collect again
         return dt.datetime.strptime(at, "%Y-%m-%d %H:%M").replace(tzinfo=KST) if at else None
     except (OSError, ValueError):
         return None

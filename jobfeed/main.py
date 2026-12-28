@@ -35,6 +35,7 @@ PROFILE = ROOT / "private" / "feed_profile.md"
 # --local (공고함 앱이 PC에서 돌림): sources GitHub's runners can't reach (캐치 returns 403 to them).
 # Plain files under private/ (gitignored); the app merges LOCAL_FEED into the daily feed.
 LOCAL_SEEN = ROOT / "private" / "local_seen.json"
+LOCAL_VER = 2   # raise it when the collected fields change: the app then collects again without waiting a day (2: 캐치 로고)
 LOCAL_FEED = ROOT / "private" / "local_feed.json"
 
 
@@ -292,7 +293,7 @@ def main() -> None:
         active.append(d)
     feed = {"date": date, "jobs": active}
     if a.local:
-        feed.update(status=status, dropped=dropped, stats=stats, at=now.strftime("%Y-%m-%d %H:%M"))
+        feed.update(ver=LOCAL_VER, status=status, dropped=dropped, stats=stats, at=now.strftime("%Y-%m-%d %H:%M"))
         LOCAL_FEED.parent.mkdir(exist_ok=True)
         if not a.dry_run:
             LOCAL_FEED.write_text(json.dumps(feed, ensure_ascii=False, indent=1), encoding="utf-8")
