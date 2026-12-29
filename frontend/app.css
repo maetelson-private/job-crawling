@@ -2,7 +2,6 @@
    빨강(--signal)은 3일 안에 마감인 D-N에만 씀 (사용자 2026-12-28). */
 :root {
   --action: var(--main-500);
-  --bg: color-mix(in srgb, var(--main-50) 50%, #fff);   /* 바탕에도 main을 아주 연하게 */
   --success-bg: var(--main-50);  --success-fg: var(--main-700);
   --warning-bg: var(--grey-100); --warning-fg: var(--grey-900);
   --danger-bg: var(--grey-100);  --danger-fg: var(--grey-900);
@@ -179,7 +178,7 @@ input, select, textarea, button, kbd { font-family: var(--font); }
 .card > .lib-list:first-child { margin-top: calc(var(--s-2) * -1); margin-bottom: calc(var(--s-2) * -1); }
 
 /* ---------- 핀터레스트 레퍼런스 반영 (2026-12-28) ----------
-   main은 진한 면을 크게 깔지 않고 바탕, 로고 칸, 점수, 고른 것, O에 나눠서 써요 (사용자 2026-12-29: 색이 너무 진함). */
+   main은 진한 면을 크게 깔지 않고 로고 칸, 점수, 고른 것, O에 나눠서 써요. 바탕은 grey-100 (사용자 2026-12-29). */
 .avatar { background: var(--main-50); color: var(--main-700); }
 .when { flex: none; font: var(--t-caption-strong); color: var(--text-sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .list-row .when { width: 88px; text-align: right; }
