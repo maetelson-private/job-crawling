@@ -8,8 +8,27 @@ export const S = { view: "rec", meta: null, gone: false, track: "전체", q: "",
 export const can = (j, action) => (j.actions || []).includes(action);
 export const NEED = { need_portfolio: ["포트폴리오", "포"], need_resume_ko: ["국문 이력서", "국"], need_resume_en: ["영문 이력서", "영"], need_essay: ["지원서(자소서)", "지"] };
 
+// 서버가 꺼지면 앱 창(app.pyw)이 몇 초 안에 다시 켜요. 그동안 화면은 기다렸다가 이어서 열어요
+const DOWN = "앱 연결이 끊겼어요. 창을 닫고 다시 열어 주세요";
+let back = null;   // 여러 요청이 한꺼번에 끊겨도 한 번만 기다려요
+const waitBack = () => (back ||= (async () => {
+  toast("앱을 다시 연결하는 중이에요");
+  for (let i = 0; i < 40; i++) {
+    await new Promise((ok) => setTimeout(ok, 500));
+    try { if ((await fetch("/api/meta")).ok) return true; } catch {}
+  }
+  return false;
+})().finally(() => (back = null)));
+async function send(path, init) {
+  try { return await fetch(path, init); } catch {
+    const up = await waitBack();
+    if (up && init.method === "GET") return fetch(path, init);   // 바꾸는 요청은 두 번 보내지 않아요
+    const msg = up ? "다시 연결했어요. 한 번 더 눌러 주세요" : DOWN;
+    toast(msg); throw new Error(msg);
+  }
+}
 export async function api(path, opt = {}) {
-  const r = await fetch(path, { method: opt.method || (opt.json ? "POST" : "GET"), headers: { "Content-Type": "application/json" }, body: opt.json ? JSON.stringify(opt.json) : undefined });
+  const r = await send(path, { method: opt.method || (opt.json ? "POST" : "GET"), headers: { "Content-Type": "application/json" }, body: opt.json ? JSON.stringify(opt.json) : undefined });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || r.statusText);
   return d;

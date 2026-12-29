@@ -51,6 +51,23 @@ def start_server():
     raise RuntimeError(f"서버를 켜지 못했어요. {LOG}를 확인해 주세요")
 
 
+def keep_alive(mine: list) -> None:
+    """While the window is open, bring the server back if it goes away. It can belong to another 공고함
+    window that was closed, and a window without a server looks alive but nothing in it opens."""
+    down = 0
+    while True:
+        time.sleep(2)
+        down = 0 if running() else down + 1
+        if down < 2:   # one slow answer is not an outage
+            continue
+        try:
+            mine.append(start_server())
+            print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] server was gone, started again", file=sys.stderr)
+        except (Exception, SystemExit) as e:
+            print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] server restart failed: {e!r}", file=sys.stderr)
+        down = 0
+
+
 def main() -> None:
     server = None
     if not running():
@@ -77,10 +94,13 @@ def main() -> None:
             w, h = min(w, sc.width - 40), min(h, sc.height - 90)   # leave room for the taskbar and title bar
         except Exception:
             pass
+        mine = [server] if server is not None else []
+        threading.Thread(target=keep_alive, args=(mine,), daemon=True).start()
         webview.create_window("공고함", URL, width=w, height=h, min_size=(900, 600))
         webview.start()
-        if server is not None:   # window closed: stop the server this launcher started
-            server.should_exit = True
+        for s in mine:   # window closed: stop the server this launcher started
+            s.should_exit = True
+        if mine:
             time.sleep(0.5)
         return
     webbrowser.open(URL)

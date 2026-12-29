@@ -31,7 +31,7 @@ $("#refresh").onclick = async () => {
       toast("앱을 새 버전으로 바꾸는 중이에요");
       for (let i = 0; i < 60; i++) {
         await new Promise((ok) => setTimeout(ok, 500));
-        try { const m = await api("/api/meta"); if (m.boot !== boot) { sessionStorage.setItem("updated", "1"); return location.reload(); } } catch {}
+        try { const m = await (await fetch("/api/meta")).json(); if (m.boot !== boot) { sessionStorage.setItem("updated", "1"); return location.reload(); } } catch {}
       }
       b.disabled = false; b.classList.remove("spinning");
       return toast("다시 켜지지 않았어요. 앱을 다시 열어 주세요");

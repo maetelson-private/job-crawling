@@ -226,3 +226,11 @@ input, select, textarea, button, kbd { font-family: var(--font); }
 }
 .meta .dot { display: none; }   /* 가운데 점 대신 간격으로 나눠요 */
 .tick .meta { gap: 10px; }
+
+/* 카드 단추는 회사 이름 줄 안에만 (제목을 가리지 않게), 그동안 긴 회사 이름은 줄여요 */
+.kcard-act { bottom: 14px; line-height: 0; }
+.kcard-act .btn, .kcard-act .select { height: 28px; padding-top: 0; padding-bottom: 0; }
+.kcard-co { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kcard:hover .kcard-co, .kcard:focus .kcard-co, .kcard:focus-within .kcard-co { max-width: calc(100% - 84px); }
+.kcard:has(.kcard-act .select):is(:hover, :focus, :focus-within) .kcard-co { max-width: calc(100% - 124px); }
+@media (hover: none) { .kcard-co { max-width: calc(100% - 124px); } }
