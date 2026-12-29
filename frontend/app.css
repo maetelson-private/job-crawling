@@ -1,7 +1,8 @@
 /* 색: main 하나(누를 수 있는 것, 고른 것, NEW)와 grey(나머지 전부). 스케일은 /ds/tokens.css의 main-N, grey-N.
    빨강(--signal)은 3일 안에 마감인 D-N에만 씀 (사용자 2026-12-28). */
 :root {
-  --action: var(--main-600);   /* 파란 머리 영역과 같은 파랑 */
+  --action: var(--main-500);
+  --bg: color-mix(in srgb, var(--main-50) 50%, #fff);   /* 바탕에도 main을 아주 연하게 */
   --success-bg: var(--main-50);  --success-fg: var(--main-700);
   --warning-bg: var(--grey-100); --warning-fg: var(--grey-900);
   --danger-bg: var(--grey-100);  --danger-fg: var(--grey-900);
@@ -80,7 +81,7 @@
 .fab { position: fixed; right: 32px; bottom: 32px; z-index: 15; width: 56px; height: 56px; border: 0; border-radius: 50%;
   display: grid; place-items: center; background: var(--action); color: #fff; box-shadow: var(--shadow-3); cursor: pointer;
   transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) linear; }
-.fab:hover, .btn-primary:hover { background: var(--main-700); }
+.fab:hover { background: var(--main-600); }
 .fab:active { transform: scale(var(--press)); }
 .fab:focus-visible { outline: none; box-shadow: var(--focus-ring), var(--shadow-3); }
 
@@ -91,6 +92,7 @@
 
 /* ---------- 2026-12 리뉴얼 ---------- */
 .gnb .tab { color: var(--grey-600); }
+.gnb .tab[aria-selected="true"] { color: var(--main-600); }
 .chip .n, .tab .n { opacity: 1; font-weight: 400; }
 .input::placeholder, .textarea::placeholder { color: var(--grey-600); }
 
@@ -126,7 +128,7 @@ body:has(.sheet.open) .toast { bottom: 96px; }   /* 시트 아래쪽 버튼을 �
 .kcard:hover { box-shadow: var(--shadow-2); }
 .kcard:focus-visible { box-shadow: inset var(--focus-ring); }
 .kcard.held { opacity: .5; }
-.kcol.can-drop { box-shadow: 0 0 0 8px var(--grey-200); }
+.kcol.can-drop { box-shadow: 0 0 0 8px var(--main-50); }
 .kcol.over { box-shadow: 0 0 0 8px var(--main-100); }
 .kcard-title { font: var(--t-body-strong); color: var(--text-strong); line-height: 1.45; margin: 0 0 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -177,42 +179,43 @@ input, select, textarea, button, kbd { font-family: var(--font); }
 .card > .lib-list:first-child { margin-top: calc(var(--s-2) * -1); margin-bottom: calc(var(--s-2) * -1); }
 
 /* ---------- 핀터레스트 레퍼런스 반영 (2026-12-28) ----------
-   파란 머리 영역은 추천 화면에만. 흰 글자가 읽히게 main-600을 써요(4.5:1). */
+   main은 진한 면을 크게 깔지 않고 바탕, 로고 칸, 점수, 고른 것, O에 나눠서 써요 (사용자 2026-12-29: 색이 너무 진함). */
 .avatar { background: var(--main-50); color: var(--main-700); }
 .when { flex: none; font: var(--t-caption-strong); color: var(--text-sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .list-row .when { width: 88px; text-align: right; }
 .list-row .score { width: 52px; text-align: right; }
 #list { margin-top: var(--s-4); }
 
-#view:has(.band) { padding-top: var(--s-2); }
-.band { background: var(--main-600); border-radius: 24px; padding: var(--s-8); margin-bottom: var(--s-4); }
-.band h1 { margin: 0 0 var(--s-5); color: #fff; }
+.band { margin-bottom: var(--s-4); }
+.band h1 { margin: var(--s-2) 0 var(--s-4); }
+.band h1 b, .hero h1 b { color: var(--main-500); font-weight: inherit; }
 .band .filters { position: static; margin: 0; padding: 0; flex-direction: row; align-items: center; gap: var(--s-3); background: none; box-shadow: none; clip-path: none; }
 .band .tabs { background: none; padding: 0; gap: var(--s-2); }
-.band .tabs .tab { height: 36px; padding: 0 var(--s-4); border-radius: var(--r-pill); background: var(--main-700); color: #fff; box-shadow: none; }
-.band .tabs .tab:hover { background: var(--main-800); }
-.band .tabs .tab[aria-selected="true"] { background: #fff; color: var(--main-700); }
+.band .tabs .tab { height: 36px; padding: 0 var(--s-4); border-radius: var(--r-pill); background: var(--surface); color: var(--grey-700); box-shadow: none; }
+.band .tabs .tab:hover { background: var(--main-50); }
+.band .tabs .tab[aria-selected="true"] { background: var(--main-500); color: #fff; }
 .band .search { width: 260px; }
-.band .search .input { height: 36px; font: var(--t-caption); border-radius: var(--r-pill); box-shadow: none; border-color: transparent; }
-.band :is(.tab, .input, .pick):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--main-200); }
-.picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-6); }
-.pick { display: flex; flex-direction: column; background: var(--surface); border-radius: 16px; padding: var(--s-5); cursor: pointer; scroll-margin: 120px 0 24px; transition: box-shadow var(--dur-fast) linear; }
-.pick:hover { box-shadow: 0 8px 24px rgba(0, 23, 51, .2); }
-.pick-top, .kcard-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-4); }
-.pick-title { font: var(--t-heading); color: var(--text-strong); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.band .search .input { height: 36px; font: var(--t-caption); border-radius: var(--r-pill); box-shadow: none; border-color: transparent; background-color: var(--surface); }
+.band :is(.tab, .input, .pick):focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-4); }
+.pick { display: flex; flex-direction: column; background: var(--surface); border-radius: 16px; padding: var(--s-4); cursor: pointer; scroll-margin: 120px 0 24px; transition: box-shadow var(--dur-fast) linear; }
+.pick:hover { box-shadow: var(--shadow-2); }
+.pick-top, .kcard-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-3); }
+.pick-title { font: var(--t-body-strong); line-height: 1.45; color: var(--text-strong); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pick-co { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: var(--s-1); font: var(--t-caption); color: var(--text-sub); }
 .pick-co > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-co b { font: var(--t-body-strong); color: var(--main-700); }
-.pick-act { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); margin-top: var(--s-4); }
+.pick-act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: var(--s-3); }
+.score { color: var(--main-600); font-weight: 600; }
+.ox .ox-o { color: var(--main-500); }
 
-.chip[aria-pressed="true"], .chip[aria-selected="true"] { background: var(--main-600); box-shadow: none; color: #fff; }
+.chip[aria-pressed="true"], .chip[aria-selected="true"] { background: var(--main-500); box-shadow: none; color: #fff; }
 
-/* 지원: 단계 이름표의 진하기로 순서를 보여 줘요 */
-.kcol-head { flex: none; display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; height: 32px; padding: 0 14px; margin-bottom: var(--s-3); border-radius: var(--r-pill); font: var(--t-caption-strong); background: var(--main-100); color: var(--main-900); }
-.kcol-head .n { font-variant-numeric: tabular-nums; }
-[data-col="prep"] .kcol-head { background: var(--main-600); color: #fff; }
-[data-col="sent"] .kcol-head { background: var(--grey-200); color: var(--grey-800); }
-[data-col="result"] .kcol-head { background: var(--grey-800); color: #fff; }
+/* 지원: 지금 할 단계(지원 중) 이름표만 파랗게 */
+.kcol-head { flex: none; display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; height: 32px; padding: 0 14px; margin-bottom: var(--s-3); border-radius: var(--r-pill); font: var(--t-caption-strong); background: var(--surface); color: var(--grey-700); }
+.kcol-head .n { font-variant-numeric: tabular-nums; color: var(--main-600); }
+[data-col="prep"] .kcol-head { background: var(--main-100); color: var(--main-800); }
+[data-col="prep"] .kcol-head .n { color: inherit; }
 .kcard { position: relative; flex: none; background: var(--surface); border-radius: 16px; padding: var(--s-5); cursor: pointer; transition: box-shadow var(--dur-fast) linear; }
 .kcard-top .when .next { color: var(--main-700); }
 .kcard-act { position: absolute; right: var(--s-3); bottom: var(--s-3); opacity: 0; background: var(--surface); border-radius: var(--r-sm); transition: opacity var(--dur-fast) linear; }
@@ -220,7 +223,7 @@ input, select, textarea, button, kbd { font-family: var(--font); }
 @media (max-width: 760px) {
   .band { padding: var(--s-5); }
   .band .filters { flex-wrap: wrap; } .band .search { width: 100%; }
-  .picks { grid-template-columns: 1fr; }
+  .picks { grid-template-columns: 1fr 1fr; }
 }
 .meta .dot { display: none; }   /* 가운데 점 대신 간격으로 나눠요 */
 .tick .meta { gap: 10px; }

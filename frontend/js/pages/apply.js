@@ -28,7 +28,7 @@ export async function viewApply() {
       <div class="kcard-top">${avatar(j.company, j.logo)}<span class="when">${when(j)}</span></div>
       <div class="kcard-title">${esc(j.title)}</div>
       <div class="kcard-co">${esc(j.company)}</div><span class="kcard-act">${action(j)}</span></div>`;
-  $("#view").innerHTML = hero(`지원 중인 공고 ${all.filter((j) => !lost(j)).length}건`)
+  $("#view").innerHTML = hero(`지원 중인 공고 <b>${all.filter((j) => !lost(j)).length}건</b>`)
     + `<div class="kanban" style="--cols:${COLS.length}">${COLS.map(([st, name, action]) => {
       const arr = jobs.filter((j) => j.status === st);
       return `<section class="kcol" data-col="${st}"><div class="kcol-head"><b>${name}</b><span class="n">${arr.length}</span></div>

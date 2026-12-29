@@ -31,7 +31,7 @@ export function row(j) {
     ${pick ? `<span class="ox"><button class="icon-btn ox-o" data-ox="apply" aria-label="지원할래요" title="지원할래요 (O)">${O_ICON}</button><button class="icon-btn ox-x" data-ox="pass" aria-label="패스" title="패스 (X)">${X_ICON}</button></span>` : ""}
   </div></div>`;
 }
-// 맨 위 세 건: 목록과 같은 내용을 크게 보여 줘요
+// 맨 위 네 건: 목록과 같은 내용을 크게 보여 줘요
 export function pickCard(j) {
   return `<article class="pick" data-key="${esc(j.key)}" tabindex="0">
     <div class="pick-top">${avatar(j.company, j.logo, true)}<span class="when">${dday(j)}</span></div>
