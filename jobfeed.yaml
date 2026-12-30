@@ -4,6 +4,7 @@ sources:
   jasoseol: true      # 자소설닷컴 채용달력 (business_size = big_business)
   catch: true         # 캐치: returns 403 to GitHub Actions, so the 공고함 app collects it on the PC (local_sources)
   catch_sizes: ["1"]  # Size=1 대기업 (4 is 공공기관, not kept)
+  toss: true          # 토스 커리어 (사용자가 공고 사이트에 추가). 개발, 디자인, 마케팅, 인사, 보안 카테고리는 안 받음
   jobkorea: true      # 잡코리아 대기업 공채 모아보기 (/Starter), 사용자 2026-12-18. 원티드는 목록이 /api/(robots 금지)로만 와서 못 씀
   linkareer: true     # 링커리어 인턴/신입 목록, kept only if the company is on the big list
   insightbay: true    # 컨설팅·금융 RA (아이컨 하이포)
