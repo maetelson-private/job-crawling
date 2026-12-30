@@ -12,7 +12,12 @@ from pydantic import BaseModel
 
 from dashboard import store
 
+from jobfeed.sources.bigfour import LOGOS as _BIG_LOGOS
+from jobfeed.sources.toss import LOGO as _TOSS_LOGO
+
 from . import db, feed_sync, rules, updater
+
+SOURCE_LOGO = {**_BIG_LOGOS, "toss": _TOSS_LOGO}
 
 store.load_env()
 app = FastAPI(title="공고함")
@@ -55,7 +60,12 @@ def _row(r, ctx: dict | None = None) -> dict:
     sent = ctx["sent"].get(d["key"])
     d["sent_days"] = -_days(sent[:10]) if sent else None
     # a source without logos (캐치 일부, KVCA, 직접 추가) borrows the same company's from another posting
-    d["logo"] = d["logo"] if (d["logo"] or "").startswith("https://") else ctx["logos"].get(_co(d["company"]), "")
+    # 회사 하나만 나오는 소스(토스, Big 3·4 채용 페이지)는 그 회사 CI로 고정, 예전에 받은 공고도 같이
+    fixed = SOURCE_LOGO.get(d.get("source") or "")
+    if fixed:
+        d["logo"] = fixed
+    elif not (d["logo"] or "").startswith("https://"):
+        d["logo"] = ctx["logos"].get(_co(d["company"]), "")
     d["is_new"] = d.get("first_seen") == ctx["feed_date"]
     return d
 
