@@ -18,6 +18,13 @@ import re
 from ..models import Job
 from .http import pause, session
 
+# 소스 하나에 회사 하나라 CI는 각 회사 사이트의 아이콘으로 고정 (사용자 2026-12-31)
+LOGOS = {
+    "ey": "https://infra1-static.recruiter.co.kr/builder/2026/04/23/509a5873-c85a-490f-ba05-1b3424bf0d7d.png",
+    "pwc": "https://www.pwc.com/content/pwc/script/network/apple-touch-icon.png",
+    "kpmg": "https://kpmg.com/etc.clientlibs/kpmg/clientlibs/clientlib-site/resources/images/favicons/favicon-96x96.svg",
+    "bcg": "https://cdn.phenompeople.com/CareerConnectResources/pp/BCG1US/en_global/desktop/assets/images/h/apple-touch-icon.png",
+}
 TAG = re.compile(r"<[^>]+>")
 
 
@@ -161,6 +168,8 @@ def fetch() -> list[Job]:
     for name, fn in (("ey", ey), ("pwc", pwc), ("kpmg", kpmg), ("bcg", bcg)):
         try:
             got = fn()
+            for j in got:
+                j.logo = j.logo or LOGOS[name]
             print(f"bigfour {name}: {len(got)}")
             out += got
         except Exception as e:

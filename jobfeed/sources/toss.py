@@ -43,9 +43,13 @@ def parse(text: str, category: str = "") -> list[Job]:
             url=f"{BASE}/career/job-detail?job_id={jid}",
             category=", ".join(x.strip() for x in html.unescape(re.sub(r"<[^>]+>", "", tags.group(1))).split("·")
                                if x.strip()) if tags else category,
-            company_tier="unicorn",
+            company_tier="unicorn", logo=LOGO,
         ))
     return out
+
+
+# 한 회사(토스 계열)만 나오는 소스라 CI는 토스 사이트의 앱 아이콘으로 고정 (사용자 2026-12-31)
+LOGO = "https://static.toss.im/tds/favicon/favicon-196x196.png"
 
 
 def categories(s) -> list[str]:
