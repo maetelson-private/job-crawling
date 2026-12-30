@@ -24,7 +24,7 @@ import yaml
 
 from .models import KST, Job
 from . import filters, vault
-from .sources import catch, insightbay, jasoseol, jobkorea, kvca, linkareer, toss
+from .sources import bigfour, catch, insightbay, jasoseol, jobkorea, kvca, linkareer, toss
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((ROOT / "jobfeed.yaml").read_text(encoding="utf-8"))
@@ -94,6 +94,7 @@ def collect(only: set[str] | None, local: bool = False) -> tuple[list[Job], dict
         "linkareer": lambda: linkareer.fetch(),
         "insightbay": lambda: insightbay.fetch(),
         "kvca": lambda: kvca.fetch(),
+        "bigfour": lambda: bigfour.fetch(),   # last: the same posting from a job board keeps the board's key
     }
     jobs, status = [], {}
     for name, fn in runs.items():

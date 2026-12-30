@@ -9,7 +9,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 
 @dataclass
 class Job:
-    source: str                 # jasoseol | catch | linkareer | insightbay | kvca | jobkorea | toss
+    source: str                 # jasoseol | catch | linkareer | insightbay | kvca | jobkorea | toss | ey | pwc | kpmg | bcg
     source_id: str
     company: str
     title: str

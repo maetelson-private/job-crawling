@@ -2,8 +2,25 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 
 from .models import KST, Job
+
+
+ALIASES = {"pwc": ["삼일", "PwC"], "kpmg": ["삼정", "KPMG"], "ey": ["한영", "EY"], "deloitte": ["안진", "딜로이트", "Deloitte"],
+           "bcg": ["BCG", "보스턴컨설팅", "Boston Consulting"], "bain": ["베인", "Bain"], "mckinsey": ["맥킨지", "McKinsey"]}
+
+
+def same_posting(company: str, title: str) -> tuple[str, str]:
+    """Signature for one posting listed on two sites: Big 3·4 names folded together, title without a
+    leading [회사] tag, spaces or punctuation."""
+    co = re.sub(r"㈜|\(주\)|주식회사|\s", "", company or "")
+    for canon, names in ALIASES.items():
+        if any(n.lower() in co.lower() for n in names):
+            co = canon
+            break
+    t = re.sub(r"^\s*(\[[^\]]*\]\s*)+", "", title or "")
+    return co, re.sub(r"[\W_]+", "", t).lower()
 
 
 def is_big(name: str, names: list[str]) -> bool:
@@ -50,7 +67,7 @@ def apply(jobs: list[Job], cfg: dict) -> tuple[list[Job], dict]:
         if any(w in text for w in bad) and not (must and any(w in j.title for w in keep_words)):
             dropped["words"] += 1
             continue
-        sig = (j.company.replace(" ", ""), j.title.replace(" ", ""))
+        sig = same_posting(j.company, j.title)
         if sig in seen_titles:   # same posting listed on two sources
             dropped["duplicate"] += 1
             continue
