@@ -35,7 +35,7 @@ PROFILE = ROOT / "private" / "feed_profile.md"
 # --local (공고함 앱이 PC에서 돌림): sources GitHub's runners can't reach (캐치 returns 403 to them).
 # Plain files under private/ (gitignored); the app merges LOCAL_FEED into the daily feed.
 LOCAL_SEEN = ROOT / "private" / "local_seen.json"
-LOCAL_VER = 2   # raise it when the collected fields change: the app then collects again without waiting a day (2: 캐치 로고)
+LOCAL_VER = 3   # raise it when the collected fields change: the app then collects again without waiting a day (2: 캐치 로고, 3: 삼일PwC 추가)
 LOCAL_FEED = ROOT / "private" / "local_feed.json"
 
 
@@ -65,11 +65,8 @@ def save_seen(seen: dict, local: bool = False) -> None:
 
 
 def sig(company: str, title: str) -> tuple[str, str]:
-    """Same posting on two sites: company and title without spaces, (주) marks or a leading [회사] tag."""
-    import re
-    co = re.sub(r"㈜|\(주\)|주식회사|\s", "", company or "")
-    t = re.sub(r"^\s*\[[^\]]*\]\s*", "", title or "")
-    return co, re.sub(r"\s", "", t)
+    """Same posting on two sites (Big 3·4 names folded together, no [회사] tag, spaces or punctuation)."""
+    return filters.same_posting(company, title)
 
 
 def main_feed_sigs() -> set:
@@ -94,7 +91,8 @@ def collect(only: set[str] | None, local: bool = False) -> tuple[list[Job], dict
         "linkareer": lambda: linkareer.fetch(),
         "insightbay": lambda: insightbay.fetch(),
         "kvca": lambda: kvca.fetch(),
-        "bigfour": lambda: bigfour.fetch(),   # last: the same posting from a job board keeps the board's key
+        "bigfour": lambda: bigfour.fetch(),
+        "pwc": lambda: bigfour.fetch_pwc(),   # last: the same posting from a job board keeps the board's key
     }
     jobs, status = [], {}
     for name, fn in runs.items():

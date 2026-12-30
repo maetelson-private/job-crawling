@@ -2,7 +2,7 @@
 - EY한영 (eycareers-kr.recruiter.co.kr): robots allows /. The list comes from an API that needs a token,
   so this reads the site's own sitemap (/app/seo/sitemap.xml, one URL per open posting) and each
   posting page's <title>.
-- 삼일PwC (pwc.com/kr/ko/career/experienced.html): a static table (title, 부문, 구분, 마감일, 상세 링크).
+- 삼일PwC (pwc.com/kr/ko/career/experienced.html, PC에서만 수집: Actions에는 403): a static table (title, 부문, 구분, 마감일, 상세 링크).
 - 삼정KPMG (kpmg.com/kr/ko/careers/recruit_by-function.html): accordion items, one per posting, with
   "접수기간: ~YYYY-MM-DD" inside.
 - BCG (careers.bcg.com search for Seoul): the result page embeds its jobs as JSON (Phenom).
@@ -162,10 +162,18 @@ def bcg() -> list[Job]:
     return parse_bcg(r.text)
 
 
+def fetch_pwc() -> list[Job]:
+    """PwC answers 403 to GitHub Actions, so the 공고함 app collects it on the PC (local_sources)."""
+    out = pwc()
+    for j in out:
+        j.logo = j.logo or LOGOS["pwc"]
+    return out
+
+
 def fetch() -> list[Job]:
-    """All four; one site failing doesn't stop the others (its error is printed)."""
+    """EY, KPMG, BCG; one site failing doesn't stop the others (its error is printed)."""
     out = []
-    for name, fn in (("ey", ey), ("pwc", pwc), ("kpmg", kpmg), ("bcg", bcg)):
+    for name, fn in (("ey", ey), ("kpmg", kpmg), ("bcg", bcg)):
         try:
             got = fn()
             for j in got:

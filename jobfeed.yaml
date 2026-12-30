@@ -4,6 +4,7 @@ sources:
   jasoseol: true      # 자소설닷컴 채용달력 (business_size = big_business)
   catch: true         # 캐치: returns 403 to GitHub Actions, so the 공고함 app collects it on the PC (local_sources)
   catch_sizes: ["1"]  # Size=1 대기업 (4 is 공공기관, not kept)
+  pwc: true           # 삼일PwC 자체 채용 페이지, PC에서 수집
   bigfour: true       # Big 3·4 자체 채용 페이지 (사용자 2026-12-31): EY한영, 삼일PwC, 삼정KPMG, BCG 서울. 딜로이트는 robots 전체 금지
   toss: true          # 토스 커리어 (사용자가 공고 사이트에 추가). 개발, 디자인, 마케팅, 인사, 보안 카테고리는 안 받음
   jobkorea: true      # 잡코리아 대기업 공채 모아보기 (/Starter), 사용자 2026-12-18. 원티드는 목록이 /api/(robots 금지)로만 와서 못 씀
@@ -13,7 +14,7 @@ sources:
 
 # Collected by the 공고함 app on the PC (python -m jobfeed.main --local), not by the daily GitHub run.
 # Results go to private/local_feed.json and the app shows them with the daily feed.
-local_sources: [catch]
+local_sources: [catch, pwc]   # pwc: 삼일PwC 채용 페이지도 Actions에는 403
 
 # Tiers kept. big = 대기업, unicorn = 유니콘, foreign = 외국계 (what the user wants; 중견 dropped 2026-12-13,
 # Big 3·4 stay through big_names below),
